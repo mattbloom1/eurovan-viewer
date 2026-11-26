@@ -1,9 +1,9 @@
 {
- "version": "v41",
- "exported": "2026-11-20T15:05:13-07:00",
- "source": "v41_copy.blend",
- "total_tris": 717488,
- "glb_bytes": 2744664,
+ "version": "v48",
+ "exported": "2026-11-26T15:11:44+00:00",
+ "source": "v48_copy.blend",
+ "total_tris": 733039,
+ "glb_bytes": 2798364,
  "bounds": {
   "min": [
    -1.0901,
@@ -13,13 +13,13 @@
   "max": [
    1.0903,
    1.9849,
-   2.3811
+   2.3891
   ]
  },
  "nodes": [
   {
    "name": "Body",
-   "tris": 270034,
+   "tris": 271086,
    "bounds": {
     "min": [
      -0.9234,
@@ -29,18 +29,18 @@
     "max": [
      0.9235,
      1.9713,
-     2.3811
+     2.3891
     ]
    }
   },
   {
    "name": "Interior",
-   "tris": 72328,
+   "tris": 54180,
    "bounds": {
     "min": [
      -0.8688,
      0.4266,
-     -2.3209
+     -2.3211
     ],
     "max": [
      0.8561,
@@ -67,7 +67,7 @@
   },
   {
    "name": "Buildout",
-   "tris": 154561,
+   "tris": 154279,
    "bounds": {
     "min": [
      -0.92,
@@ -115,7 +115,7 @@
   },
   {
    "name": "BO_Concept_DI",
-   "tris": 100916,
+   "tris": 99868,
    "bounds": {
     "min": [
      -0.795,
@@ -131,7 +131,7 @@
   },
   {
    "name": "BO_Concept_R3L",
-   "tris": 18350,
+   "tris": 19116,
    "bounds": {
     "min": [
      -0.834,
@@ -259,7 +259,7 @@
   },
   {
    "name": "Door_L_Pivot",
-   "tris": 19838,
+   "tris": 36856,
    "bounds": {
     "min": [
      0.6837,
@@ -275,7 +275,7 @@
   },
   {
    "name": "Door_R_Pivot",
-   "tris": 20710,
+   "tris": 36844,
    "bounds": {
     "min": [
      -1.0901,
@@ -291,7 +291,7 @@
   },
   {
    "name": "Slider_Pivot",
-   "tris": 15172,
+   "tris": 15126,
    "bounds": {
     "min": [
      -0.9202,
@@ -307,7 +307,7 @@
   },
   {
    "name": "Tailgate_Pivot",
-   "tris": 38741,
+   "tris": 38564,
    "bounds": {
     "min": [
      -0.8821,
@@ -317,7 +317,7 @@
     "max": [
      0.8819,
      1.883,
-     -2.0452
+     -2.0455
     ]
    }
   },
