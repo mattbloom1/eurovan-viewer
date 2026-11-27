@@ -28,7 +28,7 @@ blender -b path/to/van.blend -t 4 --python tools/export_glb.py -- assets/van.glb
 
 (`tools/run.ps1` wraps the same command on Windows.) Commit both files. The viewer reads the
 manifest with `no-cache` and adds the export timestamp to the GLB URL, so browsers pick up a new
-export without a hard refresh. The footer shows the model version and export date.
+export without a hard refresh. The browser console logs the model version and export date.
 
 The viewer expects the node names and materials described in the export contract (`Van`, `Body`,
 `Interior`, `Buildout/BO_*`, `Door_L_Pivot`, `Door_R_Pivot`, `Slider_Pivot`, `Tailgate_Pivot`,
@@ -40,11 +40,15 @@ built-in defaults are used when they are absent.
 
 - **Drag** to orbit, **scroll or pinch** to zoom, **right-drag or two-finger drag** to pan.
 - **Tap a door**, the tailgate or the pop-top to open or close it.
-- **Camera chips:** Exterior, Interior (opens the slider), Rear (opens the tailgate), Plan (top
-  view with a section cut), and Driver.
-- **Panel tabs:** Finishes, Parts (buildout, interior, x-ray, section cut), Open, Scene (time of
-  day, lights, screenshot, share link, reset), and Drive.
-- **Drive:** W/up arrow for gas, S/down arrow to brake and then reverse, A/D or the left/right
+- **Camera chips:** Outside, Inside (opens the slider), Back (opens the tailgate), Top (top view
+  with the roof sliced off), and Driver.
+- **Dock:** Doors (open or close them all), Pop-top, X-ray, Drive and Customize. The sun/moon
+  button switches between day and night.
+- **Customize panel** (starts closed): Colors (paint, wood, cabinet doors, upholstery, seats,
+  floor), Parts (each door and the roof, the camper build and its pieces, x-ray, lift the roof
+  off, factory interior) and Scene (time of day, lights, photo, share link, start over). Esc or
+  the close button puts it away.
+- **Drive:** car settings live behind the Car settings button while driving. W/up arrow for gas, S/down arrow to brake and then reverse, A/D or the left/right
   arrows to steer, Space for the handbrake, C to change camera, R to reset, and Esc to exit. Phones
   get on-screen pedals and steering buttons.
 
@@ -58,7 +62,8 @@ model, and `window.__app` exposes the app object in the console.
 
 ```
 index.html            page shell + import map
-css/style.css         UI styles (side panel on desktop, bottom sheet on phones)
+css/style.css         UI layout (dock, side panel on desktop, bottom sheet on phones)
+css/theme-ledger.css  the ledger brand: fonts, colours, buttons, light and night themes
 src/main.js           renderer, loading, camera presets, tap-to-open, frame loop
 src/config.js         palettes (paint, wood, upholstery, floors), names, defaults
 src/finishes.js       material lookup and finish application, x-ray, light emissives
@@ -68,7 +73,7 @@ src/environment.js    sky, sun/moon, day-night blending, ground, headlights, cab
 src/drive.js          drive world, chase/driver/orbit cameras, input and visual effects
 src/vehicle-physics.js  cannon-es vehicle and terrain collision simulation
 src/state.js          localStorage + URL-hash persistence
-src/ui.js             panel construction
+src/ui.js             dock and Customize panel construction
 vendor/three/         three.js r187 (module build + addons + Draco decoder), MIT licence
 vendor/cannon-es/     cannon-es 0.20.0 physics engine, MIT licence
 assets/               van.glb + manifest.json (generated, do not edit by hand)

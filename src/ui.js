@@ -1,4 +1,4 @@
-// DOM panel: builds the five tabs and keeps controls in sync with the app state.
+// DOM: builds the play dock and the Customize panel (Colors, Parts, Scene) and keeps them in sync with the app state.
 import { PAINTS, PAINT_FINISHES, WOODS, DOOR_COLORS, UPHOLSTERY, SEAT_COLORS, FLOORS, BUILDOUT_NAMES } from './config.js';
 import { woodThumb, floorThumb } from './textures.js';
 import { TUNE_DEFS, TUNE_DEFAULTS, TUNE_PRESETS, compactTune } from './vehicle-physics.js';
@@ -32,11 +32,6 @@ export class UI {
     const tabs = [...document.querySelectorAll('#tabs [role=tab]')];
     const panes = [...document.querySelectorAll('.pane')];
     const select = (name) => {
-      const mobile = matchMedia('(max-width: 760px), (max-height: 500px) and (pointer: coarse)').matches;
-      const cur = tabs.find(t => t.getAttribute('aria-selected') === 'true');
-      // on phones, tapping the active tab collapses/expands the sheet
-      if (mobile && cur && cur.dataset.tab === name) { document.body.classList.toggle('panel-closed'); this.app.onLayout(); return; }
-      if (mobile) document.body.classList.remove('panel-closed');
       tabs.forEach(t => t.setAttribute('aria-selected', String(t.dataset.tab === name)));
       panes.forEach(p => { p.hidden = p.dataset.pane !== name; });
       document.getElementById('panes').scrollTop = 0;
@@ -44,14 +39,13 @@ export class UI {
     };
     tabs.forEach(t => t.addEventListener('click', () => select(t.dataset.tab)));
     this.selectTab = select;
-    // swipe the grab handle down/up on phones
+    // phones: swipe the sheet's handle or tabs down to put it away
     let y0 = null;
-    this.panel.addEventListener('touchstart', e => { if (e.target.closest('#tabs') || e.target.classList.contains('grab')) y0 = e.touches[0].clientY; }, { passive: true });
+    this.panel.addEventListener('touchstart', e => { if (e.target.closest('#tabs, .panel-head') || e.target.classList.contains('grab')) y0 = e.touches[0].clientY; }, { passive: true });
     this.panel.addEventListener('touchend', e => {
       if (y0 === null) return;
       const dy = e.changedTouches[0].clientY - y0; y0 = null;
-      if (dy > 40) { document.body.classList.add('panel-closed'); this.app.onLayout(); }
-      else if (dy < -40) { document.body.classList.remove('panel-closed'); this.app.onLayout(); }
+      if (dy > 40) this.app.setPanel(false);
     }, { passive: true });
   }
 
@@ -111,8 +105,7 @@ export class UI {
     return h('div', { class: 'row' }, h('label', { for: id }, label, sub ? h('span', { class: 'sub' }, sub) : null), h('span', { class: 'switch' }, input, h('span')));
   }
 
-  // "Car settings": presets, grouped sliders and a reset button. Built twice (Drive tab and the in-drive overlay)
-  // so ids are prefixed; both copies are kept in sync through this.syncers.
+  // "Car settings": presets, grouped sliders and a reset button, shown in the in-drive overlay.
   tuner(prefix, openFirstOnly) {
     const a = this.app, cur = () => ({ ...TUNE_DEFAULTS, ...a.state.tune });
     const wrap = h('div', { class: 'tuner' });
@@ -175,44 +168,41 @@ export class UI {
     const gF = this.group('Floor', () => (FLOORS.find(f => f.id === s().floor) || FLOORS[0]).name);
     gF.append(this.cards(FLOORS, f => h('span', { class: 'thumb', style: `background-image:url(${floorThumb(f)})` }), f => s().floor === f.id, f => a.set({ floor: f.id })));
     fin.append(gF);
-    if (a.missingNote) fin.append(h('p', { class: 'note' }, a.missingNote));
 
     // ---------------- Parts ----------------
     const parts = document.querySelector('[data-pane=parts]');
-    const gB = this.group('Camper buildout');
-    gB.append(this.toggle('Buildout', 'All camper furniture', () => s().buildout, v => a.set({ buildout: v }), 't-buildout'));
+    const gO = this.group('Doors & roof');
+    const grid = h('div', { class: 'btns' });
+    for (const [name, label] of a.pivotList()) {
+      const b = h('button', { class: 'btn', onclick: () => a.togglePivot(name) }, h('span', { class: 'dot' }), label);
+      this.syncers.push(() => b.classList.toggle('on', a.openings.isOpen(name)));
+      grid.append(b);
+    }
+    gO.append(grid, h('p', { class: 'note' }, 'You can also tap a door or the roof on the van.'));
+    parts.append(gO);
+
+    const gB = this.group('Camper');
+    gB.append(this.toggle('Camper build', 'Bed, kitchen and cabinets', () => s().buildout, v => a.set({ buildout: v }), 't-buildout'));
     const cols = a.buildoutCollections();
     if (cols.length) {
-      const det = h('details', { class: 'sub-list' }, h('summary', {}, `Individual parts (${cols.length})`));
+      const det = h('details', { class: 'sub-list' }, h('summary', {}, 'Show or hide pieces'));
       const rows = h('div', { class: 'rows' });
       cols.forEach((c, i) => rows.append(this.toggle(friendlyName(c), null, () => !s().hidden.includes(c), v => a.toggleCollection(c, v), 't-col-' + i)));
       det.append(rows);
       gB.append(det);
-    } else gB.append(h('p', { class: 'note' }, 'No buildout collections found in this model.'));
-    parts.append(gB);
-    const gV = this.group('Van');
-    gV.append(this.toggle('Factory interior', 'Dash, cab seats, trim', () => s().interior, v => a.set({ interior: v }), 't-interior'));
-    gV.append(this.toggle('X-ray body', 'See the buildout through the shell', () => s().xray, v => a.set({ xray: v }), 't-xray'));
-    gV.append(this.toggle('Section cut', 'Slice off the roof to look inside', () => a.section.on, v => a.setSection(v), 't-section'));
-    const range = h('input', { type: 'range', min: '0.6', max: '2.2', step: '0.01', 'aria-label': 'Section cut height' });
-    range.addEventListener('input', () => a.setSection(true, parseFloat(range.value)));
-    this.syncers.push(() => { range.value = a.section.height; range.disabled = !a.section.on; });
-    gV.append(range, h('div', { class: 'range-labels' }, h('span', {}, 'floor'), h('span', {}, 'cut height'), h('span', {}, 'roof')));
-    parts.append(gV);
-
-    // ---------------- Open ----------------
-    const open = document.querySelector('[data-pane=open]');
-    const gO = this.group('Doors & roof');
-    const grid = h('div', { class: 'btns' });
-    for (const [name, label] of a.pivotList()) {
-      const b = h('button', { class: 'btn', onclick: () => { a.togglePivot(name); } }, h('span', { class: 'dot' }), label);
-      this.syncers.push(() => b.classList.toggle('on', a.openings.isOpen(name)));
-      grid.append(b);
     }
-    if (!a.pivotList().length) grid.append(h('p', { class: 'note' }, 'No opening parts found in this model.'));
-    grid.append(h('button', { class: 'btn primary', onclick: () => a.openAll() }, 'Open all'), h('button', { class: 'btn ghost', onclick: () => a.closeAll() }, 'Close all'));
-    gO.append(grid, h('p', { class: 'note' }, 'Tip: tap or click a door, the tailgate or the pop-top on the van to open or close it.'));
-    open.append(gO);
+    parts.append(gB);
+
+    const gV = this.group('Look inside');
+    gV.append(this.toggle('X-ray', 'See through the body', () => s().xray, v => a.set({ xray: v }), 't-xray'));
+    gV.append(this.toggle('Lift the roof off', 'Slice the top away', () => a.section.on, v => a.setSection(v), 't-section'));
+    const range = h('input', { type: 'range', min: '0.6', max: '2.2', step: '0.01', 'aria-label': 'How much to slice off' });
+    range.addEventListener('input', () => a.setSection(true, parseFloat(range.value)));
+    const cut = h('div', { class: 'cut' }, range, h('div', { class: 'range-labels' }, h('span', {}, 'lower'), h('span', {}, 'higher')));
+    this.syncers.push(() => { range.value = a.section.height; cut.hidden = !a.section.on; });
+    gV.append(cut);
+    gV.append(this.toggle('Factory interior', 'Dash, cab seats and trim', () => s().interior, v => a.set({ interior: v }), 't-interior'));
+    parts.append(gV);
 
     // ---------------- Scene ----------------
     const sc = document.querySelector('[data-pane=scene]');
@@ -222,44 +212,52 @@ export class UI {
     const tr = h('input', { type: 'range', min: '5', max: '23.5', step: '0.05', 'aria-label': 'Time of day' });
     tr.addEventListener('input', () => a.setHour(parseFloat(tr.value), false));
     this.syncers.push(() => { tr.value = Math.max(5, Math.min(23.5, s().hour)); });
-    gT.append(h('div', { style: 'height:8px' }), tr, h('div', { class: 'range-labels' }, h('span', {}, '5 am'), h('span', {}, 'noon'), h('span', {}, '11 pm')));
+    gT.append(h('div', { style: 'height:8px' }), tr, h('div', { class: 'range-labels' }, h('span', {}, 'sunrise'), h('span', {}, 'noon'), h('span', {}, 'late')));
     sc.append(gT);
     const gL = this.group('Lights');
-    gL.append(this.toggle('Headlights', 'Head and tail lights on', () => s().headlights, v => a.set({ headlights: v }), 't-head'));
-    gL.append(this.toggle('Cabin lights', 'Warm LED strips (glow at night)', () => s().cabin, v => a.set({ cabin: v }), 't-cabin'));
+    gL.append(this.toggle('Cabin lights', 'Warm glow at night', () => s().cabin, v => a.set({ cabin: v }), 't-cabin'));
+    gL.append(this.toggle('Headlights', null, () => s().headlights, v => a.set({ headlights: v }), 't-head'));
     sc.append(gL);
-    const gX = this.group('Share & save');
+    const gX = this.group('Save & share');
     gX.append(h('div', { class: 'btns' },
-      h('button', { class: 'btn', onclick: () => a.screenshot() }, 'Screenshot'),
+      h('button', { class: 'btn', onclick: () => a.screenshot() }, 'Take a photo'),
       h('button', { class: 'btn', onclick: () => a.copyLink() }, 'Copy link'),
-      h('button', { class: 'btn ghost wide', onclick: () => a.reset() }, 'Reset to defaults')));
-    gX.append(h('p', { class: 'note' }, 'Your choices are saved in this browser and in the page link, so you can share a look.'));
+      h('button', { class: 'btn ghost wide', onclick: () => a.reset() }, 'Start over')));
+    gX.append(h('p', { class: 'note' }, 'Your van is saved as you go, and the link brings it back.'));
     sc.append(gX);
-    const gM = this.group('Model');
-    gM.append(h('p', { class: 'note', id: 'model-details' }, a.modelDetails()));
-    sc.append(gM);
 
-    // ---------------- Drive ----------------
-    const dr = document.querySelector('[data-pane=drive]');
-    const gDr = this.group('Take it for a spin');
-    gDr.append(h('p', { class: 'note', style: 'margin:0 0 12px;font-size:13.5px;color:var(--ink-2)' }, 'Drive the van around a parking lot with rolling hills, jump ramps and a mountain road to climb. Doors and the pop-top close automatically before you set off.'));
-    const driveButton = h('button', { class: 'btn primary wide', style: 'width:100%' }, 'Start driving');
-    const driveError = h('p', { class: 'note', hidden: true });
-    driveButton.addEventListener('click', async () => {
-      driveButton.disabled = true;
-      driveButton.textContent = 'Preparing the drive…';
-      driveError.hidden = true;
-      // Let the browser show feedback before building the world and collision field.
+    // ---------------- Drive: car settings live in the in-drive overlay ----------------
+    document.querySelector('#tune-panel .tn-body').append(this.tuner('tg', true));
+
+    // ---------------- Dock ----------------
+    const dock = document.getElementById('dock');
+    const act = n => dock.querySelector(`[data-act="${n}"]`);
+    const press = (b, on) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); };
+    const doorNames = () => a.pivotList().map(([n]) => n).filter(n => n !== 'PopTop_Pivot');
+    act('doors').addEventListener('click', () => {
+      const anyOpen = doorNames().some(n => a.openings.isOpen(n));
+      for (const n of doorNames()) a.openings.set(n, !anyOpen);
+      this.sync(); a.requestRender();
+    });
+    this.syncers.push(() => press(act('doors'), doorNames().some(n => a.openings.isOpen(n))));
+    const hasPop = a.pivotList().some(([n]) => n === 'PopTop_Pivot');
+    act('poptop').hidden = !hasPop;
+    act('poptop').addEventListener('click', () => a.togglePivot('PopTop_Pivot'));
+    this.syncers.push(() => press(act('poptop'), hasPop && a.openings.isOpen('PopTop_Pivot')));
+    act('xray').addEventListener('click', () => a.set({ xray: !s().xray }));
+    this.syncers.push(() => press(act('xray'), !!s().xray));
+    act('customize').addEventListener('click', () => a.setPanel(document.body.classList.contains('panel-closed')));
+    this.syncers.push(() => press(act('customize'), !document.body.classList.contains('panel-closed')));
+    const drive = act('drive'), driveLabel = drive.querySelector('span');
+    drive.addEventListener('click', async () => {
+      drive.disabled = true;
+      driveLabel.textContent = 'Starting';
+      // let the button show it is working before the world and collision field are built
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       try { await a.enterDrive(); }
-      catch (error) { console.error('[drive] could not start', error); a.exitDrive(); driveError.textContent = 'Could not start driving. Please try again.'; driveError.hidden = false; }
-      finally { driveButton.disabled = false; driveButton.textContent = 'Start driving'; }
+      catch (error) { console.error('[drive] could not start', error); a.exitDrive(); a.toast('The drive didn\u2019t start. Try again.'); }
+      finally { drive.disabled = false; driveLabel.textContent = 'Drive'; }
     });
-    gDr.append(driveButton, driveError);
-    gDr.append(h('h3', { style: 'margin-top:16px' }, 'Car settings'), this.tuner('tp', true));
-    document.querySelector('#tune-panel .tn-body').append(this.tuner('tg', true));
-    gDr.append(h('p', { class: 'note' }, 'Keyboard: W / ↑ gas, S / ↓ brake then reverse, A D / ← → steer, Space handbrake, Shift boost, C camera, T car settings, R reset, Esc exit. On a phone, use the on-screen pedals and steering buttons.'));
-    dr.append(gDr);
 
     this.sync();
   }

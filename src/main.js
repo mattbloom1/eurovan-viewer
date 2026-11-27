@@ -79,9 +79,10 @@ function updateViewOffset() {
     const sheet = r.width >= w - 2; // bottom-sheet layout
     if (sheet) oy = Math.min(h * 0.4, (h - r.top)) / 2;
     else ox = Math.min(w * 0.3, w - r.left) / 2;
-  } else if (panel && !body.classList.contains('driving')) {
-    const r = panel.getBoundingClientRect();
-    if (r.width >= w - 2) oy = (h - r.top) / 2; // collapsed sheet still covers the tab bar
+  } else if (!body.classList.contains('driving')) {
+    // centre the van in the open space between the top bar and the dock
+    const dock = document.getElementById('dock'), views = document.getElementById('views');
+    if (dock && views) oy = Math.round(h / 2 - (views.getBoundingClientRect().bottom + dock.getBoundingClientRect().top) / 2);
   }
   if (ox || oy) camera.setViewOffset(w, h, Math.round(ox), Math.round(oy), w, h);
   else camera.clearViewOffset();
@@ -98,6 +99,7 @@ const app = {
   manifest: null,
   requestRender, camera, controls,
   onLayout() { requestAnimationFrame(updateViewOffset); requestRender(); },
+  toast: msg => toast(msg),
 };
 window.__app = app; // handy for debugging from the console
 
@@ -186,15 +188,6 @@ app.setHour = (target, animate) => {
   hourTween = { from: app.state.hour, to: target, t: 0 };
 };
 
-app.modelDetails = () => {
-  const m = app.manifest;
-  if (!m) return 'No manifest.json found: using built-in defaults for doors, wheels and materials.';
-  const parts = [];
-  if (m.version) parts.push(`Version ${m.version}`);
-  if (m.exported) parts.push(`exported ${fmtDate(m.exported)}`);
-  if (Number.isFinite(m.total_tris)) parts.push(`${(m.total_tris / 1000).toFixed(0)}k triangles`);
-  return parts.join(' · ');
-};
 function fmtDate(s) {
   const d = new Date(s);
   return isNaN(d) ? String(s) : d.toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -203,13 +196,13 @@ function fmtDate(s) {
 app.screenshot = () => {
   renderer.render(scene, camera);
   canvas.toBlob(blob => {
-    if (!blob) { toast('Screenshot failed'); return; }
+    if (!blob) { toast('The photo didn\u2019t save. Try again.'); return; }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = `eurovan-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.png`;
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    toast('Screenshot saved');
+    toast('Photo saved');
   }, 'image/png');
 };
 app.copyLink = async () => {
@@ -227,7 +220,7 @@ app.reset = () => {
   saveState(app.state);
   ui.sync();
   goView('exterior');
-  toast('Reset to defaults');
+  toast('Back to the start');
 };
 function defaultHidden() { return app.buildoutCollections().filter(n => BUILDOUT_DEFAULT_OFF.some(re => re.test(n))); }
 
@@ -361,9 +354,16 @@ window.addEventListener('keydown', e => {
 
 // ---------------------------------------------------------------- quick buttons
 document.getElementById('btn-daynight').addEventListener('click', () => app.setHour(env.nightFactor > 0.5 ? 14 : 22, true));
-document.getElementById('btn-shot').addEventListener('click', () => app.screenshot());
-document.getElementById('btn-panel').addEventListener('click', () => { document.body.classList.toggle('panel-closed'); setTimeout(updateViewOffset, 380); });
-if (MOBILE && window.innerWidth <= 760) document.body.classList.add('panel-closed');
+// the Customize panel starts closed so the first view is the van
+app.setPanel = open => {
+  document.body.classList.toggle('panel-closed', !open);
+  ui && ui.sync();
+  requestAnimationFrame(updateViewOffset);
+  setTimeout(updateViewOffset, 380);
+};
+document.body.classList.add('panel-closed');
+document.getElementById('btn-close-panel').addEventListener('click', () => app.setPanel(false));
+window.addEventListener('keydown', e => { if (e.code === 'Escape' && !(app.drive && app.drive.active) && !document.body.classList.contains('panel-closed')) app.setPanel(false); });
 
 // ---------------------------------------------------------------- loading
 const loaderEl = document.getElementById('loader'), barEl = document.getElementById('loader-bar'), loaderText = document.getElementById('loader-text');
@@ -389,16 +389,16 @@ async function load() {
   let gltf;
   try {
     gltf = await loader.loadAsync(MODEL_URL + bust, ev => {
-      if (ev.lengthComputable && ev.total) { barEl.parentElement.classList.remove('indet'); barEl.style.width = (100 * ev.loaded / ev.total).toFixed(1) + '%'; loaderText.textContent = `Loading the van… ${(ev.loaded / 1048576).toFixed(1)} / ${(ev.total / 1048576).toFixed(1)} MB`; }
-      else { barEl.parentElement.classList.add('indet'); loaderText.textContent = `Loading the van… ${(ev.loaded / 1048576).toFixed(1)} MB`; }
+      if (ev.lengthComputable && ev.total) { barEl.parentElement.classList.remove('indet'); barEl.style.width = (100 * ev.loaded / ev.total).toFixed(1) + '%'; }
+      else barEl.parentElement.classList.add('indet');
     });
   } catch (e) {
     console.error('[viewer] failed to load model', e);
     loaderEl.classList.add('error');
-    loaderText.textContent = `Could not load the model (${MODEL_URL}). ${e.message || ''}`;
+    loaderText.textContent = 'The van didn\u2019t load. Try refreshing the page.';
     return;
   }
-  loaderText.textContent = 'Preparing materials…';
+  loaderText.textContent = 'Almost there…';
   await new Promise(r => setTimeout(r, 30));
   draco.dispose();
 
@@ -437,12 +437,12 @@ async function load() {
   if (!hadSaved) app.state.hidden = defaultHidden();
   const f = app.finishes;
   const lacking = ['paint', 'veneer', 'doorPaint', 'floor'].filter(k => f.missing.includes(k));
-  if (lacking.length) app.missingNote = `Some finish materials are not in this model (${lacking.join(', ')}); those controls have no effect.`;
+  if (lacking.length) console.warn('[viewer] finish materials missing from the model:', lacking.join(', '));
 
   applyState(null);
   ui = new UI(app);
   ui.build();
-  document.getElementById('model-info').textContent = manifest ? `model ${manifest.version || '?'} · ${fmtDate(manifest.exported)}` : 'model: no manifest';
+  console.info(manifest ? `[viewer] model ${manifest.version || '?'}, exported ${fmtDate(manifest.exported)}, ${Number.isFinite(manifest.total_tris) ? Math.round(manifest.total_tris / 1000) + 'k triangles' : ''}` : '[viewer] no manifest.json: using built-in defaults');
 
   // compile shaders before revealing
   goView('exterior', true);
