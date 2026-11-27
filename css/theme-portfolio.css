@@ -1,0 +1,187 @@
+/* =========================================================================
+   Portfolio style (matthewsbloomfield.com), applied to the viewer's interface.
+   Loaded after style.css; only the interface chrome changes, never the 3D scene.
+
+   Taken from Matt-Portfolio-Site src/app/globals.css and src/app/fonts.ts:
+   - paper #ece9e2 / ink #141414, night paper #15171c / ink #ece9e2
+   - Lora (display), Newsreader (body), Cormorant Infant (lowercase, tracked labels),
+     Afacad Flux (footer); all self-hosted @fontsource files, SIL OFL
+   - square corners, 1px ink rules, no soft shadows, ink-filled active states,
+     pill outline only for chips and steppers, a light paper grain
+   ========================================================================= */
+
+@font-face { font-family: 'Lora'; src: url('../assets/fonts/portfolio/lora-latin-wght-normal.woff2') format('woff2'); font-weight: 400 700; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Lora'; src: url('../assets/fonts/portfolio/lora-latin-wght-italic.woff2') format('woff2'); font-weight: 400 700; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Newsreader'; src: url('../assets/fonts/portfolio/newsreader-latin-opsz-normal.woff2') format('woff2'); font-weight: 200 800; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Cormorant Infant'; src: url('../assets/fonts/portfolio/cormorant-infant-latin-500-normal.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Cormorant Infant'; src: url('../assets/fonts/portfolio/cormorant-infant-latin-600-normal.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Afacad Flux'; src: url('../assets/fonts/portfolio/afacad-flux-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Afacad Flux'; src: url('../assets/fonts/portfolio/afacad-flux-latin-500-normal.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+
+:root {
+  --pf-paper: #ece9e2;
+  --pf-ink: #141414;
+  --serif: 'Lora', Georgia, serif;
+  --body: 'Newsreader', Georgia, serif;
+  --label: 'Cormorant Infant', Georgia, serif;
+  --foot: 'Afacad Flux', 'Cormorant Infant', Georgia, serif;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .28 0 0 0 0 .25 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23f)'/%3E%3C/svg%3E");
+  --grain-blend: multiply;
+  --grain-opacity: .22;
+  font-family: var(--body);
+}
+/* The viewer's own names, re-pointed at the portfolio palette. Declared on body so that
+   body.night (which swaps --pf-paper / --pf-ink) re-resolves them. */
+body {
+  --ink: var(--pf-ink);
+  --ink-2: color-mix(in srgb, var(--pf-ink) 78%, var(--pf-paper));
+  --ink-3: color-mix(in srgb, var(--pf-ink) 62%, var(--pf-paper));
+  --paper: rgba(236, 233, 226, .86);
+  --paper-solid: var(--pf-paper);
+  --line: color-mix(in srgb, var(--pf-ink) 18%, transparent);
+  --accent: var(--pf-ink);
+  --accent-2: var(--pf-ink);
+  --accent-ink: var(--pf-paper);
+  --sand: color-mix(in srgb, var(--pf-ink) 7%, transparent);
+  --rust: #9e2a2b;
+  --shadow: none;
+  --radius: 0px;
+  font-family: var(--body);
+  color: var(--ink);
+}
+/* night mode follows the portfolio's own night palette */
+body.night {
+  --pf-paper: #15171c;
+  --pf-ink: #ece9e2;
+  --paper: rgba(21, 23, 28, .84);
+  --grain-blend: screen;
+  --grain-opacity: .08;
+  color: var(--ink);
+}
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+/* grain on the paper surfaces (never over the 3D view) */
+#brand::after, #panel::after, #loader::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 5;
+  background-image: var(--grain); mix-blend-mode: var(--grain-blend); opacity: var(--grain-opacity);
+}
+
+/* ---------- brand ---------- */
+#brand { border: 1px solid var(--ink); border-radius: 0; box-shadow: none; padding: 8px 16px 9px 12px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); overflow: hidden; }
+#brand h1 { font: 500 20px/1.05 var(--serif); letter-spacing: 0; }
+#brand p { font: 600 14px/1.2 var(--label); letter-spacing: .12em; text-transform: lowercase; color: var(--ink-2); margin-top: 2px; }
+.brand-mark svg rect { fill: var(--ink); }
+.brand-mark svg .w { fill: var(--paper-solid); }
+.brand-mark svg circle { fill: var(--ink); stroke: var(--paper-solid); stroke-width: 2; }
+
+/* ---------- camera chips: outlined pills, ink fill when active ---------- */
+#views { border: 1px solid var(--ink); box-shadow: none; padding: 4px; gap: 4px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.chip { font: 600 17px/1 var(--label); letter-spacing: .12em; text-transform: lowercase; color: var(--ink); padding: 9px 15px 10px; border: 1px solid transparent; }
+.chip:hover { border-color: var(--ink); }
+.chip.active { background: var(--ink); color: var(--paper-solid); }
+.chip:not(.active):active { background: var(--sand); }
+
+/* ---------- round quick buttons: like the portfolio's day/night toggle ---------- */
+.round { background: var(--paper); border: 1px solid var(--ink); box-shadow: none; }
+.round svg { stroke: var(--ink); stroke-width: 1.5; }
+.round:hover { background: var(--ink); }
+.round:hover svg { stroke: var(--paper-solid); }
+body.night #btn-daynight:not(:hover) { background: var(--paper); }
+body.night #btn-daynight .i-moon { fill: var(--ink); stroke: var(--ink); }
+body.night #btn-daynight:hover .i-moon { fill: var(--paper-solid); stroke: var(--paper-solid); }
+
+/* ---------- panel ---------- */
+#panel { border: 1px solid var(--ink); border-radius: 0; box-shadow: none; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+#tabs { border-bottom: 1px solid var(--ink); padding: 6px; gap: 4px; }
+#tabs button { font: 600 17px/1 var(--label); letter-spacing: .1em; text-transform: lowercase; color: var(--ink-2); border-radius: 0; border: 1px solid transparent; }
+#tabs button:hover { color: var(--ink); }
+#tabs button[aria-selected="true"] { background: transparent; color: var(--ink); border-color: var(--ink); }
+
+.group { border-bottom: 0; padding: 16px 0 14px; }
+.group h3 { font: 600 15px/1.2 var(--label); letter-spacing: .18em; text-transform: lowercase; color: var(--ink); border-bottom: 1px solid var(--ink); padding-bottom: 8px; margin-bottom: 12px; }
+.group h3 .val { font: italic 400 15px/1.2 var(--body); letter-spacing: 0; color: var(--ink-2); }
+.note { font: italic 400 14px/1.45 var(--body); color: var(--ink-2); }
+
+/* swatches go square, like the portfolio's palette tiles */
+.sw { border-radius: 0; border: 0; box-shadow: inset 0 0 0 1px var(--line); width: 38px; height: 38px; }
+.sw.sq { border-radius: 0; }
+.sw.active { box-shadow: inset 0 0 0 1px var(--line), 0 0 0 2px var(--paper-solid), 0 0 0 3px var(--ink); }
+
+.seg { background: transparent; border: 1px solid var(--ink); border-radius: 0; padding: 3px; }
+.seg button { font: 600 16px/1 var(--label); letter-spacing: .1em; text-transform: lowercase; color: var(--ink-2); border-radius: 0; }
+.seg button.active { background: var(--ink); color: var(--paper-solid); box-shadow: none; }
+
+.card { font: 600 14px/1.2 var(--label); letter-spacing: .08em; text-transform: lowercase; color: var(--ink-2); }
+.card .thumb { border-radius: 0; box-shadow: inset 0 0 0 1px var(--line); }
+.card.active .thumb { box-shadow: 0 0 0 2px var(--paper-solid), 0 0 0 3px var(--ink); }
+.card.active { color: var(--ink); }
+
+.row label, .row .lbl { font: 500 16px/1.3 var(--body); }
+.row .sub { font: italic 400 13px/1.35 var(--body); color: var(--ink-2); }
+
+/* switches: an outline pill, ink when on */
+.switch span { background: transparent; border: 1px solid var(--ink); }
+.switch span::after { top: 4px; left: 4px; width: 18px; height: 18px; background: var(--ink); box-shadow: none; }
+.switch input:checked + span { background: var(--ink); }
+.switch input:checked + span::after { background: var(--paper-solid); transform: translateX(20px); }
+.switch input:focus-visible + span { outline-color: var(--ink); }
+
+details.sub-list { background: transparent; border: 1px solid var(--line); border-radius: 0; }
+details.sub-list summary { font: 600 16px/1 var(--label); letter-spacing: .1em; text-transform: lowercase; }
+details.sub-list summary::after { font-family: var(--serif); color: var(--ink); }
+details.sub-list .row label { font-size: 15px; }
+
+/* buttons: outlined, ink fill when on, invert on hover (like the portfolio's close and send buttons) */
+.btn { font: 600 17px/1 var(--label); letter-spacing: .1em; text-transform: lowercase; background: transparent; border: 1px solid var(--ink); border-radius: 0; color: var(--ink); }
+.btn:hover { background: var(--ink); color: var(--paper-solid); }
+.btn.on, .btn.primary { background: var(--ink); color: var(--paper-solid); }
+.btn.ghost { box-shadow: none; border-color: var(--line); }
+.btn .dot { border-radius: 0; width: 8px; height: 8px; }
+.btn.on .dot { background: var(--paper-solid); }
+
+input[type=range] { accent-color: var(--ink); }
+.range-labels { font: 600 13px/1 var(--label); letter-spacing: .1em; text-transform: lowercase; color: var(--ink-2); margin-top: 0; }
+
+/* ---------- car settings ---------- */
+.tn-group { border-top-color: var(--line); }
+.tn-group summary { font: 600 15px/1 var(--label); letter-spacing: .16em; text-transform: lowercase; color: var(--ink); }
+.tn-row label { font: 500 15px/1.3 var(--body); }
+.tn-row output { color: var(--ink); font-family: var(--foot); }
+#tune-panel { border: 1px solid var(--ink); border-radius: 0; box-shadow: none; }
+#tune-panel .tn-head { border-bottom-color: var(--ink); }
+#tune-panel .tn-head b { font: 500 18px var(--serif); }
+
+/* ---------- footer, toast, loader ---------- */
+#foot { font: 500 13px/1 var(--foot); letter-spacing: .06em; text-transform: lowercase; color: color-mix(in srgb, var(--pf-ink) 80%, transparent); text-shadow: none; }
+body.night #foot { color: rgba(236,233,226,.7); }
+#toast { background: var(--ink); color: var(--paper-solid); border-radius: 0; font: 400 16px/1.35 var(--body); }
+
+#loader { background: var(--pf-paper); }
+.loader-card p { font: 600 18px/1.2 var(--label); letter-spacing: .14em; text-transform: lowercase; color: var(--ink); }
+.bar { height: 2px; border-radius: 0; background: color-mix(in srgb, var(--pf-ink) 15%, transparent); }
+.bar i { background: var(--ink); border-radius: 0; }
+#loader.error p { color: var(--rust); }
+
+/* ---------- drive HUD (kept dark over the scene, portfolio type) ---------- */
+.pill { font: 600 17px/1 var(--label); letter-spacing: .1em; text-transform: lowercase; background: var(--paper); border: 1px solid var(--ink); box-shadow: none; color: var(--ink); }
+.pill.accent { background: var(--ink); color: var(--paper-solid); }
+.speedo { border-radius: 0; }
+.speedo span { font-family: var(--serif); font-weight: 500; }
+.speedo small, .speedo em, .boostbar b { font-family: var(--foot); }
+.speedo em { border-radius: 0; }
+#drive-timer { border-radius: 0; font-family: var(--serif); font-weight: 500; }
+.drive-help { border-radius: 0; font-family: var(--body); }
+#drive-toast { font-family: var(--serif); font-weight: 600; }
+
+/* ---------- phones ---------- */
+@media (max-width: 760px), (max-height: 500px) and (pointer: coarse) {
+  #brand h1 { font-size: 18px; }
+  #panel { border-radius: 0; border-left: 0; border-right: 0; border-bottom: 0; }
+  .grab { background: var(--ink); opacity: .5; border-radius: 0; height: 3px; }
+  #tabs button { font-size: 16px; }
+  body.panel-closed #tabs button[aria-selected="true"] { border-color: transparent; color: var(--ink-2); }
+  .chip { font-size: 16px; padding: 8px 6px 9px; }
+}
+@media (max-width: 380px) {
+  .chip { font-size: 15px; padding: 8px 4px 9px; letter-spacing: .08em; }
+}
