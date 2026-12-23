@@ -8,7 +8,7 @@ jobs:
   look:
     if: ${{ !contains(github.event.head_commit.message, '[camp]') }} # small game changes get the quick look in camp.yml
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix: { browser: [chromium, webkit], width: [1440, 768, 390, 375], part: [van, inside, build, game], exclude: [{ width: 768, part: inside }] }
