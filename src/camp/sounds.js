@@ -11,7 +11,7 @@ export class CampSound {
   gate(k, gap) { const t = this.s.c.currentTime; if (t - (this.last[k] ?? -9) < gap) return false; this.last[k] = t; return true }
   scene(k) { this.scn = k; if (k === 'dawn' && this.ok) { const t = this.s.c.currentTime; [0, 4, 7, 11, 14, 19].forEach((n, i) => this.s.tone(hz(62 + n), t + .15 + i * .13, 2.2, .07, 'triangle', this.far)); this.rooster(t + 1.2) } if (k === 'lost' && this.ok) { const t = this.s.c.currentTime; [0, -1, -2, -5].forEach((n, i) => this.s.tone(hz(55 + n), t + i * .34, i > 2 ? 1.1 : .3, .12, 'sawtooth', this.s.fx, i > 2 ? .9 : .97)) } }
   rooster(t) { const s = this.s;[[620, .1, 1.05], [820, .1, 1], [760, .09, 1.1], [980, .55, .62]].forEach(([f, l, k], i) => s.tone(f, t + [0, .14, .27, .4][i], l, .035, 'sawtooth', this.far, k)) }
-  stop() { this.scn = ''; this.heat = 0; if (this.s.c) { this.s.set('fire', 0); this.s.set('wind', 0); this.s.set('water', 0); this.s.set('air', 0); this.s.pad.gain.setTargetAtTime(0, this.s.c.currentTime, .4) } }
+  stop() { this.scn = ''; this.heat = 0; if (this.s.c) { this.s.set('fire', 0); this.s.set('wind', 0); this.s.set('water', 0); this.s.pad.gain.setTargetAtTime(0, this.s.c.currentTime, .4) } }
   play(k) {
     if (!this.ok) return; const s = this.s, t = s.c.currentTime
     if (k === 'lift') s.tone(420, t, .07, .07, 'triangle', s.fx, 1.3); else if (k === 'set') { s.tone(150, t, .1, .22, 'sine', s.fx, .6); s.hiss(t, .06, .1, 900) } else if (k === 'no') { s.tone(180, t, .1, .1, 'square', s.fx, .8); s.tone(140, t + .1, .14, .1, 'square', s.fx, .8) }
@@ -90,7 +90,7 @@ export class CampSound {
   update(dt, g) {
     const s = this.s; if (!s.c || !s.on) return; const N = g.N, t = s.c.currentTime, night = g.stage === 'night', live = N ? N.critters.reduce((a, c) => a + (N.live(c) ? c.boss ? 9 : 1 : 0), 0) : 0, boss = N && N.critters.some(c => c.boss && N.live(c))
     this.heat += ((night && !g.paused ? min(1, .22 + live / 20) : 0) - this.heat) * (1 - Math.exp(-dt * (night ? .9 : 2.5)))
-    s.update(dt, { speed: 0, driving: false, surface: 'grass', water: g.S.id === 'camp1' ? .5 : 0, fire: g.flame, day: g.h > 29.8 || g.h < 19.2 ? 1 : 0, morning: g.h > 29.8, music: night ? .12 : .5, high: 0, grounded: true })
+    s.update(dt, { water: g.S.id === 'camp1' ? .5 : 0, fire: g.flame, day: g.h > 29.8 || g.h < 19.2 ? 1 : 0, morning: g.h > 29.8, music: night ? .12 : .5 })
     if (this.heat < .03 || !night) { this.next = 0; return }
     const S16 = 60 / (boss ? 124 : 108) / 4; if (!this.next || this.next < t - .5) { this.next = t + .05; this.beat = 0 }
     while (this.next < t + .16) { this.hit(this.beat, this.next + (this.beat % 2 ? S16 * .16 : 0), S16, boss); this.beat++; this.next += S16 }

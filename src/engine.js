@@ -67,7 +67,7 @@ export class Engine {
     cam.lookAt(pose.t); if (this.offset) { cam.setViewOffset(this.w, this.h, this.offset[0] * this.w, this.offset[1] * this.h, this.w, this.h); } else if (cam.view) cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     const focus = this.focus || van.root.position, d = cam.position.distanceTo(focus); van.detail(d < 16); sky.setShadow(d < 16 ? 9 : d < 45 ? 26 : 60); sky.place(d > 80 ? cam.position : focus);
     if (!this.studio.on) { this.land.update(cam.position); this.plants.update(cam.position); this.grass.update(cam.position); } { const g = this.trample || [van.root.position.x, van.root.position.z, 3]; this.grass.u.uPush.value.set(g[0], g[1], g[2], 0); } this.props.update(dt, cam.position);
-    this.fade = damp(this.fade, this.fadeGoal, 5, dt); if (Math.abs(this.fade - this.fadeGoal) < .004) this.fade = this.fadeGoal; const o = this.post.out.uniforms; o.uFade.value = this.fade; o.uE.value = sky.exposure; o.uLine.value = van.drawn ? 1 : 0; o.uT.value = this.t % 10; o.uFlash.value = Math.max(0, o.uFlash.value - dt * 2.2);
+    this.fade = damp(this.fade, this.fadeGoal, 5, dt); if (Math.abs(this.fade - this.fadeGoal) < .004) this.fade = this.fadeGoal; const o = this.post.out.uniforms; o.uFade.value = this.fade; o.uE.value = sky.exposure; o.uLine.value = van.drawn ? 1 : 0; o.uT.value = this.t % 10;
     this.r.info.reset(); if (this.tier.reflect && !this.noReflect && !this.studio.on) this.water.reflect(this.r, this.scene, cam, this.W, this.H); else this.water.u.uHasRef.value = 0; this.post.render(this.scene, cam); this.governor(dt);
   }
   // keep it smooth: trade pixels for frames, a step at a time. A covered window ticks about once a second; that says nothing about speed
@@ -77,12 +77,6 @@ export class Engine {
     else if (this.ms < 13 && this.scale < 1 && (this.ups || 0) < 3) { this.ups = (this.ups || 0) + 1; this.scale = Math.min(1, this.scale * 1.15); this.since = -4; this.resize(); }
   }
   start() { let last = performance.now(); const loop = n => { if (this.dead) return; requestAnimationFrame(loop); const dt = (n - last) / 1000; last = n; if (!document.hidden) { this.hold2 = dt > .6 && last > 0 ? 3 : Math.max(0, (this.hold2 || 0) - 1); this.frame(dt); } }; requestAnimationFrame(loop); }
-  // a real photo of what the camera sees
-  photo(w = 960, h = 640, q = .86) {
-    const { r, post, cam } = this, old = { asp: cam.aspect, view: this.offset }; if (!this.shotT || this.shotT.width !== w || this.shotT.height !== h) { this.shotT?.dispose(); this.shotT = new THREE.WebGLRenderTarget(w, h); } cam.clearViewOffset(); cam.aspect = w / h; cam.fov = this.pose.fov; cam.updateProjectionMatrix(); post.size(w, h); post.out.uniforms.uFade.value = 0; post.out.uniforms.uFlash.value = 0; post.render(this.scene, cam, this.shotT);
-    const b = new Uint8Array(w * h * 4); r.readRenderTargetPixels(this.shotT, 0, 0, w, h, b); const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), im = x.createImageData(w, h); for (let y = 0; y < h; y++) im.data.set(b.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4); for (let i = 3; i < im.data.length; i += 4) im.data[i] = 255; x.putImageData(im, 0, 0);
-    cam.aspect = old.asp; cam.updateProjectionMatrix(); post.size(this.W, this.H); return c;
-  }
 }
 
 // drag to look around, pinch or scroll to move closer
