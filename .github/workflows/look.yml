@@ -11,16 +11,16 @@ jobs:
     timeout-minutes: 25
     strategy:
       fail-fast: false
-      matrix: { browser: [chromium, webkit], width: [1440, 768, 390, 375] }
+      matrix: { browser: [chromium, webkit], width: [1440, 768, 390, 375], part: [van, game] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm install --no-save --no-package-lock playwright@latest && npx playwright install --with-deps ${{ matrix.browser }}
-      - run: node tests/look.mjs ${{ matrix.browser }} ${{ matrix.width }}
+      - run: node tests/look.mjs ${{ matrix.browser }} ${{ matrix.width }} ${{ matrix.part }}
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "${{ matrix.browser }}-${{ matrix.width }}", path: shots }
+        with: { name: "${{ matrix.browser }}-${{ matrix.width }}-${{ matrix.part }}", path: shots }
   # the newest pictures, one commit, on a branch of their own
   keep:
     needs: look
