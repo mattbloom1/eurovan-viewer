@@ -34,9 +34,10 @@ export class Game {
   }
   // drive to the next place: a quiet look around (map) or set up camp
   async arrive(quiet) {
-    const { E, run } = this, id = quiet ? run.been[run.been.length - 1] || 'camp1' : run.stop.site, S = this.S = site(id, E), F = E.props
-    this.vanYaw = 0; const N = this.N = quiet ? null : run.make(S, 0)
-    const ids = new Set(); if (N) { for (const p of N.plan) { if (p.id) ids.add(p.id); if (p.boss) ids.add(p.boss) } for (const c of ['raccoon', ...(run.stop.likes || [])]) ids.add(c); if (ids.has('honk')) ids.add('goose') } await this.camp.load([...ids])
+    const { E, run } = this, id = quiet ? run.been[run.been.length - 1] || 'camp1' : run.stop.site, S = site(id, E), F = E.props, trip = run
+    const N = quiet ? null : run.make(S, 0)
+    const ids = new Set(); if (N) { for (const p of N.plan) { if (p.id) ids.add(p.id); if (p.boss) ids.add(p.boss) } for (const c of ['raccoon', ...(run.stop.likes || [])]) ids.add(c); if (ids.has('honk')) ids.add('goose') } await this.camp.load([...ids]); if (this.run !== trip || !E.listeners.includes(this.tick)) return
+    this.S = S; this.N = N; this.vanYaw = 0 // only now: the old place keeps drawing while the new one loads
     this.camp.at(S); this.camp.show(!!N); this.parkVan(); this.fireI = S.own ? F.fires.findIndex((p, i) => { const l = S.into(p[0], p[2]); return i < F.fires.length - 1 && hypot(l[0] - S.fire.x, l[1] - S.fire.z) < 2 }) : F.fires.length - 1; F.fireOn.fill(0); this.fireAt = null; this.flame = 0; this.burn(0)
     const [x, z] = S.out(0, 1); this.focus.set(x, S.base, z); E.focus = this.focus; E.trample = [x, z, 7]; E.sky.lift = .7; E.focusL = { x: 0, z: 1.5 }
     this.h = quiet ? DAWN : DUSK; E.hour = this.h % 24; E.hourGoal = null; this.eye.x = 0; this.eye.z = 1.5; this.eye.d = 0; this.slow = 0; this.halt = 0; this.acc = 0; this.held = null; this.sel = null; this.bot = this.auto ? new Bot(N, this.auto) : null
