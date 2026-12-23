@@ -1,17 +1,23 @@
-// The paper map: contours, water, roads. Drawn once, then turned under a needle in the corner or opened full size.
-const S = 720, HALF = 880, px = v => (v + HALF) / (2 * HALF) * S;
-export class ValleyMap {
-  constructor(M) {
-    this.M = M; const c = this.c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), im = x.createImageData(S, S), H = new Float32Array(S * S); for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) H[j * S + i] = M.ground((i + .5) / S * 2 * HALF - HALF, (j + .5) / S * 2 * HALF - HALF);
-    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const h = H[j * S + i], e = H[j * S + Math.min(S - 1, i + 1)], s = H[Math.min(S - 1, j + 1) * S + i], k = (j * S + i) * 4; let r, g, b; if (h < 0) { r = 176; g = 199; b = 197; } else { const t = Math.min(1, h / 190), sh = Math.max(-1, Math.min(1, (h - e + h - s) * .09)); r = 226 + t * 14 + sh * 16; g = 222 + t * 10 + sh * 16; b = 198 + t * 22 + sh * 14; const st = h > 60 ? 20 : 10; if (Math.floor(h / st) !== Math.floor(e / st) || Math.floor(h / st) !== Math.floor(s / st)) { r -= 26; g -= 28; b -= 34; } } im.data.set([r, g, b, 255], k); } x.putImageData(im, 0, 0);
-    x.lineCap = x.lineJoin = 'round'; const line = (R, w, col) => { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); for (let i = 0; i < R.n; i += 2) x[i ? 'lineTo' : 'moveTo'](px(R.x[i]), px(R.z[i])); x.stroke(); }; for (const R of M.roads) line(R, R.id === 'loop' ? 7 : 5, '#6b6252'); for (const R of M.roads) line(R, R.id === 'loop' ? 4.6 : 2.8, R.id === 'loop' ? '#fffaf0' : '#f0e2c0');
-  }
-  // cv: canvas, o: {x, z, yaw, span (metres across), spin, route, pins, all}
-  draw(cv, o) {
-    const w = cv.width, h = cv.height, x = cv.getContext('2d'), k = w / (o.span / (2 * HALF) * S), u = o.unit || 1; x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#e6e2cc'; x.fillRect(0, 0, w, h); x.translate(w / 2, h / 2 + (o.drop || 0) * h); if (o.spin) x.rotate(o.yaw - Math.PI); x.scale(k, k); x.translate(-px(o.cx ?? o.x), -px(o.cz ?? o.z)); x.imageSmoothingQuality = 'high'; x.drawImage(this.c, 0, 0);
-    if (o.route?.length > 1) { x.strokeStyle = '#c8562b'; x.lineWidth = 4.2 * u / k; x.lineCap = x.lineJoin = 'round'; x.beginPath(); o.route.forEach((p, i) => { if (i % 3 === 0 || i === o.route.length - 1) x[i ? 'lineTo' : 'moveTo'](px(p[0]), px(p[1])); }); x.stroke(); }
-    const at = (X, Z) => { const p = new DOMPoint(px(X), px(Z)).matrixTransform(x.getTransform()); return [p.x, p.y]; }, pins = (o.pins || []).map(p => [...at(p.x, p.z), p]), me = at(o.x, o.z), a = o.spin ? Math.PI : o.yaw; x.setTransform(1, 0, 0, 1, 0, 0); const R = Math.min(w, h) / 2;
-    for (let [X, Y, p] of pins) { if (o.spin) { const dx = X - w / 2, dy = Y - h / 2, d = Math.hypot(dx, dy), m = R - 9 * u; if (d > m) { if (!p.main) continue; X = w / 2 + dx / d * m; Y = h / 2 + dy / d * m; } } x.beginPath(); x.arc(X, Y, (p.main ? 6.5 : 4.6) * u, 0, 7); x.fillStyle = p.c; x.fill(); x.lineWidth = 2 * u; x.strokeStyle = '#fffaf0'; x.stroke(); if (o.labels && p.name) { x.font = `500 ${12.5 * u}px "DM Sans Variable", sans-serif`; x.textAlign = X > w * .8 ? 'right' : 'left'; x.lineWidth = 4 * u; x.strokeStyle = 'rgba(243,238,222,.92)'; const tx = X + (X > w * .8 ? -11 : 11) * u; x.strokeText(p.name, tx, Y + 4.4 * u); x.fillStyle = '#16140f'; x.fillText(p.name, tx, Y + 4.4 * u); } }
-    x.translate(...me); x.rotate(-a + Math.PI); x.beginPath(); x.moveTo(0, -10 * u); x.lineTo(7 * u, 8 * u); x.lineTo(0, 4 * u); x.lineTo(-7 * u, 8 * u); x.closePath(); x.fillStyle = '#1e4d2b'; x.fill(); x.lineWidth = 2 * u; x.strokeStyle = '#fffaf0'; x.stroke(); x.setTransform(1, 0, 0, 1, 0, 0);
+// The guidebook map: contours, water and roads, printed in brown, blue and black. Everything is worked out dot by dot from the ground itself.
+const { abs, min, max, hypot, floor, round } = Math, STEP = 10, INK = [24, 26, 28], BROWN = [176, 134, 92], BLUE = [58, 122, 160], clamp = x => min(1, max(0, x))
+// o: { been: [[x, z]] places slept so far, last one is here; pins: [{ n, at, name }] }
+export function topo(cv, M, o) {
+  const w = cv.width, h = cv.height, x = cv.getContext('2d'), all = [...o.been.slice(-1), ...o.pins.map(p => p.at)], X = all.map(a => a[0]), Z = all.map(a => a[1]), cx = (min(...X) + max(...X)) / 2, cz = (min(...Z) + max(...Z)) / 2
+  const span = min(1650, max(620, (max(...X) - min(...X)) * 1.6, (max(...Z) - min(...Z)) * 1.6 * w / h)), k = w / span, U = v => w / 2 + (v - cx) * k, V = v => h / 2 + (v - cz) * k
+  const C = 5, gw = floor(w / C) + 3, gh = floor(h / C) + 3, H = new Float32Array(gw * gh); for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) H[j * gw + i] = M.ground(cx + ((i - 1) * C - w / 2) / k, cz + ((j - 1) * C - h / 2) / k)
+  const im = x.createImageData(w, h), D = im.data; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const fx = i / C + 1, fy = j / C + 1, a = floor(fx), b = floor(fy), u = fx - a, v = fy - b, q = b * gw + a, h0 = H[q], h1 = H[q + 1], h2 = H[q + gw], h3 = H[q + gw + 1], z = (h0 * (1 - u) + h1 * u) * (1 - v) + (h2 * (1 - u) + h3 * u) * v, gx = ((h1 - h0) * (1 - v) + (h3 - h2) * v) / C, gy = ((h2 - h0) * (1 - u) + (h3 - h1) * u) / C, g = max(.004, hypot(gx, gy))
+    let r = 255, G = 255, B = 255; const ink = (c, k) => { r += (c[0] - r) * k; G += (c[1] - G) * k; B += (c[2] - B) * k }
+    const wet = clamp(.5 - z / g); if (wet) ink([196, 221, 232], wet); if (z > STEP / 2) { const n = round(z / STEP), d = abs(z - n * STEP) / g, big = n % 5 === 0; ink(BROWN, clamp((big ? 1.7 : 1) - d) * (big ? 1 : .7) * clamp(1.6 - g / STEP * 2.6)) } ink(BLUE, clamp(1.9 - abs(z) / g))
+    const p = (j * w + i) * 4; D[p] = r; D[p + 1] = G; D[p + 2] = B; D[p + 3] = 255
+  } x.putImageData(im, 0, 0)
+  x.lineCap = x.lineJoin = 'round'; const css = c => `rgb(${c})`, trace = R => { x.beginPath(); for (let i = 0; i < R.n; i += 2) x[i ? 'lineTo' : 'moveTo'](U(R.x[i]), V(R.z[i])) }
+  for (const R of M.roads) { trace(R); const main = R.id === 'loop'; x.strokeStyle = css(INK); x.lineWidth = main ? 7 : 3; if (!main) x.setLineDash([12, 7]); x.stroke(); x.setLineDash([]); if (main) { x.strokeStyle = '#fff'; x.lineWidth = 3.6; x.stroke() } }
+  const pin = (u, v) => [min(w - 40, max(40, u)), min(h - 40, max(40, v))]
+  if (o.been.length > 1) { x.strokeStyle = '#c4271f'; x.lineWidth = 3; x.setLineDash([2, 9]); x.beginPath(); o.been.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](U(p[0]), V(p[1]))); x.stroke(); x.setLineDash([]) }
+  o.been.forEach((p, i) => { const here = i === o.been.length - 1, s = here ? 17 : 10, u = U(p[0]), v = V(p[1]); x.beginPath(); x.moveTo(u, v - s); x.lineTo(u + s, v + s * .7); x.lineTo(u - s, v + s * .7); x.closePath(); x.lineWidth = 5; x.strokeStyle = '#fff'; x.stroke(); x.fillStyle = '#c4271f'; x.fill() })
+  for (const p of o.pins) {
+    const [u, v] = pin(U(p.at[0]), V(p.at[1])), left = u > w * .68; x.beginPath(); x.arc(u, v, 21, 0, 7); x.lineWidth = 6; x.strokeStyle = '#fff'; x.stroke(); x.fillStyle = css(INK); x.fill()
+    x.font = '700 27px "National Park", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText(p.n, u, v + 1); x.textAlign = left ? 'right' : 'left'; x.font = '700 26px "National Park", sans-serif'; x.lineWidth = 7; x.strokeStyle = '#fff'; const tx = u + (left ? -31 : 31); x.strokeText(p.name, tx, v + 1); x.fillStyle = css(INK); x.fillText(p.name, tx, v + 1)
   }
 }

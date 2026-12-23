@@ -1,25 +1,26 @@
 // A trip: seven nights, what is in the cooler and on the van, and the choices between nights. No pictures here either.
-import { GEAR, SNACKS, TUNES, KITS, SITES, TWISTS, CRITTERS, BOSSES } from './data.js'
+import { TOP, GEAR, SNACKS, TUNES, KITS, SITES, TWISTS, CRITTERS, BOSSES } from './data.js'
 import { Night, rand, EDGE, COOLER } from './sim.js'
 const { cos, sin, hypot, min, max, floor, PI } = Math
 
 export const NIGHTS = 7, SLOTS = 8
-const first = new Set(['mallow', 'lights', 'stove', 'speaker', 'press', 'chair'])
-const firstSnacks = new Set(['coldbrew', 'jerky', 'crackers', 'partymix', 'trailmix', 'hotsauce', 'gels', 'cheese', 'granola', 'ramen', 'pickles', 'syrup'])
+const first = new Set(['mallow', 'lights', 'stove', 'speaker', 'press', 'pad', 'skis'])
+const firstSnacks = new Set(['coldbrew', 'jerky', 'crackers', 'partymix', 'trailmix', 'hotsauce', 'gels', 'cheese', 'granola', 'ramen', 'pickles', 'syrup', 'ketchup', 'burrito'])
 // what a trip can unlock, in order. Each has a bumper sticker.
 export const STICKERS = [
-  { id: 'n2', name: 'Survived a night', goal: 'Make it to night 2.', on: s => s.best >= 2, gear: ['shower'], snacks: ['seltzer'] },
-  { id: 'smore', name: 'S’more or less', goal: 'Set off 10 s’more bursts in one trip.', on: (s, r) => r.tally.smores >= 10, gear: [], snacks: ['chili', 'icecream'] },
-  { id: 'lid', name: 'I met a boss', goal: 'Scare off the night 3 boss.', on: s => s.bosses >= 1, gear: ['decoy', 'dog'], snacks: ['sushi'], kit: 'dogs' },
-  { id: 'bowl', name: 'League night', goal: 'Bowl over 15 critters in one trip.', on: (s, r) => r.tally.bowled >= 15, gear: [], snacks: ['popcorn', 'beans'], kit: 'cook' },
-  { id: 'watts', name: 'Watt’s up', goal: 'Win a night with the battery above 80%.', on: s => s.watts, gear: ['power'], snacks: ['candy'], kit: 'electric' },
-  { id: 'n5', name: 'Moose have right of way', goal: 'Scare off the night 5 boss.', on: s => s.bosses >= 2, gear: ['candles'], snacks: ['beansx', 'eggs'] },
-  { id: 'poor', name: 'Will work for snacks', goal: 'Finish a trip, win or lose, 5 times.', on: s => s.trips >= 5, gear: [], snacks: ['rootbeer', 'cookie', 'cake'] },
-  { id: 'win', name: 'The whole week', goal: 'Finish night 7.', on: s => s.wins >= 1, gear: [], snacks: [], hard: 1 },
+  { id: 'n2', name: 'Night one', goal: 'Make it to night 2.', on: s => s.best >= 2, gear: ['shower', 'line'], snacks: ['seltzer'] },
+  { id: 'smore', name: 'S’mores', goal: 'Set off 10 s’more bursts in one trip.', on: (s, r) => r.tally.smores >= 10, gear: [], snacks: ['chili', 'icecream'] },
+  { id: 'lid', name: 'Trash can lid', goal: 'Scare off the night 3 boss.', on: s => s.bosses >= 1, gear: ['decoy', 'dog'], snacks: ['sushi', 'scraps'], kit: 'dogs' },
+  { id: 'bowl', name: '300 game', goal: 'Bowl over 15 critters in one trip.', on: (s, r) => r.tally.bowled >= 15, gear: ['pig'], snacks: ['popcorn', 'beans'], kit: 'cook' },
+  { id: 'watts', name: '80 percent', goal: 'Win a night with the battery above 80%.', on: s => s.watts, gear: ['power'], snacks: ['candy'], kit: 'electric' },
+  { id: 'pow', name: 'Gone skiing', goal: 'Reach night 4.', on: s => s.best >= 4, gear: ['snow'], snacks: ['slush'], kit: 'skibum' },
+  { id: 'n5', name: 'Yield to moose', goal: 'Scare off the night 5 boss.', on: s => s.bosses >= 2, gear: ['candles'], snacks: ['beansx', 'eggs'] },
+  { id: 'poor', name: 'Repeat offender', goal: 'Finish a trip, win or lose, 5 times.', on: s => s.trips >= 5, gear: ['chair'], snacks: ['rootbeer', 'cookie', 'cake'] },
+  { id: 'win', name: 'Seven nights', goal: 'Finish night 7.', on: s => s.wins >= 1, gear: [], snacks: [], hard: 1 },
 ]
 export const blank = () => ({ v: 1, trips: 0, wins: 0, best: 0, bosses: 0, watts: 0, hard: 0, got: [], taught: {} })
 export const open = save => {
-  const gear = new Set(first), snacks = new Set(firstSnacks), kits = new Set(['weekend'])
+  const gear = new Set(first), snacks = new Set(firstSnacks), kits = new Set(['weekend', 'dirtbag'])
   for (const s of STICKERS) if (save.got.includes(s.id)) { s.gear.forEach(g => gear.add(g)); s.snacks.forEach(g => snacks.add(g)); if (s.kit) kits.add(s.kit) }
   return { gear, snacks, kits, hard: save.hard }
 }
@@ -72,7 +73,7 @@ export class Run {
     if (kind === 'food') { return [{ kind: 'food', n: 5 }, ...this.deal('snack', 1), ...this.deal('tune', 1)].slice(0, 3) }
     if (kind === 'shop') { const c = [...this.deal('gear', 2), ...this.deal('snack', 2), ...this.deal('tune', 1), { kind: 'food', n: 2 }]; for (const q of c) q.price = q.kind === 'food' ? 10 : q.kind === 'snack' ? 22 : q.kind === 'gear' ? (q.up ? 26 : 24) : 28; return c }
     let pool = []
-    if (kind === 'gear') pool = this.shuffle([...this.open.gear]).map(id => { const g = this.gear.find(g => g.id === id); return g ? { kind, id, up: g.lv + 1 } : { kind, id } }).filter(c => (!c.up || c.up <= 3) && (c.up || this.gear.length < SLOTS)).sort((a, b) => (a.up ? .4 : 0) - (b.up ? .4 : 0) + (this.rnd() - .5) * .5)
+    if (kind === 'gear') pool = this.shuffle([...this.open.gear]).map(id => { const g = this.gear.find(g => g.id === id); return g ? { kind, id, up: g.lv + 1 } : { kind, id } }).filter(c => (!c.up || c.up <= TOP) && (c.up || this.gear.length < SLOTS)).sort((a, b) => (a.up ? .4 : 0) - (b.up ? .4 : 0) + (this.rnd() - .5) * .5)
     if (kind === 'snack') pool = this.shuffle([...this.open.snacks]).filter(id => !this.special.includes(id) && !(id === 'cake' && this.cake)).map(id => ({ kind, id }))
     if (kind === 'tune') pool = this.shuffle(Object.keys(TUNES)).filter(id => !this.tunes.includes(id)).map(id => ({ kind, id }))
     return pool.slice(0, n)
@@ -81,7 +82,7 @@ export class Run {
     const c = this.cards[i]; if (!c || c.gone || (c.price && c.price > this.caps)) return false
     if (c.price) this.caps -= c.price
     if (c.kind === 'food') this.plain += c.n
-    else if (c.kind === 'gear') { const g = this.gear.find(g => g.id === c.id); if (g) g.lv = min(3, g.lv + 1); else this.gear.push({ id: c.id, lv: 1 }) }
+    else if (c.kind === 'gear') { const g = this.gear.find(g => g.id === c.id); if (g) g.lv = min(TOP, g.lv + 1); else this.gear.push({ id: c.id, lv: 1 }) }
     else if (c.kind === 'snack') this.special.push(c.id); else this.tunes.push(c.id)
     c.gone = true; if (!c.price && --this.picks <= 0) this.next(); return true
   }
@@ -103,7 +104,7 @@ export function spread(k, r) { const a = r(), out = []; for (let i = 0; i < k; i
 // the way in from a trail's end, as points every half meter from the cooler outward
 export function path(N, trail) { const e = N.exits[trail], pts = []; let x = e.x, z = e.z; for (let i = 0; i < 140 && hypot(x - COOLER.x, z - COOLER.z) > .7; i++) { pts.push([x, z]); const [dx, dz] = N.way(N.toFood, x, z); x += dx * .4; z += dz * .4 } return pts.reverse() }
 
-const SPOT = { lights: [3.4, .9], mallow: [2.6, 1.4], press: [1.7, -1.8], stove: [3, 1], speaker: [2.4, .9], shower: [4.2, -1.2], chair: [4.6, 0], decoy: [6.4, 1.1], power: [2.3, -1.1], candles: [1.6, 2], dog: [2, -2.2] }
+const SPOT = { lights: [3.4, .9], mallow: [2.6, 1.4], press: [1.7, -1.8], stove: [3, 1], speaker: [2.4, .9], shower: [4.2, -1.2], chair: [4.6, 0], decoy: [6.4, 1.1], power: [2.3, -1.1], candles: [1.6, 2], dog: [2, -2.2], pad: [3.4, 0], line: [4.4, 0], skis: [2.2, -.9], snow: [3.4, 1.1], pig: [3.2, 1.2] }
 export function good(N, x, z, skip) {
   if (N.vanDist(x, z) < .5 || hypot(x - N.fire.x, z - N.fire.z) < 1.4 || hypot(x - COOLER.x, z - COOLER.z) < 1.2 || hypot(x, z - 1) > 11.5) return false
   for (const [a, b, r] of N.solids) if (hypot(x - a, z - b) < r + .5) return false

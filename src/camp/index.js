@@ -29,7 +29,7 @@ export class Game {
     if (this.run.stage === 'cards' || (this.run.stage === 'map' && this.run.night > 1)) await this.arrive(true); else { if (this.run.stage === 'map') this.run.go(0); await this.arrive() }
   }
   leave() {
-    const E = this.E; E.off(this.tick); this.stage = ''; this.camp?.show(false); E.trample = null; E.keepLens = false; E.noReflect = this.was?.ref; E.focus = null; E.focusL = null; E.shake = 0; U.uVan.value.w = 0; this.S = null; this.N = null; this.sound.stop(); this.ui.clear()
+    const E = this.E; E.off(this.tick); this.stage = ''; this.camp?.show(false); E.trample = null; E.sky.lift = 0; E.sky.hour = -1; E.keepLens = false; E.noReflect = this.was?.ref; E.focus = null; E.focusL = null; E.shake = 0; U.uVan.value.w = 0; this.S = null; this.N = null; this.sound.stop(); this.ui.clear()
     const F = E.props; F.setFire(F.fires.length - 1, 0, -60, 0, 0); this.was?.fire.forEach((k, i) => { if (i < F.fires.length - 1) { const p = F.fires[i]; F.setFire(i, p[0], p[1], p[2], 1) } F.fireOn[i] = k })
   }
   // drive to the next place: a quiet look around (map) or set up camp
@@ -38,7 +38,7 @@ export class Game {
     this.vanYaw = 0; const N = this.N = quiet ? null : run.make(S, 0)
     const ids = new Set(); if (N) { for (const p of N.plan) { if (p.id) ids.add(p.id); if (p.boss) ids.add(p.boss) } for (const c of ['raccoon', ...(run.stop.likes || [])]) ids.add(c); if (ids.has('honk')) ids.add('goose') } await this.camp.load([...ids])
     this.camp.at(S); this.camp.show(!!N); this.parkVan(); this.fireI = S.own ? F.fires.findIndex((p, i) => { const l = S.into(p[0], p[2]); return i < F.fires.length - 1 && hypot(l[0] - S.fire.x, l[1] - S.fire.z) < 2 }) : F.fires.length - 1; F.fireOn.fill(0); this.fireAt = null; this.flame = 0; this.burn(0)
-    const [x, z] = S.out(0, 1); this.focus.set(x, S.base, z); E.focus = this.focus; E.trample = [x, z, 13]; E.focusL = { x: 0, z: 1.5 }
+    const [x, z] = S.out(0, 1); this.focus.set(x, S.base, z); E.focus = this.focus; E.trample = [x, z, 7]; E.sky.lift = .7; E.focusL = { x: 0, z: 1.5 }
     this.h = quiet ? DAWN : DUSK; E.hour = this.h % 24; E.hourGoal = null; this.eye.x = 0; this.eye.z = 1.5; this.eye.d = 0; this.slow = 0; this.halt = 0; this.acc = 0; this.held = null; this.sel = null; this.bot = this.auto ? new Bot(N, this.auto) : null
     if (quiet) { E.setShot(this.look([8.5, 2.4, 10], [0, 1.3, 0], 34), 0); this.stage = run.stage; if (run.stage === 'cards') this.ui.dawn(run); else this.ui.map(run); return }
     place(N); this.ways(); this.stage = 'setup'; this.kept = run.pack(); this.store(); E.setShot(this.look([7.2, 1.7, 9.4], [.3, 1.35, 0], 34), 0); this.ui.arrive(run, N); this.sound.scene('setup'); this.lookT = 1.7

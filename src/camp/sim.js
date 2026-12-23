@@ -1,6 +1,6 @@
 // One night at camp. Pure rules: no pictures, no sound, runs in node. The view reads its lists and drains `events`.
 // Ground is x (screen right) and z (toward the camera). The van sits at 0,0; the cooler in front of its slider.
-import { HERO, VAN, CRITTERS, BOSSES, GEAR, COST, SNACKS, TUNES } from './data.js'
+import { HERO, VAN, CRITTERS, BOSSES, GEAR, COST, TOP, SNACKS, TUNES } from './data.js'
 
 export const rand = seed => { let s = seed >>> 0 || 1; return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
 const { hypot, min, max, PI, cos, sin, atan2, abs, floor, sqrt } = Math
@@ -10,6 +10,8 @@ const turn = (a, b) => { let d = (b - a) % TAU; return d > PI ? d - TAU : d < -P
 export const TUNE = { b0: 50, b1: 30, b2: 3.5, h1: .2, h2: .03, run: 1.5, open: .7, nerve: 2 }
 export const EDGE = 17, COOLER = { x: 0, z: 3.1 }
 const CELL = .8, G = 46, HALF = CELL * G / 2
+
+const SMASH = new Set(['pan', 'dash', 'skis', 'pig', 'bowl', 'pad'])   // what breaks ice
 
 export class Night {
   constructor(o) {
@@ -25,7 +27,7 @@ export class Night {
     this.twist = o.twist || ''
     this.hero = { x: 1.6, z: 4.6, vx: 0, vz: 0, a: PI / 2, swing: 0, cd: 0, combo: 0, comboT: 0, dash: 0, dashCd: 0, down: 0, safe: 0, spins: 0 }
     this.gear = (o.gear || []).map(g => this.newGear(g))
-    this.critters = []; this.drops = []; this.coins = []; this.shots = []; this.clouds = []; this.blasts = []; this.lines = []
+    this.critters = []; this.drops = []; this.coins = []; this.shots = []; this.clouds = []; this.blasts = []; this.chalk = []; this.bumps = 0; this.spot = null
     const store = this.gear.reduce((a, g) => a + (g.id === 'power' ? GEAR.power.store[g.lv - 1] : 0), 0)
     this.full = VAN.charge + this.p.charge + store; this.power = this.full * (this.twist === 'cold' ? .66 : 1); this.dark = false
     this.beam = 0; this.beamCd = 0; this.hornCd = 0; this.tooth = this.p.tooth
@@ -34,11 +36,12 @@ export class Night {
   }
 
   perks() {
-    const p = { speed: 0, panBurn: 0, spin: 0, smore: 0, sick: 0, beans: 0, chain: 0, dashCd: 0, pop: 0, fire: 0, wet: 0, splash: 0, dawn: 0, tooth: 0, cheese: 0, panSticky: 0, rate: 0, stun: 0, caps: 0, cards: 0, cake: 0, pan: 0, chili: 0, hornCheap: 0, hornStun: 0, nose: 0, charge: 0, regen: 0, beamWide: 0, beamStun: 0, hornR: 0, hornPush: 0, hornDmg: 0, reach: 0, magnet: 0, latch: 0, mat: 0, cheap: 0 }
+    const p = { speed: 0, panBurn: 0, spin: 0, smore: 0, sick: 0, beans: 0, chain: 0, dashCd: 0, pop: 0, fire: 0, wet: 0, splash: 0, dawn: 0, tooth: 0, cheese: 0, panSticky: 0, rate: 0, stun: 0, caps: 0, cards: 0, cake: 0, pan: 0, chili: 0, hornCheap: 0, hornStun: 0, nose: 0, charge: 0, regen: 0, beamWide: 0, beamStun: 0, hornR: 0, hornPush: 0, hornDmg: 0, reach: 0, magnet: 0, latch: 0, mat: 0, cheap: 0, desperate: 0, heft: 0, scraps: 0, slush: 0, dashFar: 0, helmet: 0, chalk: 0 }
     for (const s of this.special) for (const [k, v] of Object.entries(SNACKS[s].mod)) p[k] += v
     for (const s of this.tunes) for (const [k, v] of Object.entries(TUNES[s].mod)) p[k] += v
     this.p = p
   }
+  get mad() { return this.p.desperate && this.food <= 4 ? this.p.desperate : 0 }
   get food() { return this.plain + this.special.length }
   ev(e, o) { this.events.push({ e, ...o }) }
   newGear(g) { return { id: g.id, lv: g.lv || 1, x: g.x, z: g.z, a: g.a || PI / 2, cd: this.rnd() * .5, on: true, off: 0, down: 0, fix: 0, fired: 0, hold: GEAR[g.id].hold?.[(g.lv || 1) - 1] || 0, uid: g.uid, ...(g.id === 'dog' ? { px: g.x, pz: g.z, pa: 0, run: 0, carry: null, bark: 0 } : {}) } }
@@ -100,6 +103,7 @@ export class Night {
     this.nerve = TUNE.nerve * (1 + TUNE.h1 * (n - 1) + TUNE.h2 * (n - 1) ** 2) * (1 + .1 * this.hard)
     const likes = this.o.likes || ['raccoon', 'chipmunk'], share = [.24, .33, .43], start = [2.5, 32, 64], len = [18, 20, 24]
     const heavy = n <= 1 ? ['raccoon', 'chipmunk'] : likes
+    if (n === 1) { budget *= 1.75; this.nerve *= .82; share.splice(0, 3, .22, .33, .45); start.splice(0, 3, 1.5, 24, 50); len.splice(0, 3, 15, 18, 22) }   // the first night is a brawl with small fry
     for (let w = 0; w < 3; w++) {
       let left = budget * share[w], k = 0; const groups = []
       while (left > .5 && k++ < 120) {
@@ -137,6 +141,7 @@ export class Night {
     if (c.st === 'nap') { c.woke = (c.woke || 0) + dmg }
     c.nerve -= dmg; c.hot = .16; const s = o.src || 'pan'; this.stats.dealt[s] = (this.stats.dealt[s] || 0) + min(dmg, c.nerve + dmg)
     this.ev('hit', { x: c.x, z: c.z, y: c.y + c.r, dmg, c, el: o.el || '', big: !!o.big })
+    if (c.ice > 0 && (o.big || SMASH.has(s))) this.shatter(c)
     const k = (o.knock || 0) / max(.7, c.w) * (c.st === 'charge' ? .1 : 1)
     if (k && o.x !== undefined) { const dx = c.x - o.x, dz = c.z - o.z, l = hypot(dx, dz) || 1; c.kx += dx / l * k * 3.2; c.kz += dz / l * k * 3.2 }
     if (c.nerve <= 0) return this.scare(c, o)
@@ -145,7 +150,7 @@ export class Night {
   drop(c) { for (const k of c.carry) { const a = this.rnd() * TAU; this.drops.push({ k, x: c.x, z: c.z, y: .8, vx: cos(a) * 1.4, vz: sin(a) * 1.4, vy: 2.6, t: 0 }); this.ev('drop', { k, x: c.x, z: c.z }) } c.carry = [] }
   scare(c, o = {}) {
     const from = { x: o.x ?? 0, z: o.z ?? 0 }
-    this.drop(c); this.stats.scared++
+    this.drop(c); this.stats.scared++; if (this.p.scraps && this.stats.scared % this.p.scraps === 0) { this.drops.push({ k: 'plain', x: c.x, z: c.z, y: .8, vx: 0, vz: 0, vy: 2.6, t: 0 }); this.ev('scrap', { x: c.x, z: c.z }) }
     if (c.duty) c.duty.off = c.duty.off
     c.st = 'flee'; c.t = 0; c.burn = 0; c.stun = 0
     let n = c.C.caps * (1 + this.p.caps) * (c.boss ? 1 : this.capK); n = floor(n) + (this.rnd() < n % 1 ? 1 : 0)
@@ -155,7 +160,7 @@ export class Night {
     if (c.boss) for (const q of this.critters) if (q !== c && this.live(q)) { q.nerve *= .5; q.stun = max(q.stun, 1.5) }
   }
   launch(c, x, z, v, bye) {
-    const dx = c.x - x, dz = c.z - z, l = hypot(dx, dz) || 1, k = v / sqrt(max(.6, c.w))
+    const dx = c.x - x, dz = c.z - z, l = hypot(dx, dz) || 1, k = v * (1 + this.p.heft) / sqrt(max(.6, c.w))
     if (!bye) { this.drop(c); c.back = 'come' }
     c.air = { vx: dx / l * k, vz: dz / l * k, vy: 3.4 + k * .28, hit: new Set([c.uid]) }; c.kx = c.kz = 0
     this.ev('launch', { c, x: c.x, z: c.z, v: k })
@@ -163,10 +168,21 @@ export class Night {
   stun(c, t) { if (!this.live(c)) return; t *= 1 + this.p.stun; if (c.boss) t *= .6; if (t > c.stun) c.stun = t; if (c.st === 'charge') { c.st = 'rest'; c.t = 0 } this.ev('stun', { c }) }
   around(x, z, r, f) { for (const c of [...this.critters]) if (this.live(c) && hypot(c.x - x, c.z - z) < r + c.r * .6) f(c, hypot(c.x - x, c.z - z)) }
   splash(x, z, r, dmg, o) { this.around(x, z, r, (c, d) => { if (!(c.y > .9 && o.ground)) this.hit(c, dmg * (1 - .4 * clamp(d / r, 0, 1)), { x, z, ...o }); if (o.wet) this.soak(c, o.wet); if (o.stun) this.stun(c, o.stun); if (o.burn) this.ignite(c, o.burn, 2.5) }) }
+  // cold builds up; past the top a critter is frozen solid, and the next hard hit shatters it over its neighbors
+  chill(c, k) {
+    if (!this.live(c) || c.ice > 0) return; if (c.burnT > 0) { c.burnT = 0; c.burn = 0 }
+    c.chill = min(1, (c.chill || 0) + k * (c.wet > 0 ? 2.2 : 1) / sqrt(max(1, c.w * (c.boss ? 1.6 : 1))))
+    if (c.chill >= 1) { c.chill = c.boss ? .2 : 0; c.ice = c.boss ? 1.1 : 2.6 * (1 + this.p.stun); this.stun(c, c.ice / (c.boss ? .6 : 1 + this.p.stun)); this.ev('freeze', { c, x: c.x, z: c.z }) }
+  }
+  shatter(c) {
+    c.ice = 0; const r = 1.6 * (1 + this.p.slush), dmg = 13 + 4 * this.n; c.nerve -= dmg; this.stats.dealt.snow = (this.stats.dealt.snow || 0) + dmg; this.ev('shatter', { x: c.x, z: c.z, r })
+    this.around(c.x, c.z, r, q => { if (q !== c) { this.hit(q, dmg * .7, { x: c.x, z: c.z, src: 'snow', el: 'cold', knock: 1.4 }); this.chill(q, this.p.slush ? 1.2 : .35) } })
+  }
   soak(c, t) { c.wet = max(c.wet, t * (1 + this.p.wet)); c.burn = 0; c.burnT = 0 }
   stick(c, t, k) { c.sticky = max(c.sticky, t); c.stickyK = max(c.stickyK, k); if (c.burnT > 0) this.smore(c) }
   ignite(c, dps, t) {
     if (!this.live(c)) return
+    if (c.ice > 0) { c.ice = 0; c.stun = min(c.stun, .3); this.soak(c, 2.5); return } c.chill = 0
     if (c.sticky > 0) return this.smore(c)
     if (c.wet > 0) return
     if (!(c.burnT > 0)) this.ev('burn', { c }); c.burn = max(c.burn, dps * (1 + this.p.fire)); c.burnT = max(c.burnT, t)
@@ -183,7 +199,8 @@ export class Night {
 
   // ---- the player ---------------------------------------------------------------------------------------------------
   knock(t, x, z, why) {
-    const h = this.hero; if (h.down > 0 || h.safe > 0 || h.dash > 0) return false
+    const h = this.hero; if (h.down > 0 || h.safe > 0 || h.dash > 0 || h.leap) return false
+    if (this.bumps < this.p.helmet) { this.bumps++; h.safe = 1.2; this.ev('bonk', { x: h.x, z: h.z }); return false }
     const dx = h.x - x, dz = h.z - z, l = hypot(dx, dz) || 1; h.down = t; h.safe = t + 1.3; h.vx = dx / l * 6; h.vz = dz / l * 6; this.ev('down', { x: h.x, z: h.z, why }); return true
   }
   stepHero(dt, i) {
@@ -191,11 +208,17 @@ export class Night {
     h.safe -= dt; h.cd -= dt; h.dashCd -= dt; h.comboT -= dt
     let sp = HERO.speed * (1 + p.speed), stink = false
     if (!p.nose) for (const q of this.clouds) if (hypot(q.x - h.x, q.z - h.z) < q.r) stink = true
-    if (stink) sp *= .6
+    if (stink) sp *= .6; if (this.twist === 'powder') sp *= .92; if (this.mad) sp *= 1.1
+    if (h.leap) { const l = h.leap; l.t += dt; const k = min(1, l.t / l.T); h.x = l.x + l.dx * k; h.z = l.z + l.dz * k; h.y = 9 * k * (1 - k); h.vx = l.dx * 1.4; h.vz = l.dz * 1.4
+      if (k >= 1) { h.leap = null; h.y = 0; this.push(h, HERO.r); this.ev('slam', { x: h.x, z: h.z, r: 2.4 }); this.around(h.x, h.z, 2.4, c => { this.drop(c); this.hit(c, l.dmg * (1 + p.pan), { x: h.x, z: h.z, launch: 8, knock: 3, src: 'pad', big: 1 }); this.stun(c, .5) }) } return }
     if (h.down > 0) { h.down -= dt; h.x += h.vx * dt; h.z += h.vz * dt; h.vx *= 1 - 6 * dt; h.vz *= 1 - 6 * dt }
     else if (h.dash > 0) {
-      h.dash -= dt; const v = HERO.dash / HERO.dashT; h.x += h.dx * v * dt; h.z += h.dz * v * dt; h.vx = h.dx * sp; h.vz = h.dz * sp
+      h.dash -= dt; const v = HERO.dash * (1 + p.dashFar) / HERO.dashT; h.x += h.dx * v * dt; h.z += h.dz * v * dt; h.vx = h.dx * sp; h.vz = h.dz * sp
       this.around(h.x, h.z, 1.05, c => { if (h.struck.has(c.uid)) return; h.struck.add(c.uid); this.drop(c); this.hit(c, HERO.dashDmg * (1 + p.pan), { x: h.x - h.dx * .5, z: h.z - h.dz * .5, launch: 6.5, src: 'dash', knock: 2, big: 1 }); if (c.w > 1.5) this.stun(c, .35); else c.stun = max(c.stun, .3) })
+      for (const g of this.gear) if (g.id === 'pad' && this.works(g) && hypot(g.x - h.x, g.z - h.z) < GEAR.pad.range[g.lv - 1] + .1) {
+        const d = 5.2; let x = h.x + h.dx * d, z = h.z + h.dz * d; const e = hypot(x, z - 1), m = EDGE - 2; if (e > m) { x *= m / e; z = 1 + (z - 1) * m / e } const to = { x, z }; this.push(to, HERO.r + .1)
+        h.dash = 0; h.leap = { x: h.x, z: h.z, dx: to.x - h.x, dz: to.z - h.z, t: 0, T: .55, dmg: GEAR.pad.leap[g.lv - 1] * (1 + .055 * (this.n - 1)) }; g.fired = .3; this.ev('leap', { x: h.x, z: h.z }); break
+      }
     } else {
       const m = hypot(i.x || 0, i.z || 0), k = m > 1 ? 1 / m : 1, tx = (i.x || 0) * k * sp, tz = (i.z || 0) * k * sp, a = 1 - Math.exp(-dt * 16)
       h.vx += (tx - h.vx) * a; h.vz += (tz - h.vz) * a; h.x += h.vx * dt; h.z += h.vz * dt
@@ -213,13 +236,14 @@ export class Night {
     if (h.swing > 0) {
       h.swing -= dt
       if (!h.landed && h.swing < .13) {
-        h.landed = true; const full = h.spin, heavy = h.combo === 3, dmg = HERO.dmg * (1 + p.pan) * (heavy ? HERO.heavy : 1) * (full ? 2 : 1) * (1 + .055 * (this.n - 1)); let any = 0
+        h.landed = true; const full = h.spin, heavy = h.combo === 3, dmg = HERO.dmg * (1 + p.pan) * (heavy ? HERO.heavy : 1) * (full ? 2 : 1) * (1 + this.mad) * (1 + .055 * (this.n - 1)); let any = 0
         this.around(h.x, h.z, reach * (full ? 1.25 : 1), c => {
           if (c.y > 2.2 || (!full && abs(turn(h.a, atan2(c.z - h.z, c.x - h.x))) > HERO.arc / 2 + .35)) return
           any++; this.drop(c); const stunned = c.stun > 0
           this.hit(c, dmg * (stunned ? 1.35 : 1), { x: h.x, z: h.z, knock: heavy ? HERO.knock * 1.6 : HERO.knock, launch: stunned ? 12 : heavy ? 7.5 : 0, big: heavy || stunned || full, src: 'pan' })
           if (p.panBurn) this.ignite(c, p.panBurn, 3); if (p.panSticky) this.stick(c, p.panSticky, .4)
         })
+        if (heavy && p.chalk) { this.chalk.push({ x: h.x + cos(h.a) * 1.3, z: h.z + sin(h.a) * 1.3, r: 1.7, t: 3.2 }); this.ev('chalk', { x: h.x + cos(h.a) * 1.3, z: h.z + sin(h.a) * 1.3 }) }
         this.ev('swing', { any, heavy, full, x: h.x, z: h.z, a: h.a }); if (p.panBurn) this.flame(h.x + cos(h.a), h.z + sin(h.a), .8)
       }
     } else if (h.cd <= 0 && h.down <= 0 && h.dash <= 0) {
@@ -241,7 +265,7 @@ export class Night {
   }
   beams() { if (this.beamCd > 0 || this.power < VAN.beamCost || this.dark) { this.ev('nope'); return false } this.power -= VAN.beamCost; this.beamCd = VAN.beamCd + VAN.beamT; this.beam = VAN.beamT; this.lit = new Set(); this.ev('beams'); return true }
   inBeam(c) { const nx = cos(this.vanYaw), nz = sin(this.vanYaw), x = c.x - nx * 1.6, z = c.z - nz * 1.6, d = hypot(x, z); return d < VAN.beamLen && abs(turn(this.vanYaw, atan2(z, x))) < VAN.beamHalf * (1 + this.p.beamWide) + c.r / max(1, d) }
-  cost(g) { return g.lv >= 3 ? Infinity : Math.round(COST[g.lv - 1] * (1 - this.p.cheap)) }
+  cost(g) { return g.lv >= TOP ? Infinity : Math.round(COST[g.lv - 1] * (1 - this.p.cheap)) }
   upgrade(g) { const c = this.cost(g); if (this.caps < c) return false; this.caps -= c; g.lv++; const D = GEAR[g.id]; if (D.hold) g.hold += D.hold[g.lv - 1] - D.hold[g.lv - 2] + 1; if (D.store) { const m = D.store[g.lv - 1] - D.store[g.lv - 2]; this.full += m; this.power += m } this.ev('upgrade', { g }); return true }
 
   // ---- gear -----------------------------------------------------------------------------------------------------------
@@ -266,7 +290,7 @@ export class Night {
       if (g.off && near) { g.off = 0; this.ev('plug', { g }) }
       if (g.id === 'dog') { this.stepDog(g, D, L, dt); continue }
       if (!this.works(g)) continue
-      let rate = 1 + p.rate; for (const q of this.gear) if (q.id === 'power' && q !== g && this.works(q) && hypot(q.x - g.x, q.z - g.z) < GEAR.power.range[q.lv - 1] + .3) rate += GEAR.power.boost[q.lv - 1]
+      let rate = 1 + p.rate + this.mad; for (const q of this.gear) if (q.id === 'power' && q !== g && this.works(q) && hypot(q.x - g.x, q.z - g.z) < GEAR.power.range[q.lv - 1] + .3) rate += GEAR.power.boost[q.lv - 1]
       g.rate = rate; g.cd -= dt * rate; if (g.cd > 0) continue
       const use = () => { if (D.use) { this.power -= D.use * (1 + .25 * L); if (this.power <= 0) { this.power = 0; this.dark = true; this.ev('dark') } } g.cd = D.cd[L]; g.fired = .3 }
       if (g.id === 'lights') {
@@ -300,9 +324,37 @@ export class Night {
         let to = null, bd = 9; for (const q of this.critters) if (q !== c && this.live(q)) { const d = hypot(q.x - c.x, q.z - c.z); if (d < bd && hypot(q.x, q.z - 3) > hypot(c.x, c.z - 3) - 2) { bd = d; to = q } }
         const ax = to ? to.x - c.x : c.x - COOLER.x, az = to ? to.z - c.z : c.z - COOLER.z, l = hypot(ax, az) || 1
         this.ev('snap', { g }); this.hit(c, D.dmg[L], { x: c.x - ax / l, z: c.z - az / l, launch: D.fling[L] * 1.15, knock: 2, src: 'chair', big: 1 })
+      } else if (g.id === 'pad') {
+        const c = this.pick(g, R, 0); if (!c) { g.cd = .05; continue } if (c.w > 1.5) { g.cd = .3; this.hit(c, D.dmg[L] * .5, { x: g.x, z: g.z, src: 'pad', knock: 1 }); this.stun(c, .3); g.fired = .3; continue } use()
+        this.ev('boing', { g, x: g.x, z: g.z }); this.bounce(g, c, D.fling[L], D.dmg[L])
+      } else if (g.id === 'line') {
+        g.cd = .03; const [ax, az, bx, bz] = this.ends(g); g.trip ??= new Map(); let live = null; for (const q of this.gear) if (q.id === 'lights' && this.works(q) && hypot(q.x - g.x, q.z - g.z) < R + 1.6) live = q; g.live = !!live
+        for (const c of [...this.critters]) {
+          if (!this.live(c) || c.air || c.y > .9 || (g.trip.get(c.uid) || 0) > this.t) continue
+          const k = clamp(((c.x - ax) * (bx - ax) + (c.z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2), 0, 1), d = hypot(c.x - ax - (bx - ax) * k, c.z - az - (bz - az) * k); if (d > .2 + c.r * .45) continue
+          g.trip.set(c.uid, this.t + 2.6); g.fired = .3; g.cd = D.cd[L] / rate; this.drop(c); this.ev('twang', { g, x: c.x, z: c.z, k })
+          this.hit(c, D.dmg[L] * (live ? 1.6 : 1), { x: c.x + (c.vx || 0) * .3, z: c.z + (c.vz || 0) * .3, src: 'line', el: live ? 'zap' : '', knock: 1.6 }); this.stun(c, D.stun[L]); break
+        }
+      } else if (g.id === 'skis') {
+        const c = this.pick(g, R, 1); if (!c) { g.cd = .1; continue } use(); const T = hypot(c.x - g.x, c.z - g.z) / 17, x = c.x + (c.vx || 0) * T, z = c.z + (c.vz || 0) * T, l = hypot(x - g.x, z - g.z) || 1; g.a = atan2(z - g.z, x - g.x)
+        this.shots.push({ k: 'ski', x: g.x, z: g.z, y: .55, dx: (x - g.x) / l, dz: (z - g.z) / l, v: 17, left: R + 3, dmg: D.dmg[L], hit: new Set(), g }); this.ev('shoot', { g, k: 'ski' })
+      } else if (g.id === 'snow') {
+        const c = this.pick(g, R, 0, 1); if (!c) { g.cd = .1; continue } use(); g.a += turn(g.a, atan2(c.z - g.z, c.x - g.x)) * .6; g.fired = .35
+        this.around(g.x, g.z, R, q => { if (abs(turn(g.a, atan2(q.z - g.z, q.x - g.x))) < .5) { this.hit(q, D.dmg[L], { x: g.x, z: g.z, src: 'snow', el: 'cold', knock: .04 }); this.chill(q, D.chill[L]) } })
+      } else if (g.id === 'pig') {
+        const busy = this.critters.some(c => this.live(c) && !c.air && hypot(c.x - g.x, c.z - g.z) < R + 1.6); g.v = (g.v || 0) + ((busy ? D.spin[L] * rate : .5) - (g.v || 0)) * .16; g.a += g.v * .05; g.cd = .05 * rate; g.trip ??= new Map()
+        if (g.v > 1.4) this.around(g.x, g.z, R + .3, (c, d) => { if (d < .5 || c.air || c.y > 1.8 || (g.trip.get(c.uid) || 0) > this.t || abs(turn(g.a, atan2(c.z - g.z, c.x - g.x))) > .3) return
+          g.trip.set(c.uid, this.t + 1.1); g.fired = .3; this.drop(c); const tx = -sin(g.a), tz = cos(g.a), ox = cos(g.a), oz = sin(g.a); this.ev('thud', { x: c.x, z: c.z }); this.hit(c, D.dmg[L], { x: c.x - tx - ox * .5, z: c.z - tz - oz * .5, launch: D.fling[L], knock: 2.4, src: 'pig', big: 1 }) })
       } else { g.cd = .2; g.fired = .3 }
     }
     if (p.chili) { this.chiliT = (this.chiliT || 0) - dt; if (this.chiliT <= 0) { this.chiliT = .3; let any = 0; this.around(this.fire.x, this.fire.z, 2.7, c => { any = 1; this.hit(c, 3.5 * (1 + p.fire), { x: this.fire.x, z: this.fire.z, src: 'chili', el: 'fire' }); this.ignite(c, 6, 2.5) }); if (any) { this.ev('flare'); this.flame(this.fire.x, this.fire.z, 2) } } }
+  }
+  // a slackline runs across the way to the cooler
+  ends(g) { const a = atan2(g.z - COOLER.z, g.x - COOLER.x) + PI / 2, l = GEAR.line.range[g.lv - 1], c = cos(a) * l, s = sin(a) * l; return [g.x - c, g.z - s, g.x + c, g.z + s] }
+  // off the crash pad and into somebody else, or at least away from the food
+  bounce(g, c, v, dmg) {
+    let to = null, bd = 8; for (const q of this.critters) if (q !== c && this.live(q) && !q.air) { const d = hypot(q.x - c.x, q.z - c.z); if (d > .8 && d < bd && hypot(q.x - COOLER.x, q.z - COOLER.z) > hypot(c.x - COOLER.x, c.z - COOLER.z) - 1.5) { bd = d; to = q } }
+    const ax = to ? to.x - c.x : c.x - COOLER.x, az = to ? to.z - c.z : c.z - COOLER.z, l = hypot(ax, az) || 1; this.hit(c, dmg, { x: c.x - ax / l, z: c.z - az / l, launch: v, src: 'pad', big: 1 })
   }
   stepDog(g, D, L, dt) {
     const p = this.p, sp = D.speed[L] * (1 + p.speed * .5); g.bark -= dt; let tx = g.x, tz = g.z, goal = null
@@ -323,6 +375,9 @@ export class Night {
         const c = s.c, dx = c.x - s.x, dz = c.z - s.z, dy = c.y + c.r - s.y, l = hypot(dx, dz, dy)
         if (l < s.v * dt + .25) { this.shots.splice(i, 1); if (this.live(c)) { this.ev('splat', { x: c.x, z: c.z }); this.hit(c, s.dmg, { x: s.g.x, z: s.g.z, src: 'mallow', el: 'sticky' }); if (this.live(c)) this.stick(c, s.st, .45) } }
         else { s.x += dx / l * s.v * dt; s.z += dz / l * s.v * dt; s.y += dy / l * s.v * dt }
+      } else if (s.k === 'ski') {
+        const m = s.v * dt; s.x += s.dx * m; s.z += s.dz * m; s.left -= m; if (s.left <= 0 || this.vanDist(s.x, s.z) < .1) { this.shots.splice(i, 1); this.ev('stuck', { x: s.x, z: s.z }); continue }
+        for (const c of [...this.critters]) if (this.live(c) && !s.hit.has(c.uid) && hypot(c.x - s.x, c.z - s.z) < c.r + .42) { s.hit.add(c.uid); this.hit(c, s.dmg, { x: s.x - s.dx, z: s.z - s.dz, src: 'skis', knock: 1.3, big: s.hit.size > 2 }) }
       } else {
         s.t += dt; const k = s.t / s.T; s.x = s.x0 + (s.tx - s.x0) * k; s.z = s.z0 + (s.tz - s.z0) * k; s.y = .9 * (1 - k) + 4 * k * (1 - k) * (s.k === 'rocket' ? 2 : 3.6)
         if (k >= 1) { this.shots.splice(i, 1)
@@ -346,7 +401,7 @@ export class Night {
   back(k) { if (k === 'plain') this.plain++; else this.special.push(k); this.perks(); this.stats.saved++; this.ev('back', { k }) }
   move(c, dx, dz, sp, dt) {
     const e = hypot(c.x, c.z - 1); if (e > EDGE && c.st !== 'flee' && c.st !== 'carry' && c.st !== 'duped' && !c.C.fly) { dx = -c.x / e; dz = (1 - c.z) / e }
-    let k = 1; if (c.sticky > 0) k *= 1 - c.stickyK; if (c.slowT > 0) k *= 1 - c.slowK
+    let k = 1; if (c.sticky > 0) k *= 1 - c.stickyK; if (c.slowT > 0) k *= 1 - c.slowK; if (c.chill > 0) k *= 1 - .45 * c.chill; if (this.twist === 'powder' && !c.C.fly) k *= .8
     if (this.p.mat && c.st === 'come' && hypot(c.x - COOLER.x, c.z - COOLER.z) < 3) k *= 1 - this.p.mat
     const v = sp * k, a = 1 - Math.exp(-dt * 9); c.vx += (dx * v - c.vx) * a; c.vz += (dz * v - c.vz) * a; c.x += c.vx * dt; c.z += c.vz * dt
     if (v > .1 && hypot(c.vx, c.vz) > .2) c.a += turn(c.a, atan2(c.vz, c.vx)) * min(1, dt * 9); c.gait += hypot(c.vx, c.vz) * dt
@@ -365,23 +420,25 @@ export class Night {
   stepAir(c, dt) {
     const a = c.air; c.x += a.vx * dt; c.z += a.vz * dt; c.y += a.vy * dt; a.vy -= 13 * dt; c.spin = (c.spin || 0) + dt * 13
     if (c.st !== 'flee' || c.y < 2.2) for (const q of this.critters) if (this.live(q) && !a.hit.has(q.uid) && !q.air && hypot(q.x - c.x, q.z - c.z) < c.r + q.r + .35 && abs(q.y - c.y) < 1.6) {
-      a.hit.add(q.uid); this.stats.bowled++; this.drop(q); this.hit(q, 16 + 3 * this.n, { x: c.x - a.vx, z: c.z - a.vz, src: 'bowl', launch: q.w < 1.1 ? 5.5 : 0, knock: 2.6, big: 1 }); this.ev('bowl', { x: q.x, z: q.z })
+      a.hit.add(q.uid); this.stats.bowled++; this.drop(q); this.hit(q, (16 + 3 * this.n) * (1 + this.p.heft), { x: c.x - a.vx, z: c.z - a.vz, src: 'bowl', launch: q.w < 1.1 ? 5.5 : 0, knock: 2.6, big: 1 }); this.ev('bowl', { x: q.x, z: q.z })
     }
     if (c.y <= (c.C.fly || 0) && a.vy < 0) {
       c.y = c.C.fly || 0; c.air = null; c.spin = 0; this.ev('land', { x: c.x, z: c.z })
       if (this.p.pop) { this.ev('popcorn', { x: c.x, z: c.z }); this.splash(c.x, c.z, 1.9, this.p.pop + 2 * this.n, { src: 'pop', el: 'fire', knock: 1 }) }
-      if (this.live(c)) { c.stun = max(c.stun, .5); this.hit(c, 6, { src: 'fall' }) }
+      for (const g of this.gear) if (g.id === 'pad' && this.live(c) && this.works(g) && (c.hops || 0) < 3 && hypot(g.x - c.x, g.z - c.z) < GEAR.pad.range[g.lv - 1] + .55) { c.hops = (c.hops || 0) + 1; g.fired = .3; this.ev('boing', { g, x: c.x, z: c.z }); return this.bounce(g, c, GEAR.pad.fling[g.lv - 1], GEAR.pad.dmg[g.lv - 1] * 1.6) }
+      if (this.live(c)) { c.hops = 0; c.stun = max(c.stun, .5); this.hit(c, 6, { src: 'fall' }) }
     }
   }
   stepCritter(c, dt) {
     const p = this.p, h = this.hero
-    c.hot -= dt; c.wet -= dt; c.sticky -= dt; c.slowT = (c.slowT || 0) - dt
+    c.hot -= dt; c.wet -= dt; c.sticky -= dt; c.slowT = (c.slowT || 0) - dt; if (c.ice > 0) c.ice -= dt; c.chill = max(this.twist === 'powder' && !c.boss ? .45 : 0, (c.chill || 0) - dt * .14)
     if (c.burnT > 0) { c.burnT -= dt; c.tick = (c.tick || 0) - dt; if (c.tick <= 0) { c.tick = .5; this.hit(c, c.burn * .5, { src: 'burn', el: 'fire' }); this.flame(c.x, c.z, .3)
       if (this.twist === 'wind') this.around(c.x, c.z, 1.7, q => { if (q !== c && !(q.burnT > 0)) this.ignite(q, c.burn * .8, 2.2) }) } if (!this.live(c)) return }
     if (c.air) return this.stepAir(c, dt)
     c.x += c.kx * dt; c.z += c.kz * dt; const kd = Math.exp(-dt * 5.5); c.kx *= kd; c.kz *= kd
     if (c.stun > 0) { c.stun -= dt; c.vx *= kd; c.vz *= kd; if (!c.C.fly) this.push(c, c.r * .8); return }
     c.t += dt
+    if (!c.boss && c.st === 'come') for (const q of this.chalk) if (hypot(q.x - c.x, q.z - c.z) < q.r) { c.lost = .5; c.lostA ??= this.rnd() * TAU } if (c.lost > 0) { c.lost -= dt; c.lostA += (this.rnd() - .5) * 9 * dt; this.move(c, cos(c.lostA), sin(c.lostA), c.speed * .55, dt); if (!c.C.fly) this.push(c, c.r * .8); return }
     if (c.boss) this[c.id](c, dt)
     else if (c.st === 'flee' || c.st === 'duped') { const [dx, dz] = this.way(this.toExit, c.x, c.z); this.move(c, dx, dz, c.st === 'flee' ? max(4.4, c.speed * 1.9) : c.speed, dt); if (hypot(c.x, c.z - 1) > EDGE - .4) c.st = 'gone' }
     else if (c.id === 'moth') this.moth(c, dt)
@@ -506,6 +563,15 @@ export class Night {
   }
 
   // ---- one tick -----------------------------------------------------------------------------------------------------------
+  // security takes a slow look around. Being seen costs caps and a chat; critters just freeze in the light
+  stepSpot(dt) {
+    if (this.twist !== 'patrol' || this.over) return; this.spotN ??= 0; const at = [16, 44, 74][this.spotN]
+    if (!this.spot) { if (at !== undefined && this.clock > at) { this.spotN++; const s = this.rnd() < .5 ? -1 : 1; this.spot = { t: -2.4, s, w: this.rnd() * 3, r: 2.5, x: -99, z: 0 }; this.ev('patrol', { s }) } return }
+    const q = this.spot, h = this.hero; q.t += dt; if (q.t < 0) return; if (q.t > 7.5) { this.spot = null; return }
+    const k = q.t / 7.5; q.x = q.s * (13 - 26 * k); q.z = 3.6 + sin(k * PI * 2 + q.w) * 3.4
+    for (const c of this.critters) if (this.live(c) && !c.air && hypot(c.x - q.x, c.z - q.z) < q.r && !(c.stun > .2)) this.stun(c, .5)
+    if (!q.got && !h.leap && hypot(h.x - q.x, h.z - q.z) < q.r - .2) { q.got = 1; const n = min(floor(this.caps), 6 + this.n); this.caps -= n; h.down = 1.1; h.safe = 2.4; h.vx = h.vz = 0; this.ev('caught', { x: h.x, z: h.z, n }) }
+  }
   step(dt, input = {}) {
     if (this.over) return
     this.t += dt; const busy = this.critters.some(c => this.live(c)), nx = this.plan[this.next]
@@ -515,7 +581,7 @@ export class Night {
     this.hornCd -= dt; this.beamCd -= dt; if (this.beam > 0) { this.beam -= dt; for (const c of this.critters) if (this.live(c) && !this.lit.has(c.uid) && !c.C.fly && this.inBeam(c)) { this.lit.add(c.uid); this.stun(c, (c.id === 'elk' || c.id === 'moose' ? 3.6 : VAN.beamStun) * (1 + this.p.beamStun)); this.drop(c) } }
     if (this.next >= this.plan.length && this.critters.some(c => c.boss && this.live(c))) { this.more = (this.more ?? 16) - dt; if (this.more <= 0) { this.more = 17; for (let i = 0; i < 1 + (this.n > 4); i++) this.spawn('raccoon', floor(this.rnd() * 9)) } }
     if (this.p.regen) this.power = min(this.full, this.power + this.p.regen * dt); if (this.dark) { this.power = min(this.full, this.power + .9 * dt); if (this.power > 14) { this.dark = false; this.ev('bright') } }
-    this.stepHero(dt, input); this.stepGear(dt); this.stepShots(dt)
+    this.stepHero(dt, input); this.stepSpot(dt); for (let i = this.chalk.length; i--;) if ((this.chalk[i].t -= dt) <= 0) this.chalk.splice(i, 1); this.stepGear(dt); this.stepShots(dt)
     for (const c of [...this.critters]) this.stepCritter(c, dt)
     const L = this.critters
     for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j]; if (a.air || b.air || !!a.C.fly !== !!b.C.fly) continue; const dx = b.x - a.x, dz = b.z - a.z, m = (a.r + b.r) * .85, d2 = dx * dx + dz * dz; if (d2 < m * m && d2 > 1e-6) { const d = sqrt(d2), k = (m - d) * .5 * min(1, dt * 12), wa = b.w / (a.w + b.w); a.x -= dx / d * k * 2 * wa; a.z -= dz / d * k * 2 * wa; b.x += dx / d * k * 2 * (1 - wa); b.z += dz / d * k * 2 * (1 - wa) } }

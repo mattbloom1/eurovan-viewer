@@ -3,8 +3,8 @@ import * as THREE from 'three'
 import { U, atmos } from '../world/sky.js'
 const { min, max, cos, sin, hypot } = Math
 
-// up to six pretend lamps, cheap enough for a phone: fire, gear, flashes
-export const GLOWS = 6
+// up to seven pretend lamps, cheap enough for a phone: fire, you, cooler, gear, flashes, a boss
+export const GLOWS = 7
 export const K = { uGl: { value: Array.from({ length: GLOWS }, () => new THREE.Vector4(0, 0, 0, 1)) }, uGc: { value: Array.from({ length: GLOWS }, () => new THREE.Vector3()) } }
 const BONES = `attribute vec3 aB; attribute vec4 iA, iB, iC; uniform vec3 uPiv[9]; mat3 cR; vec3 cP;
   mat3 rX(float a){ float c = cos(a), s = sin(a); return mat3(1., 0., 0., 0., c, s, 0., -s, c); } mat3 rY(float a){ float c = cos(a), s = sin(a); return mat3(c, 0., -s, 0., 1., 0., s, 0., c); } mat3 rZ(float a){ float c = cos(a), s = sin(a); return mat3(c, s, 0., -s, c, 0., 0., 0., 1.); }
@@ -13,26 +13,27 @@ const BONES = `attribute vec3 aB; attribute vec4 iA, iB, iC; uniform vec3 uPiv[9
     else if (b == 5) cR = rX(iA.z * w);
     else if (b == 6) cR = rY(sin(T * 5. + iA.x) * .35 * w) * rX(-iA.y * .25 * w);
     else cR = rZ((b == 7 ? 1. : -1.) * iA.w * w); }`
-// iA: step, stride, head, wings.  iB: white flash, wet, burning, how brightly the glowing bits glow.  iC: sticky, dazed, shown, seen through the van
+// iA: step, stride, head, wings.  iB: white flash, wet (below zero: frost, -2: frozen solid), burning, how brightly the glowing bits glow.  iC: sticky, dazed, shown, seen through the van
 export function skin(pivots = {}) {
   const P = Array.from({ length: 9 }, (_, i) => new THREE.Vector3(...(pivots[i] || [0, 0, 0]))), m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .78, metalness: 0 })
   m.userData.uniforms = { uPiv: { value: P }, ...K }
   m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', 'pose(uTime); vec3 objectNormal = cR * normal;') }
   return atmos(m, { key: 'camp', vertHead: BONES + 'varying float vGlow; varying vec4 vB, vC;', vert: 'transformed = cP + cR * (position - cP); vGlow = aB.x * iB.w; vB = iB; vC = iC;',
     fragHead: `varying float vGlow; varying vec4 vB, vC; uniform vec4 uGl[${GLOWS}]; uniform vec3 uGc[${GLOWS}];`,
-    frag: 'if (vC.z < .995 && vC.z < fract(52.983 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584))))) discard; vec3 base = diffuseColor.rgb; diffuseColor.rgb *= 1. - .42 * vB.y;',
-    norm: 'vec3 nW = inverseTransformDirection(normal, viewMatrix); if (vC.x > .01) { float s = smoothstep(.25, .7, nW.y * .6 + texture2D(uNoise, vW.xz * 1.3 + vW.y).r * .7 - .1 + (vC.x - 1.) * .6); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93, .86, .84), s); }',
+    frag: 'if (vC.z < .995 && vC.z < fract(52.983 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584))))) discard; vec3 base = diffuseColor.rgb; diffuseColor.rgb *= 1. - .42 * max(vB.y, 0.);',
+    norm: 'vec3 nW = inverseTransformDirection(normal, viewMatrix); if (vC.x > .01) { float s = smoothstep(.25, .7, nW.y * .6 + texture2D(uNoise, vW.xz * 1.3 + vW.y).r * .7 - .1 + (vC.x - 1.) * .6); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93, .86, .84), s); } if (vB.y < -.02) { float c = min(-vB.y, 1.), s = smoothstep(1. - c, 1.25 - c, nW.y * .3 + texture2D(uNoise, vW.xz * 1.1 + vW.y * .7).r * .8 + .1); diffuseColor.rgb = mix(diffuseColor.rgb, vB.y < -1.5 ? vec3(.42, .70, .92) : vec3(.80, .89, .97), s * (vB.y < -1.5 ? .92 : .8)); }',
     light: `vec3 vv = normalize(cameraPosition - vW); float rim = pow(1. - max(dot(nW, vv), 0.), 3.);
       for (int i = 0; i < ${GLOWS}; i++) { vec3 d = uGl[i].xyz - vW; float l = length(d), f = max(1. - l / uGl[i].w, 0.); outgoingLight += diffuseColor.rgb * uGc[i] * f * f * (max(dot(nW, d / max(l, .01)), 0.) * .85 + .15); }
       outgoingLight += (diffuseColor.rgb * .5 + .12) * rim * mix(vec3(.5), vec3(.40, .52, .85), uNight) * .55; outgoingLight += base * vGlow;
       if (vB.y > .01) outgoingLight += vec3(.5, .7, 1.) * pow(max(dot(reflect(-vv, nW), normalize(vec3(.3, .9, .2))), 0.), 24.) * vB.y * .5;
+      if (vB.y < -1.5) outgoingLight += vec3(.35, .75, 1.2) * (rim * 1.1 + pow(max(dot(reflect(-vv, nW), normalize(vec3(.3, .9, .2))), 0.), 14.) * .7);
       if (vB.z > .01) { float n = texture2D(uNoise, vW.xz * .9 + vec2(vW.y - uTime * 1.6, uTime * .4)).r; outgoingLight += vec3(2.2, .62, .1) * smoothstep(.45, .75, n + rim * .3) * vB.z; }
       if (vC.y > .01) outgoingLight += vec3(1., .9, .45) * rim * .8 * vC.y;
       outgoingLight = mix(outgoingLight, vec3(1.5, 1.35, 1.15), vB.x);` })
 }
-const ghost = P => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthFunc: THREE.GreaterDepth, uniforms: { uPiv: { value: P }, uTime: U.uTime },
-  vertexShader: `uniform float uTime; ${BONES} varying float v; void main(){ pose(uTime); vec3 t = cP + cR * (position - cP); v = iC.w; vec4 q = viewMatrix * modelMatrix * instanceMatrix * vec4(t, 1.); gl_Position = projectionMatrix * q; vec4 n = projectionMatrix * (q + vec4(0., 0., 1.35, 0.)); gl_Position.z = n.z / n.w * gl_Position.w; if (iC.w < .01) gl_Position = vec4(2., 2., 2., 1.); }`,
-  fragmentShader: 'varying float v; void main(){ if (mod(floor(gl_FragCoord.x * .5) + floor(gl_FragCoord.y * .5), 2.) < 1.) discard; gl_FragColor = vec4((v > 1.5 ? vec3(1.1, .34, .14) : vec3(.95, .86, .66)), .75); }' })
+const ghost = P => new THREE.ShaderMaterial({ depthWrite: false, depthFunc: THREE.GreaterDepth, uniforms: { uPiv: { value: P }, uTime: U.uTime },
+  vertexShader: `uniform float uTime; ${BONES} varying float v; void main(){ pose(uTime); vec3 t = cP + cR * (position - cP); v = iC.w; vec4 q = viewMatrix * modelMatrix * instanceMatrix * vec4(t, 1.); gl_Position = projectionMatrix * q; vec4 n = projectionMatrix * (q + vec4(0., 0., .5, 0.)); gl_Position.z = n.z / n.w * gl_Position.w; if (iC.w < .01) gl_Position = vec4(2., 2., 2., 1.); }`,
+  fragmentShader: 'varying float v; void main(){ gl_FragColor = vec4(v > 1.5 ? vec3(.92, .25, .08) : vec3(.62, .58, .47), 1.); }' })
 
 // data from clay.js or a Kit -> a mesh that draws many
 export const geo = d => { const g = new THREE.InstancedBufferGeometry(), n = d.p.length / 3, c = new Float32Array(n * 3), b = new Float32Array(n * 3); for (let i = 0; i < n; i++) { c[i * 3] = d.c[i * 4]; c[i * 3 + 1] = d.c[i * 4 + 1]; c[i * 3 + 2] = d.c[i * 4 + 2]; b[i * 3] = d.c[i * 4 + 3]; b[i * 3 + 1] = d.r[i * 2]; b[i * 3 + 2] = d.r[i * 2 + 1] } g.setAttribute('position', new THREE.BufferAttribute(d.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(d.n, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setAttribute('aB', new THREE.BufferAttribute(b, 3)); g.setIndex(new THREE.BufferAttribute(d.i, 1)); return g }
@@ -56,7 +57,7 @@ const quad = (cap, names) => { const g = new THREE.InstancedBufferGeometry(); g.
 const blend = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation }
 const flush = (g, o, n) => { g.instanceCount = n; for (const a of Object.values(o)) { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = n > 0 } }
 
-// SHAPES: 0 soft dot, 1 hard dot, 2 streak, 3 star, 4 smoke, 5 heart, 6 ring, 7 note, 8 feather
+// SHAPES: 0 soft dot, 1 hard dot, 2 streak, 3 ragged burst, 4 smoke, 5 heart, 6 ring, 7 note, 8 feather
 export const DOT = 0, BALL = 1, STREAK = 2, STAR = 3, PUFF = 4, HEART = 5, RING = 6, NOTE = 7, FEATHER = 8
 export class Sparks {
   constructor(parent, cap) {
@@ -64,7 +65,7 @@ export class Sparks {
     const m = new THREE.ShaderMaterial({ ...blend, uniforms: { uNoise: U.uNoise, uTime: U.uTime }, vertexShader: 'attribute vec4 sP, sC, sE; varying vec2 q; varying vec4 vC, vE; void main(){ q = position.xy; vC = sC; vE = sE; float c = cos(sE.x), s = sin(sE.x); vec2 p = mat2(c, s, -s, c) * (position.xy * vec2(sE.z, 1.)); vec4 v = modelViewMatrix * vec4(sP.xyz, 1.); v.xy += p * sP.w; gl_Position = projectionMatrix * v; }',
       fragmentShader: `varying vec2 q; varying vec4 vC, vE; uniform sampler2D uNoise; uniform float uTime; void main(){ float d = length(q), a = 0.; int k = int(vE.y + .5); vec3 c = vC.rgb;
         if (k == 0) a = pow(max(1. - d, 0.), 2.); else if (k == 1) { a = smoothstep(1., .82, d); c *= .75 + .5 * smoothstep(-.6, .8, q.y - q.x * .4); } else if (k == 2) a = max(1. - abs(q.y), 0.) * smoothstep(1., .3, abs(q.x));
-        else if (k == 3) { float t = atan(q.y, q.x); a = smoothstep(.12, -.06, d - mix(.42, .95, pow(abs(cos(t * 2.5)), 3.))); } else if (k == 4) { float n = texture2D(uNoise, q * .17 + vE.w * 7.).r; a = smoothstep(1., .15, d + (n - .5) * 1.2) * .8; c *= .8 + .5 * n; }
+        else if (k == 3) { float t = atan(q.y, q.x); float w = vE.w * 40.; a = smoothstep(.05, -.03, d - .34 - .62 * pow(abs(cos(t * 3.5 + w)), 5.) * (.55 + .45 * sin(t * 2. + w * 1.7))); } else if (k == 4) { float n = texture2D(uNoise, q * .17 + vE.w * 7.).r; a = smoothstep(1., .15, d + (n - .5) * 1.2) * .8; c *= .8 + .5 * n; }
         else if (k == 5) { vec2 p = q * vec2(1.15, 1.05) + vec2(0., .12); p.x = abs(p.x); a = smoothstep(.06, -.04, length(p - vec2(.36, .28)) - .42) + smoothstep(.06, -.04, p.x + max(-p.y, 0.) * 1.05 - .74) * step(p.y, .2) * step(-.82, p.y); a = min(a, 1.); } else if (k == 6) a = smoothstep(.14, 0., abs(d - .84));
         else if (k == 7) { a = max(smoothstep(.05, 0., length((q - vec2(-.25, -.55)) * vec2(.8, 1.1)) - .3), max(step(abs(q.x - .1), .09) * step(-.55, q.y) * step(q.y, .85), step(abs(q.y - .72 + q.x * .35), .14) * step(.05, q.x) * step(q.x, .62))); }
         else { a = smoothstep(.05, 0., abs(q.y) - .34 * (1. - q.x * q.x)) * (abs(q.y) < .05 ? .6 : 1.); } if (a < .004) discard; gl_FragColor = vec4(c * a, a * vC.a); }` })
@@ -81,7 +82,7 @@ export class Sparks {
   }
 }
 
-// marks on the ground. SHAPES: 0 light pool, 1 range ring, 2 shock ring, 3 paw, 4 splat, 5 strip (a charge), 6 fan (high beams), 7 dashed ring, 8 disc (danger), 9 soft dark, 10 star pip, 11 pan swoosh
+// marks on the ground. SHAPES: 0 light pool, 1 range ring, 2 shock ring, 3 paw, 4 splat, 5 strip (a charge), 6 fan (high beams), 7 dashed ring, 8 disc (danger), 9 soft dark, 10 strip of tape, 11 pan swoosh
 export class Marks {
   constructor(parent, cap) {
     this.cap = cap; this.list = []; const [g, o] = quad(cap, ['mP', 'mC', 'mE']); this.g = g; this.o = o; this.n = 0
@@ -94,7 +95,7 @@ export class Marks {
         else if (k == 6) { vec2 p = vec2(q.x * .5 + .5, q.y * vE.w); float r = p.x, t = abs(atan(p.y, max(p.x, .001))); a = smoothstep(vE.w * 1.02, vE.w * .55, tan(t)) * smoothstep(1., .55, length(p)) * smoothstep(0., .04, r) * (1.4 - r); } else if (k == 7) a = smoothstep(1., 1. - w, d) * smoothstep(.92 - w, .93, d) * step(.45, fract(atan(q.y, q.x) * 3.82 + uTime * .25));
         else if (k == 8) a = smoothstep(1., 1. - w, d) * (.16 + .5 * smoothstep(.90 - w, .95, d) + .4 * smoothstep(.03, 0., abs(d - vE.w))); else if (k == 9) a = smoothstep(1., .25, d);
         else if (k == 11) { float t = abs(atan(q.y, q.x)) / vE.w; a = smoothstep(1., .96, d) * smoothstep(.45, .95, d) * smoothstep(1., .3, t); }
-        else { float t = atan(q.x, -q.y); a = smoothstep(.10, 0., d - mix(.42, .95, pow(abs(cos(t * 2.5)), 3.))); }
+        else a = smoothstep(1.05, .8, abs(q.x)) * smoothstep(1.02, .94, abs(q.y));
         if (a < .004) discard; gl_FragColor = vec4(vC.rgb * a, a * vC.a); }` })
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5; parent.add(this.mesh)
   }

@@ -1,8 +1,9 @@
 // node tests/balance.mjs [trips] [kit] : plays whole trips without pictures and says how far each kind of player gets.
 import { Run, place, NIGHTS, blank, STICKERS } from '../src/camp/run.js'
 import { Bot, pickCard } from '../src/camp/bot.js'
+import { KITS } from '../src/camp/data.js'
 import { rand, TUNE } from '../src/camp/sim.js'
-const trips = +process.argv[2] || 60, only = ['weekend', 'cook', 'electric', 'dogs'].find(k => process.argv.includes(k)), DT = 1 / 30
+const trips = +process.argv[2] || 60, only = Object.keys(KITS).find(k => process.argv.includes(k)), DT = 1 / 30
 for (const a of process.argv) { const m = a.match(/^(b0|b1|b2|h1|h2|run|open|nerve)=(.+)/); if (m) TUNE[m[1]] = +m[2] }
 const all = blank(); all.got = STICKERS.map(s => s.id); const full = !process.argv.includes('new')
 const med = a => a.length ? [...a].sort((x, y) => x - y)[a.length >> 1] : 0

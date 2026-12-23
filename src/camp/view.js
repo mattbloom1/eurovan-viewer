@@ -1,8 +1,9 @@
 // Draws a night: critters, you, the gear, and everything that flies, glows or bursts. Reads the night, never changes it.
 import * as THREE from 'three'
-import { U } from '../world/sky.js'
+import { U, atmos } from '../world/sky.js'
 import { Troupe, Sparks, Marks, Bolts, K, DOT, BALL, STREAK, STAR, PUFF, HEART, RING, NOTE, FEATHER } from './gfx.js'
 import { thing } from './gear.js'
+import { dress } from './sets.js'
 import { GEAR, VAN, HERO } from './data.js'
 import { COOLER, EDGE } from './sim.js'
 const { sin, cos, PI, min, max, hypot, abs, floor, atan2, exp, random } = Math, TAU = PI * 2
@@ -15,7 +16,7 @@ const LOOK = {
   elk: { s: 1, step: 2.1, cap: 6 }, bear: { s: 1.42, step: 2.4, cap: 5 }, lid: { s: 1.95, step: 2.7, cap: 1 }, honk: { s: 1.65, step: 3.2, cap: 1, bird: 1 }, moose: { s: 1.12, step: 1.9, cap: 1 }, naps: { s: 1.9, step: 1.7, cap: 1 },
 }
 const PLAIN = ['chips', 'can', 'sandwich', 'dogs'], GEARS = Object.keys(GEAR).filter(k => k !== 'dog')
-const FIRE = [2.6, .95, .28], WARM = [1.5, .8, .32], ZAP = [1.1, 1.7, 3], BLUE = [.35, .6, 1.2], GOLD = [2, 1.35, .35], RED = [1.7, .32, .12], GREEN = [.42, .62, .16], CREAM = [1, .92, .74], COFFEE = [.10, .052, .028], DUST = [.32, .27, .2]
+const FIRE = [2.6, .95, .28], WARM = [1.5, .8, .32], ZAP = [1.1, 1.7, 3], BLUE = [.35, .6, 1.2], GOLD = [2, 1.35, .35], RED = [1.7, .32, .12], GREEN = [.42, .62, .16], CREAM = [1, .92, .74], COFFEE = [.10, .052, .028], DUST = [.32, .27, .2], ICE = [.75, 1.25, 1.8], SNOW = [.78, .86, 1], CHALK = [.95, .94, .9], TAPE = [.95, .74, .12]
 const SNACKC = { jerky: [1.7, .3, .1], hotsauce: [1.8, .25, .08], chili: [1.8, .4, .1], coldbrew: [.5, .7, 1.5], seltzer: [.3, 1.1, 1.6], pickles: [.6, 1.5, .3], rootbeer: [1.2, .6, .25], candy: [1.6, .4, 1.1], cake: [1.6, .7, 1], cookie: [1.6, 1.2, .5] }
 
 // sculpts once, in a worker where there is one
@@ -29,6 +30,10 @@ export class Clay {
 const M = new THREE.Matrix4(), A = new THREE.Matrix4(), B = new THREE.Matrix4(), R = new THREE.Matrix4(), e = new THREE.Euler(), V = new THREE.Vector3()
 const move = (x, y, z) => B.makeTranslation(x, y, z), turn = (x, y, z, o = 'YXZ') => R.makeRotationFromEuler(e.set(x, y, z, o))
 
+// the one at the ski lot
+const board = () => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 512; c.height = 336; const draw = () => { g.fillStyle = '#e8e2d2'; g.fillRect(0, 0, 512, 336); g.strokeStyle = g.fillStyle = '#9c2b20'; g.lineWidth = 7; g.strokeRect(14, 14, 484, 308); g.textAlign = 'center'; g.font = "700 82px 'National Park', sans-serif"; g.fillText('NO', 256, 98); g.fillText('OVERNIGHT', 256, 178); g.fillText('PARKING', 256, 256); g.font = "600 27px 'National Park', sans-serif"; g.fillText('10 PM TO 6 AM', 256, 298) }
+  draw(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; document.fonts.load("700 82px 'National Park'").then(() => { draw(); t.needsUpdate = true }); return new THREE.Mesh(new THREE.PlaneGeometry(1.24, .8), atmos(new THREE.MeshStandardMaterial({ map: t, roughness: .7 }), { key: 'campsign' })) }
+
 export class Camp {
   constructor(E) {
     this.E = E; this.lite = E.tier.name === 'phone'; this.root = new THREE.Group(); this.root.visible = false; E.scene.add(this.root); this.clay = new Clay(this.lite ? 1.6 : 1.25)
@@ -38,21 +43,23 @@ export class Camp {
   // everything that every night needs, then the critters of this one
   async load(ids) {
     const T = (id, d, cap, o) => { this.troupes[id] ??= new Troupe(d, cap, this.root, o) }, S = !this.lite
-    if (!this.kit) { this.kit = true; for (const id of GEARS) T(id, thing(id), 9, { ghosts: false }); T('cooler', thing('cooler'), 1, { ghosts: false }); for (const id of PLAIN) T(id, thing(id), 40, { shadow: S, ghosts: false }); T('special', thing('special'), 24, { shadow: false, ghosts: false }); T('cap', thing('cap'), 90, { shadow: false, ghosts: false }); T('pan', thing('pan'), 1, {}); T('garbagelid', thing('garbagelid'), 2, { ghosts: false }); T('rocket', thing('rocket'), 8, { shadow: false, ghosts: false }); T('puff', thing('puff'), 40, { shadow: false, ghosts: false }); T('blob', thing('blob'), 12, { shadow: false, ghosts: false }); T('logs', thing('logs'), 1, { ghosts: false }) }
+    if (!this.kit) { this.kit = true; for (const id of GEARS) T(id, thing(id), 9, { ghosts: false }); T('cooler', thing('cooler'), 1, { ghosts: false }); for (const id of PLAIN) T(id, thing(id), 40, { shadow: S, ghosts: false }); T('special', thing('special'), 24, { shadow: false, ghosts: false }); T('cap', thing('cap'), 90, { shadow: false, ghosts: false }); T('pan', thing('pan'), 1, {}); T('garbagelid', thing('garbagelid'), 2, { ghosts: false }); T('rocket', thing('rocket'), 8, { shadow: false, ghosts: false }); T('puff', thing('puff'), 40, { shadow: false, ghosts: false }); T('blob', thing('blob'), 12, { shadow: false, ghosts: false }); T('logs', thing('logs'), 1, { ghosts: false }); T('web', thing('web'), 9, { ghosts: false }); T('ski', thing('ski'), 12, { ghosts: false }) }
     const want = ['hero.body', 'hero.head', 'hero.arm', 'hero.leg', 'dog', ...ids]; await Promise.all(want.map(async id => { if (this.troupes[id]) return; const d = await this.clay.get(id), L = LOOK[id]; T(id, d, L ? L.cap : id === 'dog' ? 8 : 2, {}) }))
   }
-  at(S) { this.S = S; this.root.position.set(S.ox, 0, S.oz); this.root.rotation.y = S.yaw; this.root.updateMatrixWorld(true); this.sparks.list.length = this.marks.list.length = this.bolts.list.length = 0; this.look = {}; this.rain = 0; this.dogs = {} }
+  at(S) { this.S = S; this.root.position.set(S.ox, 0, S.oz); this.root.rotation.y = S.yaw; this.root.updateMatrixWorld(true); this.sparks.list.length = this.marks.list.length = this.bolts.list.length = 0; this.look = {}; this.rain = 0; this.dogs = {}
+    if (this.set) this.set.free(); this.board?.removeFromParent(); const d = dress(S, this.lite); if (!d) { this.set = null; return } const s = this.set = new Troupe(d, 1, this.root, { ghosts: false }); s.begin(); s.put(0, 0, 0, 0, 1, null, [0, 0, 0, 0]); s.end()
+    if (d.sign) { const b = this.board ??= board(), [x, y, z, a] = d.sign; b.position.set(x + sin(a) * .02, y + 1.6, z + cos(a) * .02); b.rotation.y = a; this.root.add(b) } }
   show(on) { this.root.visible = on; if (!on) for (const g of K.uGc.value) g.set(0, 0, 0) }
   glow(i, x, y, z, r, c, k) { const [X, Z] = this.S.out(x, z); K.uGl.value[i].set(X, y, Z, r); K.uGc.value[i].set(c[0] * k, c[1] * k, c[2] * k) }
   h(x, z) { return this.S.h(x, z) }
   // ---- one frame. o: setup, held gear, choice, trails to show, how many fires
   draw(N, dt, o = {}) {
     if (!this.S) return; this.t += dt; const T = this.troupes, t = this.t, mk = this.marks; for (const k in T) T[k].begin(); mk.begin()
-    const S = this.S, f = S.fire, fl = 1 + .10 * sin(t * 11) + .07 * sin(t * 17.3 + 1), lit = o.fire ?? 1, night = U.uNight.value; this.lit = lit
+    const S = this.S, eye = this.E.cam.position; this.cam = S.into(eye.x, eye.z); this.camY = eye.y; this.yaw = N.vanYaw; const f = S.fire, fl = 1 + .10 * sin(t * 11) + .07 * sin(t * 17.3 + 1), lit = o.fire ?? 1, night = U.uNight.value; this.lit = lit
     // light the fire throws on the ground and on fur
     this.glow(0, f.x, this.h(f.x, f.z) + .7, f.z, 11, FIRE, lit * fl * 1.15); mk.put(f.x, this.h(f.x, f.z) + .03, f.z, 6.4, 0, [.85 * fl * lit * night, .30 * fl * lit * night, .07 * fl * lit * night]); if (!S.own) T.logs?.put(f.x, this.h(f.x, f.z), f.z, .4, 1, null, [0, 0, 0, lit])
-    this.cooler(N, dt, o); this.food(N, dt); this.gearIn(N, dt, o); this.critters(N, dt); this.you(N, dt, o); this.air(N, dt, o); if (N.twist === 'rain') this.drizzle(dt)
-    this.flash.k = damp(this.flash.k, 0, 9, dt); const q = this.flash; this.glow(5, q.x, q.y, q.z, q.r, q.c, q.k)
+    this.cooler(N, dt, o); this.food(N, dt); this.gearIn(N, dt, o); this.critters(N, dt); this.you(N, dt, o); this.air(N, dt, o); if (N.twist === 'rain') this.drizzle(dt); if (N.twist === 'powder') this.flurry(dt); this.extras(N, dt)
+    if (!N.critters.some(c => c.boss && c.st !== 'gone')) K.uGc.value[6].set(0, 0, 0); this.flash.k = damp(this.flash.k, 0, 9, dt); const q = this.flash; this.glow(5, q.x, q.y, q.z, q.r, q.c, q.k)
     for (const k in T) T[k].end(); mk.end(dt); this.sparks.update(dt); this.bolts.update(dt)
   }
   lightUp(x, y, z, r, c, k) { Object.assign(this.flash, { x, y, z, r, c, k }) }
@@ -69,27 +76,54 @@ export class Camp {
     for (const d of N.drops) { const y = this.h(d.x, d.z), b = d.y > .02 ? d.y : .06 + abs(sin(d.t * 4)) * .1, c = d.k === 'plain' ? [.55, .42, .2] : SNACKC[d.k] || GOLD, id = d.k === 'plain' ? (d.uidS ??= PLAIN[floor(random() * 4)]) : 'special', p = .8 + .25 * sin(d.t * 6); this.troupes[id].put(d.x, y + b, d.z, d.t * 2, 1.35); this.marks.put(d.x, y + .05, d.z, .95, 0, [c[0] * p, c[1] * p, c[2] * p]) }
     for (const d of N.coins) { this.troupes.cap.put(d.x, this.h(d.x, d.z) + .16 + d.y, d.z, d.t * 5, 1.5, null, null, null, .5) }
   }
+  // is it behind the van, a trunk or a boulder from where the camera stands
+  hidden(x, z, y) {
+    const [cx, cz] = this.cam, cy = this.camY; let dx = cx - x, dz = cz - z; const l = hypot(dx, dz); if (l < 1) return 0; dx /= l; dz /= l; const up = (cy - y) / l, c = cos(this.yaw), s = sin(this.yaw)
+    for (let i = 1; i < 9; i++) { const r = i * .45, X = x + dx * r, Z = z + dz * r, Y = y + up * r; if (Y > 2.7) break; if (abs(X * c + Z * s) < 2.35 && abs(Z * c - X * s) < .95) return 1 }
+    for (const [a, b, r] of this.S.solids) { const u = (a - x) * dx + (b - z) * dz; if (u < .2 || u > 6 || y + up * u > 3) continue; if (abs((a - x) * dz - (b - z) * dx) < r * .9) return 1 } return 0
+  }
   gearIn(N, dt, o) {
     const t = this.t; let slot = 3; const near = N.gear.filter(g => GEAR[g.id].e && N.works(g)).slice(0, 2)
     for (const g of near) this.glow(slot++, g.x, this.h(g.x, g.z) + 1.2, g.z, 5, g.id === 'lights' ? WARM : BLUE, .7)
     while (slot < 5) K.uGc.value[slot++].set(0, 0, 0)
     for (const g of N.gear) {
-      if (g.id === 'dog') { this.dog(g, N, dt); continue }
+      if (g.id === 'dog') { this.dog(g, N, dt); continue } if (g.id === 'line') { this.slack(g, N, dt, o); continue }
       const y = this.h(g.x, g.z), G = GEAR[g.id], L = this.look[g.uid] ??= { s: 1, k: 0, lv: g.lv, down: 0 }, ok = o.setup || N.works(g), s = (1 + .08 * (g.lv - 1)); if (L.lv !== g.lv) { L.lv = g.lv; L.s = 1.45 } L.s = damp(L.s, 1, 7, dt); L.down = damp(L.down, g.down > 0 ? 1 : 0, 9, dt)
       const kick = g.fired > 0 ? min(1, g.fired / .3) : 0, held = o.held === g, up = held ? .35 + .05 * sin(t * 5) : 0; let yaw = PI / 2 - g.a, sy = s * L.s, sx = s * L.s, a = null, tilt = -kick * .16, roll = L.down * 1.35
       if (g.id === 'lights') yaw = 0; if (g.id === 'speaker') { const b = 1 + kick * .16; sx *= b; sy *= 2 - b } if (g.id === 'mallow') a = [0, 0, kick * .5, 0]; if (g.id === 'press') { sy *= 1 - kick * .22; tilt = 0; a = [0, 0, 0, 0] } if (g.id === 'chair') { tilt = -kick * 1.3 } if (g.id === 'shower' || g.id === 'stove') tilt = 0; if (g.id === 'decoy') { yaw = g.uid; roll += kick * sin(t * 40) * .12 }
+      if (g.id === 'pad') { yaw = PI / 2 - (g.uid * .7 + .3); tilt = 0; sx *= G.range[g.lv - 1] / .72; sy = s * L.s * (1 + kick * .9) }
+      if (g.id === 'skis') { tilt = -kick * .05; a = [0, 0, 0, 0] } if (g.id === 'snow') tilt = kick * .03 * sin(t * 60)
+      if (g.id === 'pig') { yaw = -g.a; const v = held ? 0 : min(1, (g.v || 0) / 3); tilt = 0; roll += v * .06; sx *= G.range[g.lv - 1] * .8; sy = s * L.s; if (v > .7 && !o.setup) { const A = g.a - .12, r = G.range[g.lv - 1]; sh0(this, g.x + cos(A) * r, y + .5, g.z + sin(A) * r) } }
       const sh = this.marks, bright = G.e || g.id === 'power' ? (o.setup ? 1 : ok ? 1 + kick * 1.6 : g.off > 0 || N.dark ? .04 : .6) : 1
       this.ground(g.x, g.z, .72 * s, .5); this.troupes[g.id]?.put(g.x, y + up, g.z, yaw, sx, a, [kick * .12, 0, 0, bright], null, tilt, roll, sy)
       if (g.id === 'lights' && ok) sh.put(g.x, y + .03, g.z, 2.6, 0, [.34, .2, .07])
-      for (let i = 1; i < g.lv; i++) { const X = g.x + (i - g.lv / 2) * .42; sh.put(X, y + .05, g.z + .82, .2, 10, GOLD, .7) }
-      if (!o.setup && (g.off > 0 || g.down > 0)) { const f = c01(g.fix / .45), p = .7 + .3 * sin(t * 8); sh.put(g.x, y + .06, g.z, 1.1, 7, [1.6 * p, .7 * p, .12 * p], .2); if (f > 0) sh.put(g.x, y + .07, g.z, 1.1 * f, 8, [.3, 1.1, .4], .2) }
+      for (let i = 0; i < g.lv && g.lv > 1; i++) sh.put(g.x + (i - (g.lv - 1) / 2) * .2, y + .05, g.z + .85, .05, 10, TAPE, 1, .12, .17)
+      if (!o.setup && (g.off > 0 || g.down > 0)) { const f = c01(g.fix / .45); if (hypot(g.x - N.hero.x, g.z - N.hero.z) < 4) sh.put(g.x, y + .06, g.z, 1.1, 1, [.9, .8, .6], .05); if (f > 0) sh.put(g.x, y + .07, g.z, 1.1 * f, 8, [.3, 1.1, .4], .2) }
       if (g.stink > 0 && random() < dt * 6) this.sparks.add({ x: g.x + rnd(.4), y: y + .5, z: g.z + rnd(.4), vy: .6, s: .3, g: .3, c: GREEN, a: .5, k: PUFF, t: 1 })
       if (g.id === 'shower' && ok && !o.setup && N.critters.some(c => N.live(c) && hypot(c.x - g.x, c.z - g.z) < G.range[g.lv - 1])) for (let i = 0; i < 2; i++) { const w = g.a + rnd(.35), v = rnd(2.4, 4.6); this.sparks.add({ x: g.x + cos(g.a) * .3, y: y + 1.75, z: g.z + sin(g.a) * .3, vx: cos(w) * v, vz: sin(w) * v, vy: .4, w: 6, s: .05, l: 2.2, r: 1.3, c: [.5, .75, 1.1], a: .5, k: BALL, t: .7, f: y + .03 }) }
+      if (g.id === 'snow' && g.fired > 0 && !o.setup) for (let i = 0; i < 3; i++) { const w = g.a + rnd(.42), v = rnd(3.4, 6.4); this.sparks.add({ x: g.x + cos(g.a) * .4, y: y + .85, z: g.z + sin(g.a) * .4, vx: cos(w) * v, vz: sin(w) * v, vy: rnd(.7), w: .8, s: i ? .05 : .2, g: i ? 0 : .8, d: 1.8, c: SNOW, a: i ? 1 : .34, k: i ? DOT : PUFF, t: .62 }) }
       if (g.id === 'stove' && g.fired > 0 && !o.setup) for (let i = 0; i < 2; i++) { const w = g.a + rnd(.3), v = rnd(3.5, 6.5); this.sparks.add({ x: g.x + cos(g.a) * .4, y: y + .75, z: g.z + sin(g.a) * .4, vx: cos(w) * v, vz: sin(w) * v, vy: rnd(.6), s: .16, g: .7, d: 2.4, c: [2.4, .85, .18], k: PUFF, t: .42 }); this.lightUp(g.x + cos(g.a), y + .8, g.z + sin(g.a), 4.5, FIRE, .8) }
     }
     if (o.ring) { const g = o.ring, G = GEAR[g.id], bad = o.bad, y = this.h(g.x, g.z) + .09; this.marks.put(g.x, y, g.z, G.range[g.lv - 1], 1, bad ? [1.5, .22, .1] : [.75, .62, .34], .12); if (G.min) this.marks.put(g.x, y, g.z, G.min, 7, [.8, .4, .2]) }
     for (const p of o.paths || []) p.forEach(([x, z, a], i) => { if (i % 2) return; const w = .5 + .5 * sin(t * 3 - i * .35); this.marks.put(x + sin(i) * .14, this.h(x, z) + .06, z, .19, 3, [1.1 * w + .25, .85 * w + .2, .4 * w + .1], .25, a || 0) })
   }
+  // two trestles and the line between them, which hums and dips when somebody walks into it
+  slack(g, N, dt, o) {
+    const [ax, az, bx, bz] = N.ends(g), T = this.troupes, t = this.t, l = hypot(bx - ax, bz - az), an = atan2(bz - az, bx - ax), held = o.held === g, up = held ? .35 + .05 * sin(t * 5) : 0, L = this.look[g.uid] ??= { s: 1, lv: g.lv, w: 0, down: 0 }
+    if (L.lv !== g.lv) { L.lv = g.lv; L.s = 1.45 } L.s = damp(L.s, 1, 7, dt); L.w = g.fired > .25 ? 1 : damp(L.w, 0, 3.2, dt); L.down = damp(L.down, g.down > 0 ? 1 : 0, 9, dt); const ya = this.h(ax, az), yb = this.h(bx, bz), S = 1.05 * L.s
+    T.line.put(ax, ya + up, az, -an + PI / 2, S, null, null, null, L.down * 1.2); T.line.put(bx, yb + up, bz, -an - PI / 2, S, null, null, null, L.down * 1.2); this.ground(ax, az, .5, .5); this.ground(bx, bz, .5, .5)
+    const dip = (.05 + L.w * .16 * sin(t * 42)) + L.down * .5, H = .67 * S, mid = [(ax + bx) / 2, (ya + yb) / 2 + H - dip + up, (az + bz) / 2]   // two straight halves are enough of a sag
+    for (const [x, y, z, q] of [[ax, ya + H + up, az, 1], [bx, yb + H + up, bz, -1]]) { const dx = (mid[0] - x) * q, dy = (mid[1] - y) * q, dz = (mid[2] - z) * q, len = hypot(dx, dy, dz); M.makeTranslation((x + mid[0]) / 2, (y + mid[1]) / 2, (z + mid[2]) / 2).multiply(turn(0, -an, Math.asin(dy / len))).scale(V.set(len, 1, 1)); T.web.add(M, null, [L.w * .3, 0, 0, 1], null) }
+    if (g.live && !o.setup) { if (random() < dt * 14) { const k = random(), x = lerp(ax, bx, k), z = lerp(az, bz, k), y = this.h(x, z) + H; this.bolts.zap([[x, y, z], [x + rnd(.4), y + rnd(.3), z + rnd(.4)]], [1.2, 1.7, 2.6], .05, .12) } this.marks.put(g.x, this.h(g.x, g.z) + .05, g.z, l / 2, 6, [.14, .2, .4], 0, an, .5) }
+    for (let i = 0; i < g.lv && g.lv > 1; i++) this.marks.put(g.x + (i - (g.lv - 1) / 2) * .2, this.h(g.x, g.z) + .05, g.z + .5, .05, 10, TAPE, 1, .12, .17)
+    if (!o.setup && g.down > 0) { const f = c01(g.fix / .45), y = this.h(g.x, g.z); if (hypot(g.x - N.hero.x, g.z - N.hero.z) < 4) this.marks.put(g.x, y + .06, g.z, 1.1, 1, [.9, .8, .6], .05); if (f > 0) this.marks.put(g.x, y + .07, g.z, 1.1 * f, 8, [.3, 1.1, .4], .2) }
+  }
+  // chalk in the air, and security having a look
+  extras(N, dt) {
+    for (const c of N.chalk) { const y = this.h(c.x, c.z), p = c01(c.t); this.marks.put(c.x, y + .06, c.z, c.r, 0, [.34 * p, .34 * p, .32 * p]); if (random() < dt * 16) { const a = rnd(PI), r = c.r * Math.sqrt(random()) * .8; this.sparks.add({ x: c.x + cos(a) * r, y: y + rnd(.2, 1), z: c.z + sin(a) * r, vx: rnd(.3), vy: .15, vz: rnd(.3), s: .4, g: .5, c: CHALK, a: .32, k: PUFF, t: 1.1 }) } }
+    const q = N.spot; if (q && q.t >= 0) { const y = this.h(q.x, q.z), k = q.got ? 1.3 : 1; this.marks.put(q.x, y + .08, q.z, q.r, 1, [1.5 * k, 1.6 * k, 1.75 * k], .55); this.marks.put(q.x, y + .07, q.z, q.r * 1.5, 0, [.5, .53, .6]); this.lightUp(q.x, y + 2.5, q.z, 5, [1.2, 1.3, 1.5], .9) }
+  }
+  flurry(dt) { const C = this.E.focusL || { x: 0, z: 2 }; for (let i = 0; i < (this.lite ? 1 : 3); i++) { const x = C.x + rnd(13), z = C.z + rnd(11), y = this.h(x, z); this.sparks.add({ x, y: y + rnd(2, 7), z, vx: rnd(.5) + .5, vy: -1.5, vz: rnd(.4), s: rnd(.03, .055), c: SNOW, a: .9, k: DOT, t: 3, f: y + .02 }) } }
   dog(g, N, dt) {
     const y = this.h(g.px, g.pz), D = this.dogs[g.uid] ??= { g: 0 }; D.g += (g.run || 0) * dt; const b = g.bark > 0 ? 1 : 0; this.ground(g.px, g.pz, .5, .5); this.troupes.dog?.put(g.px, y + abs(sin(D.g * 4)) * .06, g.pz, PI / 2 - g.pa, 1.2 + .06 * (g.lv - 1), [D.g * 4.6, c01((g.run || 0) / 3), b * -.45, 0], [0, 0, 0, 1], [0, 0, 1, 1]); if (g.carry) this.snack(g.carry, g.px + cos(g.pa) * .6, y + .45, g.pz + sin(g.pa) * .6, 0, 1)
   }
@@ -102,14 +136,15 @@ export class Camp {
       if (L.fly) { y += .1 * sin(t * 5 + c.uid); w = sin(t * 26 + c.uid) * .85 } else if (!c.air) y += abs(sin(D.g * .5)) * .05 * D.st * s
       if (L.bird) w = c.st === 'aim' || c.st === 'hunt' || c.st === 'flee' || c.air ? 1.1 + .5 * sin(t * 22) : .0; if (c.st === 'open') pitch = .35 + .25 * sin(t * 14); if (c.st === 'aim') { pitch = .45; y += abs(sin(t * 16)) * .05; roll = sin(t * 40) * .02 } if (c.st === 'charge') pitch = .55; if (c.st === 'nap') { sy *= .72 + .03 * sin(t * 2); pitch = .5; tilt = 0 } if (c.st === 'swat') tilt = -.55 * sin(c01(c.t / .55) * PI); if (c.st === 'rest' && c.boss) pitch = .35 + .1 * sin(t * 6); if (c.id === 'bear' && c.st === 'open') tilt = -.35
       if (c.stun > 0) roll = sin(t * 9 + c.uid) * .10; if (tilt && c.air) y += .3 * s
-      const see = 1 + (c.carry.length ? 1 : 0); T.put(c.x, y, c.z, PI / 2 - D.yaw, s, [D.g, D.st * (fear ? 1.25 : 1), pitch, w], [hot * .55, c.wet > 0 ? 1 : 0, c.burnT > 0 ? 1 : 0, 1 + 1.2 * (c.st === 'aim' ? 1 : 0)], [c.sticky > 0 ? 1 : 0, c.stun > 0 ? 1 : 0, shown, see], tilt, roll, sy)
+      const see = this.hidden(c.x, c.z, y + c.r) * (c.carry.length ? 2 : 1); T.put(c.x, y, c.z, PI / 2 - D.yaw, s, [D.g, D.st * (fear ? 1.25 : 1), pitch, w], [hot * .55, c.ice > 0 ? -2 : c.wet > 0 ? 1 : -(c.chill || 0) * 1.2, c.burnT > 0 ? 1 : 0, 1 + 1.2 * (c.st === 'aim' ? 1 : 0)], [c.sticky > 0 ? 1 : 0, c.stun > 0 ? 1 : 0, shown, see], tilt, roll, sy)
       if (shown > .3) this.ground(c.x, c.z, max(.42, c.r * 1.7) * (c.y > .5 ? .7 : 1), .62 * shown * k)
       // what it stole rides on its back
       c.carry.forEach((f, i) => { const u = L.fly ? 0 : -.12 - i * .28 * (s / 1.4), X = c.x + cos(D.yaw) * u * s, Z = c.z + sin(D.yaw) * u * s; this.snack2(f, c, X, y + (c.r * 1.15 + .34) * (c.boss || c.id === 'bear' ? 1.35 : 1) + .04 * sin(t * 13 + i), Z, D.yaw) })
-      if (c.carry.length) { const p = .7 + .3 * sin(t * 9); this.marks.put(c.x, y0 + .06, c.z, max(.6, c.r * 1.8), 7, [1.7 * p, .55 * p, .1 * p], .1) }
+      if (c.carry.length) this.marks.put(c.x, y0 + .06, c.z, max(1, c.r * 2.6), 0, [.95, .26, .05])
+      if (c.boss) { this.glow(6, c.x + .8, y0 + 3.6, c.z + 2.6, 6.5, [1, .93, .82], 1.5 * shown); this.ground(c.x, c.z, c.r * 3.4, .55 * shown) }
       if (c.burnT > 0 && random() < dt * 16) this.sparks.add({ x: c.x + rnd(c.r), y: y + c.r * rnd(.5, 1.6), z: c.z + rnd(c.r), vy: rnd(1, 2), s: .16, g: -.1, c: [2.6, .9, .2], k: PUFF, t: .45 })
       if (c.wet > 0 && random() < dt * 3) this.sparks.add({ x: c.x + rnd(c.r), y: y + c.r, z: c.z + rnd(c.r), vy: .2, w: 7, s: .045, c: [.5, .75, 1.1], a: .6, k: BALL, t: .5, f: y0 })
-      if (c.stun > 0) for (let i = 0; i < 3; i++) { const a = t * 5 + i * TAU / 3; this.star(c.x + cos(a) * (c.r + .12), y + c.r * 2.2 + .35, c.z + sin(a) * (c.r + .12), .12, dt) }
+      if (c.stun > 0 && !(c.ice > 0)) for (let i = 0; i < 3; i++) { const a = t * 5 + i * TAU / 3; this.star(c.x + cos(a) * (c.r + .12), y + c.r * 2.2 + .35, c.z + sin(a) * (c.r + .12), .12, dt) }
       if (fear && v > 2 && random() < dt * 9) this.sparks.add({ x: c.x, y: y0 + .1, z: c.z, vy: .5, s: .18, g: .5, c: DUST, a: .35, k: PUFF, t: .5 })
       if (c.st === 'nap' && random() < dt * 1.6) this.pop.push({ say: 'z', x: c.x, y: y + 1.8, z: c.z, k: 'soft' })
       if (c.st === 'aim' && c.dx !== undefined && (c.id === 'elk' || c.id === 'moose' || c.id === 'naps')) { const len = 11, q = c01(c.t / c.aimT); this.marks.put(c.x + c.dx * len / 2, y0 + .08, c.z + c.dz * len / 2, len / 2, 5, [1.5, .35 + .3 * q, .1], .16, atan2(c.dz, c.dx), c.r * 1.05, 6) }
@@ -119,29 +154,30 @@ export class Camp {
   snack2(k, c, x, y, z, yaw) { this.troupes[k === 'plain' ? PLAIN[c.uid % 4] : 'special'].put(x, y, z, yaw, 1.25, null, null, [0, 0, 1, 2], .2) }
   star(x, y, z, s, dt) { this.sparks.add({ x, y, z, s, c: [1.9, 1.5, .5], a: .3, k: STAR, t: dt * 1.5 + .001, r: this.t * 3 }) }
   you(N, dt, o) {
-    const h = N.hero, T = this.troupes; if (!T['hero.body']) return; const v = hypot(h.vx, h.vz), y0 = this.h(h.x, h.z), t = this.t, d = h.down > 0; this.stride = damp(this.stride, d ? 0 : c01(v / 4.4), 14, dt); this.heroGait += v * dt * 2.45; this.lie = damp(this.lie || 0, d ? 1 : 0, d ? 16 : 9, dt); this.ha ??= h.a; let da = atan2(sin(h.a - this.ha), cos(h.a - this.ha)); this.ha += da * (1 - exp(-22 * dt)); this.hurt = max(0, (this.hurt || 0) - dt * 4)
+    const h = N.hero, T = this.troupes; if (!T['hero.body']) return; const v = hypot(h.vx, h.vz), g0 = this.h(h.x, h.z), y0 = g0 + (h.y || 0), t = this.t, d = h.down > 0; this.stride = damp(this.stride, d ? 0 : c01(v / 4.4), 14, dt); this.heroGait += v * dt * 2.45; this.lie = damp(this.lie || 0, d ? 1 : 0, d ? 16 : 9, dt); this.ha ??= h.a; let da = atan2(sin(h.a - this.ha), cos(h.a - this.ha)); this.ha += da * (1 - exp(-22 * dt)); this.hurt = max(0, (this.hurt || 0) - dt * 4)
     const g = this.heroGait, st = this.stride, sw = h.swing > 0 ? 1 - h.swing / .2 : -1, back = h.combo === 2 ? -1 : 1, full = h.spin && sw >= 0; let yaw = PI / 2 - this.ha, twist = 0, phi = 0, raise = 0
     if (sw >= 0) { const u = c01(sw * 1.25), q = 1 - (1 - u) ** 3; phi = back * lerp(-1.35, 1.25, q); raise = 1; twist = back * lerp(-.5, .45, q); if (full) yaw += q * TAU; if (h.combo === 3 && !full) raise = 1.05; this.sweep = .22; this.swBack = back } else this.sweep = max(0, (this.sweep || 0) - dt)
     const after = sw < 0 ? c01(this.sweep / .22) : 0; if (after > 0) { phi = (this.swBack || 1) * 1.25; raise = after ** .6; twist = (this.swBack || 1) * .45 * after }
-    const dash = h.dash > 0, lean = dash ? .55 : .16 * st, bob = abs(sin(g)) * .07 * st + (o.setup ? 0 : .012 * sin(t * 2.4)), s = 1.12; const blink = h.safe > 0 && !d && sin(t * 34) > .2 ? .35 : 0, b = [this.hurt * .8 + blink * .4, 0, 0, 1], c = [0, d ? 1 : 0, 1, 1]
+    const dash = h.dash > 0 || h.leap, lean = dash ? .55 : .16 * st, bob = abs(sin(g)) * .07 * st + (o.setup ? 0 : .012 * sin(t * 2.4)), s = 1.12; const blink = h.safe > 0 && !d && sin(t * 34) > .2 ? .35 : 0, b = [this.hurt * .8 + blink * .4, 0, 0, 1], c = [0, d ? 1 : 0, 1, this.hidden(h.x, h.z, y0 + .7)]
     // root: lean about the feet, fall on the back when knocked over
     M.makeTranslation(h.x, y0 + bob + this.lie * .18, h.z).multiply(turn(lean - this.lie * 1.5, yaw, 0)).scale(V.set(s, s, s))
     const put = (id, m) => T[id].add(m, null, b, c), hip = PI / 2
-    A.copy(M).multiply(turn(0, twist * .7, 0)); put('hero.body', A); const top = A.clone(); A.multiply(move(0, 1.3, 0)).multiply(turn(-lean * .6 + (d ? .3 : 0), -twist * .5, 0)); put('hero.head', A)
-    for (const i of [-1, 1]) { const a = dash ? i * .9 : sin(g) * i * .85 * st + this.lie * -.4; A.copy(M).multiply(move(.105 * i, .78, 0)).multiply(turn(a, 0, 0)); put('hero.leg', A) }
+    A.copy(M).multiply(turn(0, twist * .7, 0)); put('hero.body', A); const top = A.clone(); A.multiply(move(0, 1.3, 0)).multiply(turn(-lean * .6 + (d ? .3 : 0), -twist * .5, 0)).scale(V.set(1.12, 1.12, 1.12)); put('hero.head', A)
+    for (const i of [-1, 1]) { const a = dash ? i * .9 : sin(g) * i * .85 * st + this.lie * -.4; A.copy(M).multiply(move(.095 * i, .78, 0)).multiply(turn(a, 0, .085 * i * (1 - st * .6))); put('hero.leg', A) }
     // left arm swings with the step, right arm has the pan
-    A.copy(top).multiply(move(.24, 1.2, 0)).multiply(turn(-sin(g) * .8 * st - .15 - this.lie * 2.2, 0, .16 + this.lie * .5)); put('hero.arm', A)
-    const rest = sin(g) * .35 * st - .75; if (raise > 0) A.copy(top).multiply(move(-.24, 1.2, 0)).multiply(turn(lerp(rest, -PI / 2 - .05, min(1, raise)), phi * raise, 0)); else A.copy(top).multiply(move(-.24, 1.2, 0)).multiply(turn(rest - this.lie * 1.8, 0, -.14)); put('hero.arm', A)
+    A.copy(top).multiply(move(.215, 1.18, 0)).multiply(turn(-sin(g) * .8 * st - .22 - this.lie * 2.2, 0, .2 + this.lie * .5)); put('hero.arm', A)
+    const rest = sin(g) * .35 * st - .75; if (raise > 0) A.copy(top).multiply(move(-.215, 1.18, 0)).multiply(turn(lerp(rest, -PI / 2 - .05, min(1, raise)), phi * raise, 0)); else A.copy(top).multiply(move(-.215, 1.18, 0)).multiply(turn(rest - this.lie * 1.8, 0, -.14)); put('hero.arm', A)
     A.multiply(move(0, -.92, .1)).multiply(turn(-PI / 2, 0, 0)).scale(V.set(1.12, 1.12, 1.12)); T.pan?.add(A, null, b, c)
-    this.ground(h.x, h.z, .72, .62); const fx = cos(this.ha), fz = sin(this.ha), hl = o.setup ? .3 : 1; this.glow(1, h.x + fx * 2, y0 + 1.7, h.z + fz * 2, 6.5, [1, .94, .78], (d ? .2 : .85) * hl)
-    if (!d) this.marks.put(h.x + fx * 3.0, y0 + .05, h.z + fz * 3.0, 3.1, 6, [.62 * hl, .56 * hl, .42 * hl], 0, this.ha, 2.4, .5); this.marks.put(h.x, y0 + .05, h.z, 1.5, 0, [.26, .22, .15])
+    this.ground(h.x, h.z, .72 - .1 * (h.y || 0), .62 - .1 * (h.y || 0)); const fx = cos(this.ha), fz = sin(this.ha), hl = o.setup ? .3 : 1; this.glow(1, h.x + fx * 2, y0 + 1.7, h.z + fz * 2, 6.5, [1, .94, .78], (d ? .2 : .85) * hl)
+    if (!d) this.marks.put(h.x + fx * 3.0, g0 + .05, h.z + fz * 3.0, 3.1, 6, [.62 * hl, .56 * hl, .42 * hl], 0, this.ha, 2.4, .5); this.marks.put(h.x, g0 + .05, h.z, 1.5, 0, [.26, .22, .15])
     if (d) for (let i = 0; i < 4; i++) { const a = t * 6 + i * TAU / 4; this.star(h.x - fx * .9 + cos(a) * .35, y0 + .75, h.z - fz * .9 + sin(a) * .35, .12, dt) }
     if (dash) this.sparks.add({ x: h.x + rnd(.2), y: y0 + rnd(.3, 1.4), z: h.z + rnd(.2), s: .06, l: 7, r: 0, c: [.8, .75, .6], k: STREAK, t: .16 })
-    if (st > .8 && random() < dt * 7) this.sparks.add({ x: h.x, y: y0 + .06, z: h.z, vy: .35, s: .1, g: .4, c: DUST, a: .28, k: PUFF, t: .4 })
+    if (st > .8 && !h.leap && random() < dt * 7) this.sparks.add({ x: h.x, y: y0 + .06, z: h.z, vy: .35, s: .1, g: .4, c: DUST, a: .28, k: PUFF, t: .4 })
   }
   air(N, dt, o) {
     const T = this.troupes, t = this.t
     for (const s of N.shots) { const y = this.h(s.x, s.z) + s.y; if (s.k === 'mallow') { T.puff.put(s.x, y, s.z, t * 9, 1.5, null, [0, 0, 0, 1.3], null, t * 12); if (random() < .5) this.sparks.add({ x: s.x, y, z: s.z, s: .07, c: [1, .9, .8], k: DOT, t: .2 }) }
+      else if (s.k === 'ski') { T.ski.put(s.x, y, s.z, PI / 2 - atan2(s.dz, s.dx), 1.15, null, null, null, 0, t * 16); this.sparks.add({ x: s.x - s.dx * .8, y, z: s.z - s.dz * .8, s: .09, g: .5, c: [1.4, .7, .5], a: .2, k: DOT, t: .2 }) }
       else if (s.k === 'coffee') { T.blob.put(s.x, y, s.z, t * 6, 1.35, null, null, null, t * 7); const q = c01(s.t / s.T); this.marks.put(s.tx, this.h(s.tx, s.tz) + .07, s.tz, s.r, 8, [.55, .32, .14], .15, 0, s.r, q); if (random() < .6) this.sparks.add({ x: s.x, y, z: s.z, s: .1, g: .25, c: [.5, .42, .36], a: .2, k: PUFF, t: .4 }) }
       else { const a = atan2(s.tz - s.z0, s.tx - s.x0), q = c01(s.t / s.T); T.rocket.put(s.x, y, s.z, PI / 2 - a, 1.5, null, null, null, lerp(-.9, .9, q)); for (let i = 0; i < 3; i++) this.sparks.add({ x: s.x + rnd(.08), y: y + rnd(.08), z: s.z + rnd(.08), vx: rnd(.7), vy: rnd(.7), vz: rnd(.7), s: .12, g: -.15, c: [3, 1.2, .3], k: DOT, t: .4 }); this.lightUp(s.x, y, s.z, 5, FIRE, 1) } }
     for (const c of N.clouds) { const y = this.h(c.x, c.z), p = c01(c.t * 1.2); this.marks.put(c.x, y + .06, c.z, c.r, 1, [.42 * p, .62 * p, .12 * p], .3); if (random() < dt * 14) { const a = rnd(PI), r = c.r * Math.sqrt(random()) * .85; this.sparks.add({ x: c.x + cos(a) * r, y: y + rnd(.2, .7), z: c.z + sin(a) * r, vx: rnd(.3), vy: .25, vz: rnd(.3), s: .45, g: .35, c: GREEN, a: .34, k: PUFF, t: 1.3 }) } }
@@ -157,47 +193,57 @@ export class Camp {
   event(v, N) {
     const S = this.sparks, m = this.marks, y = v.x !== undefined ? this.h(v.x, v.z) : 0, say = (s, k, u = 1.4) => this.pop.push({ say: s, x: v.x, y: y + u, z: v.z, k })
     switch (v.e) {
-      case 'hit': { const big = v.big, c = { zap: ZAP, fire: FIRE, wet: [.6, .8, 1.2], sticky: [1.4, 1, .9], bass: BLUE, stink: GREEN }[v.el] || CREAM; if (v.el === 'fire' || v.el === 'wet') { if (v.dmg < 3) return } const Y = y + (v.y || .5); S.add({ x: v.x, y: Y + .2, z: v.z, s: big ? .75 : .42, g: 1.6, c: [c[0] * 1.5, c[1] * 1.5, c[2] * 1.5], a: .35, k: STAR, r: rnd(3), t: big ? .2 : .13 }); this.burst(v.x, Y, v.z, big ? 9 : 4, { v: big ? 7 : 4, up: 1.5, p: { c, s: .07 } }); if (!v.el && v.c.id !== 'moth') this.burst(v.x, Y, v.z, big ? 5 : 2, { v: 2.4, up: 1, p: { c: DUST, a: .5, k: PUFF, s: .1, g: .3, w: 1 } }); break }
+      case 'hit': { const big = v.big, c = { zap: ZAP, fire: FIRE, wet: [.6, .8, 1.2], sticky: [1.4, 1, .9], bass: BLUE, stink: GREEN, cold: ICE }[v.el] || CREAM; if (v.el === 'fire' || v.el === 'wet' || v.el === 'cold') { if (v.dmg < 4) return } const Y = y + (v.y || .5); S.add({ x: v.x, y: Y + .2, z: v.z, s: big ? .75 : .42, g: 1.6, c: [c[0] * 1.5, c[1] * 1.5, c[2] * 1.5], a: .35, k: STAR, r: rnd(3), t: big ? .2 : .13 }); this.burst(v.x, Y, v.z, big ? 9 : 4, { v: big ? 7 : 4, up: 1.5, p: { c, s: .07 } }); if (!v.el && v.c.id !== 'moth') this.burst(v.x, Y, v.z, big ? 5 : 2, { v: 2.4, up: 1, p: { c: DUST, a: .5, k: PUFF, s: .1, g: .3, w: 1 } }); break }
       case 'clang': S.add({ x: v.x, y: y + 1, z: v.z, s: .6, g: 2, c: [1.6, 1.6, 1.9], k: RING, t: .22 }); this.burst(v.x, y + 1, v.z, 8, { v: 6, up: 2, p: { c: [2, 1.6, .9], s: .05 } }); break
       case 'scared': { const boss = v.c.boss; S.add({ x: v.x, y: y + v.c.r * 2 + .5, z: v.z, vy: 1.2, s: .16, c: CREAM, a: .8, k: STAR, t: .5 }); this.burst(v.x, y + .4, v.z, 6, { v: 2.6, up: .8, p: { c: DUST, a: .5, k: PUFF, s: .2, g: .6, w: .5, t: .6 } }); break }
       case 'bossdown': m.add({ x: v.x, y: y + .08, z: v.z, r: .5, g: 16, k: 2, c: GOLD, t: .7 }); this.burst(v.x, y + 1, v.z, 40, { v: 9, up: 4, p: { c: GOLD, a: .5, k: STAR, s: .16, t: 1.3 } }); this.lightUp(v.x, y + 2, v.z, 14, GOLD, 3); this.E.shake = max(this.E.shake, 1.3); break
       case 'launch': m.add({ x: v.x, y: y + .07, z: v.z, r: .3, g: 7, k: 2, c: [.8, .7, .5], t: .25 }); this.burst(v.x, y + .1, v.z, 5, { v: 3, up: 1, p: { c: DUST, a: .5, k: PUFF, s: .16, g: .5, w: 1 } }); break
       case 'land': this.burst(v.x, y + .1, v.z, 4, { v: 2, up: .5, p: { c: DUST, a: .5, k: PUFF, s: .16, g: .5, w: 1 } }); break
-      case 'bowl': S.add({ x: v.x, y: y + .8, z: v.z, s: .6, g: 2, c: GOLD, a: .3, k: STAR, t: .18, r: rnd(3) }); say('Bowled over!', 'gold', 1.7); break
-      case 'smore': m.add({ x: v.x, y: y + .08, z: v.z, r: .4, g: v.r * 5, k: 2, c: FIRE, t: .22 }); m.add({ x: v.x, y: y + .05, z: v.z, r: v.r * .8, k: 4, c: [.12, .06, .04], a: .7, t: 5, e: random() }); this.burst(v.x, y + .5, v.z, 18, { v: v.r * 4, up: 3, p: { c: [2.6, 1, .25], s: .12 } }); this.burst(v.x, y + .5, v.z, 8, { v: v.r * 3, up: 3, p: { c: [.95, .88, .84], a: 1, k: BALL, s: .09, f: y + .05, t: .9 } }); this.lightUp(v.x, y + 1, v.z, 8, FIRE, 2.4); this.E.shake = max(this.E.shake, .4); say('S’more!', 'fire', 1.6); break
-      case 'boom': { const st = v.kind === 'stink', c = st ? [.9, 1.6, .3] : FIRE; m.add({ x: v.x, y: y + .08, z: v.z, r: .5, g: v.r * 4.5, k: 2, c, t: .28 }); m.add({ x: v.x, y: y + .05, z: v.z, r: v.r * .8, k: 9, c: [0, 0, 0], a: .6, t: 6 }); this.burst(v.x, y + .5, v.z, 26, { v: v.r * 5, up: 4, each: i => ({ c: st ? c : [[2.6, 1, .25], [2.2, .4, .9], [.4, 1.2, 2.4], [1.8, 1.7, .5]][i % 4] }), p: { s: .12, l: 1, t: .8 } }); for (let i = 0; i < 6; i++) S.add({ x: v.x + rnd(v.r * .5), y: y + rnd(.3, 1.2), z: v.z + rnd(v.r * .5), vy: .8, s: .5, g: 1.4, c: st ? GREEN : [.5, .28, .16], a: .45, k: PUFF, t: .8 }); this.lightUp(v.x, y + 1.5, v.z, 12, c, 3); this.E.shake = max(this.E.shake, .8); say(st ? 'Foom!' : 'Boom!', 'fire', 1.8); break }
+      case 'bowl': S.add({ x: v.x, y: y + .8, z: v.z, s: .6, g: 2, c: GOLD, a: .3, k: STAR, t: .18, r: rnd(3) }); break
+      case 'smore': m.add({ x: v.x, y: y + .08, z: v.z, r: .4, g: v.r * 5, k: 2, c: FIRE, t: .22 }); m.add({ x: v.x, y: y + .05, z: v.z, r: v.r * .8, k: 4, c: [.12, .06, .04], a: .7, t: 5, e: random() }); this.burst(v.x, y + .5, v.z, 18, { v: v.r * 4, up: 3, p: { c: [2.6, 1, .25], s: .12 } }); this.burst(v.x, y + .5, v.z, 8, { v: v.r * 3, up: 3, p: { c: [.95, .88, .84], a: 1, k: BALL, s: .09, f: y + .05, t: .9 } }); this.lightUp(v.x, y + 1, v.z, 8, FIRE, 2.4); this.E.shake = max(this.E.shake, .4); say('S’more', 'gold', 1.6); break
+      case 'boom': { const st = v.kind === 'stink', c = st ? [.9, 1.6, .3] : FIRE; m.add({ x: v.x, y: y + .08, z: v.z, r: .5, g: v.r * 4.5, k: 2, c, t: .28 }); m.add({ x: v.x, y: y + .05, z: v.z, r: v.r * .8, k: 9, c: [0, 0, 0], a: .6, t: 6 }); this.burst(v.x, y + .5, v.z, 26, { v: v.r * 5, up: 4, each: i => ({ c: st ? c : [[2.6, 1, .25], [2.2, .4, .9], [.4, 1.2, 2.4], [1.8, 1.7, .5]][i % 4] }), p: { s: .12, l: 1, t: .8 } }); for (let i = 0; i < 6; i++) S.add({ x: v.x + rnd(v.r * .5), y: y + rnd(.3, 1.2), z: v.z + rnd(v.r * .5), vy: .8, s: .5, g: 1.4, c: st ? GREEN : [.5, .28, .16], a: .45, k: PUFF, t: .8 }); this.lightUp(v.x, y + 1.5, v.z, 12, c, 3); this.E.shake = max(this.E.shake, .8); break }
       case 'swing': { const s = v.heavy ? 1.25 : 1; if (v.full) m.add({ x: v.x, y: y + .7, z: v.z, r: HERO.reach * 1.3 * (1 + N.p.reach), k: 2, c: [1.3, 1.1, .7], t: .2 }); else m.add({ x: v.x, y: y + .75, z: v.z, r: HERO.reach * 1.12 * (1 + N.p.reach) * s, k: 11, c: v.heavy ? [1.8, 1.2, .4] : [1, .92, .72], t: .17, turn: v.a, e: 1.2, hold: 1 }); break }
       case 'dash': this.burst(v.x, y + .2, v.z, 7, { v: 2, up: .4, p: { c: DUST, a: .5, k: PUFF, s: .2, g: .7, w: .3 } }); break
       case 'beans': this.burst(v.x, y + .5, v.z, 9, { v: 5, up: .5, p: { c: [.5, .5, .2], a: .3, k: PUFF, s: .3, g: 1, w: 0 } }); break
-      case 'down': this.hurt = 1; this.E.shake = max(this.E.shake, .9); this.burst(v.x, y + .8, v.z, 10, { v: 5, up: 2, p: { c: CREAM, s: .1 } }); if (v.why === 'quills') this.burst(v.x, y + .8, v.z, 10, { v: 5, up: 2, p: { c: [.8, .7, .5], a: 1, k: STREAK, s: .03, l: 7, t: .5 } }); say({ quills: 'Ouch!', goose: 'Goosed!', honk: 'Goosed!' }[v.why] || 'Oof!', 'bad', 1.8); break
+      case 'down': this.hurt = 1; this.E.shake = max(this.E.shake, .9); this.burst(v.x, y + .8, v.z, 10, { v: 5, up: 2, p: { c: CREAM, s: .1 } }); if (v.why === 'quills') this.burst(v.x, y + .8, v.z, 10, { v: 5, up: 2, p: { c: [.8, .7, .5], a: 1, k: STREAK, s: .03, l: 7, t: .5 } }); break
       case 'horn': for (let i = 0; i < 3; i++) m.add({ x: 0, y: this.h(0, 0) + .1 + i * .01, z: .6, r: .5 + i * 1.2, g: v.r * 2.1, k: 2, c: [1.3 - i * .3, 1 - i * .2, .4], t: .42 }); this.E.shake = max(this.E.shake, .5); break
       case 'zap': { const p = v.pts.map(q => Array.isArray(q) ? [q[0], this.h(q[0], q[2] ?? q[1]) + (q.length > 2 ? q[1] : .5), q[2] ?? q[1]] : [q.x, this.h(q.x, q.z) + (q.y ?? .5), q.z]); this.bolts.zap(p, [1.6, 2.2, 3.4], .13, .24); for (const q of p.slice(1)) this.burst(q[0], q[1], q[2], 4, { v: 4, up: 1.5, p: { c: ZAP, s: .06, t: .3 } }); const q = p[1] || p[0]; this.lightUp(q[0], q[1] + .5, q[2], 6, ZAP, 1.5); break }
       case 'splat': this.burst(v.x, y + .5, v.z, 6, { v: 3, up: 1, p: { c: [.95, .88, .85], a: 1, k: BALL, s: .07, f: y + .04, t: .8 } }); break
       case 'coffee': m.add({ x: v.x, y: y + .05, z: v.z, r: v.r, k: 4, c: COFFEE, a: .75, t: 6, e: random() }); m.add({ x: v.x, y: y + .08, z: v.z, r: .3, g: v.r * 4.5, k: 2, c: [.7, .45, .25], t: .22 }); this.burst(v.x, y + .2, v.z, 16, { v: v.r * 3.2, up: 3.2, p: { c: [.13, .07, .04], a: 1, k: BALL, s: .08, f: y + .04, t: .8 } }); for (let i = 0; i < 4; i++) S.add({ x: v.x + rnd(v.r * .6), y: y + .3, z: v.z + rnd(v.r * .6), vy: .9, s: .35, g: .7, c: [.5, .45, .42], a: .25, k: PUFF, t: .9 }); break
       case 'bass': { const g = v.g, Y = this.h(g.x, g.z); for (let i = 0; i < 2; i++) m.add({ x: g.x, y: Y + .09, z: g.z, r: .4 + i * .7, g: v.r * 3.2, k: 2, c: [.45, .7, 1.5], t: .3 }); for (let i = 0; i < 3; i++) S.add({ x: g.x + rnd(.6), y: Y + .8, z: g.z, vx: rnd(1.2), vy: rnd(1.4, 2.2), vz: rnd(.6), s: .17, r: rnd(.4), c: [.6, .9, 1.7], a: .5, k: NOTE, t: .8 }); break }
-      case 'topple': case 'unplug': this.burst(v.x, y + .5, v.z, 8, { v: 4, up: 2, p: { c: v.e === 'unplug' ? ZAP : DUST, s: .08 } }); say(v.e === 'unplug' ? 'Unplugged!' : 'Knocked over!', 'bad', 1.9); break
+      case 'topple': case 'unplug': this.burst(v.x, y + .5, v.z, 8, { v: 4, up: 2, p: { c: v.e === 'unplug' ? ZAP : DUST, s: .08 } }); say(v.e === 'unplug' ? 'Unplugged' : 'Knocked over', 'bad', 1.9); break
       case 'plug': case 'fixed': case 'upgrade': { const g = v.g, Y = this.h(g.x, g.z), up = v.e === 'upgrade'; m.add({ x: g.x, y: Y + .08, z: g.z, r: .4, g: 6, k: 2, c: up ? GOLD : [.4, 1.3, .5], t: .4 }); this.burst(g.x, Y + .8, g.z, up ? 22 : 8, { v: 3.4, up: 2.5, p: { c: up ? GOLD : [.5, 1.6, .6], a: .3, k: up ? STAR : DOT, s: .1, t: .8 } }); if (up) this.pop.push({ say: `Level ${g.lv}`, x: g.x, y: Y + 2, z: g.z, k: 'gold' }); break }
-      case 'steal': { const c = v.c; this.wob = 1; this.pop.push({ say: '!', x: c.x, y: this.h(c.x, c.z) + 1.6, z: c.z, k: 'bad' }); this.burst(c.x, this.h(c.x, c.z) + .6, c.z, 6, { v: 3, up: 2, p: { c: RED, s: .08 } }); break }
-      case 'pickup': this.burst(v.x, y + .5, v.z, 7, { v: 2, up: 2, p: { c: [.7, 1.5, .5], a: .3, k: STAR, s: .09, t: .6 } }); say(v.k === 'plain' ? 'Saved' : 'Got it back!', 'good', 1.4); break
+      case 'steal': { const c = v.c; this.wob = 1; this.pop.push({ say: '-1', x: c.x, y: this.h(c.x, c.z) + 1.6, z: c.z, k: 'bad' }); this.burst(c.x, this.h(c.x, c.z) + .6, c.z, 6, { v: 3, up: 2, p: { c: RED, s: .08 } }); break }
+      case 'pickup': this.burst(v.x, y + .5, v.z, 7, { v: 2, up: 2, p: { c: [.7, 1.5, .5], a: .3, k: STAR, s: .09, t: .6 } }); say('+1', 'good', 1.4); break
       case 'cap': S.add({ x: v.x, y: y + .7, z: v.z, vy: 1.4, s: .13, c: GOLD, a: .3, k: STAR, t: .35 }); break
-      case 'honk': S.add({ x: v.x, y: y + 1.3, z: v.z, s: .3, g: 3, c: [1.3, 1.1, .7], k: RING, t: .3 }); say('Honk', 'soft', 1.8); break
+      case 'honk': S.add({ x: v.x, y: y + 1.3, z: v.z, s: .3, g: 2, c: [.6, .5, .32], k: RING, t: .22 }); break
       case 'roar': this.E.shake = max(this.E.shake, 1.1); for (let i = 0; i < 3; i++) m.add({ x: v.x, y: y + .1, z: v.z, r: .5 + i, g: 14, k: 2, c: [1.2, .5, .2], t: .5 }); break
       case 'swat': m.add({ x: v.x, y: y + .08, z: v.z, r: 2.5, k: 8, c: RED, a: .1, t: .55, e: 1 }); break
+      case 'freeze': S.add({ x: v.x, y: y + .7, z: v.z, s: .7, g: 1.6, c: ICE, a: .3, k: STAR, t: .22 }); m.add({ x: v.x, y: y + .06, z: v.z, r: .9, k: 0, c: [.3, .5, .75], t: 2 }); this.burst(v.x, y + .6, v.z, 8, { v: 2.4, up: 1, p: { c: ICE, k: STAR, s: .07 } }); break
+      case 'shatter': m.add({ x: v.x, y: y + .08, z: v.z, r: .4, g: v.r * 5, k: 2, c: ICE, t: .24 }); this.burst(v.x, y + .6, v.z, 22, { v: v.r * 4.4, up: 3, each: i => ({ s: rnd(.05, .13) }), p: { c: [.8, 1.15, 1.45], a: .9, k: STREAK, l: 1.8, t: .7 } }); this.burst(v.x, y + .4, v.z, 8, { v: 3, up: 1, p: { c: SNOW, a: .5, k: PUFF, s: .25, g: .8, w: .5 } }); this.lightUp(v.x, y + 1, v.z, 7, ICE, 2); this.E.shake = max(this.E.shake, .4); say('Shattered', 'cold', 1.7); break
+      case 'scrap': S.add({ x: v.x, y: y + .8, z: v.z, s: .3, g: 1, c: [.7, 1.5, .5], k: RING, t: .3 }); say('+1', 'good', 1.5); break
+      case 'bonk': S.add({ x: v.x, y: y + 1.9, z: v.z, s: .6, g: 2, c: GOLD, a: .3, k: STAR, t: .2 }); say('Helmet', 'good', 2.1); break
+      case 'leap': this.burst(v.x, y + .2, v.z, 9, { v: 3, up: .8, p: { c: CHALK, a: .45, k: PUFF, s: .2, g: .6, w: .5 } }); break
+      case 'boing': { const Y = y; m.add({ x: v.x, y: Y + .3, z: v.z, r: .4, g: 4, k: 2, c: [1.5, .6, .4], t: .22 }); break }
+      case 'twang': S.add({ x: v.x, y: y + .6, z: v.z, s: .3, g: 2.4, c: [.5, 1.6, 1.5], k: RING, t: .22 }); break
+      case 'thud': this.E.shake = max(this.E.shake, .22); this.burst(v.x, y + .5, v.z, 7, { v: 5, up: 1.6, p: { c: CHALK, a: .5, k: PUFF, s: .15, g: .6, w: 1 } }); break
+      case 'stuck': this.burst(v.x, y + .3, v.z, 5, { v: 2, up: 1, p: { c: DUST, a: .5, k: PUFF, s: .15, g: .5, w: 1 } }); break
+      case 'chalk': this.burst(v.x, y + .7, v.z, 14, { v: 3.4, up: .8, p: { c: CHALK, a: .5, k: PUFF, s: .3, g: 1, w: .2, t: .9 } }); break
+      case 'patrol': this.pop.push({ say: 'Security. Stay out of the light', x: 0, y: 3, z: 0, k: 'bad' }); break
+      case 'caught': this.hurt = .6; say(v.n ? `Ticket, ${v.n} caps` : 'Warning', 'bad', 2); break
       case 'slam': case 'toss': this.E.shake = max(this.E.shake, .5); this.burst(v.x, y + .1, v.z, 9, { v: 4, up: 1, p: { c: DUST, a: .5, k: PUFF, s: .25, g: .7, w: .5 } }); break
       case 'rock': this.E.shake = max(this.E.shake, 1.2); this.rock = 1; break
       case 'line': { const L = 34; m.add({ x: v.x + v.dx * 0, y: this.h(0, 0) + .1, z: v.z, r: L / 2, r2: v.w, k: 5, c: [1.5, .4, .12], a: .12, t: v.T + .25, turn: atan2(v.dz, v.dx), e: 12, hold: 4 }); break }
       case 'popcorn': this.burst(v.x, y + .4, v.z, 14, { v: 5, up: 3.4, p: { c: [1, .95, .8], a: 1, k: BALL, s: .08, f: y + .04, t: .9 } }); break
-      case 'stink': say('Phew!', 'soft', 1.4); break
       case 'escaped': S.add({ x: v.x, y: y + .6, z: v.z, s: .5, g: 1, c: RED, k: RING, t: .4 }); break
-      case 'bark': for (let i = 0; i < 2; i++) S.add({ x: v.x, y: y + .7, z: v.z, s: .2 + i * .2, g: 2.4, c: [1.2, 1.1, .8], k: RING, t: .22 }); say('Woof!', 'soft', 1.1); break
-      case 'duped': say('Celery?!', 'soft', 1.5); break
-      case 'tooth': this.pop.push({ say: 'Crunch!', x: v.c.x, y: this.h(v.c.x, v.c.z) + 1.4, z: v.c.z, k: 'gold' }); break
-      case 'snap': { const g = v.g; this.pop.push({ say: 'Snap!', x: g.x, y: this.h(g.x, g.z) + 1.5, z: g.z, k: 'gold' }); this.burst(g.x, this.h(g.x, g.z) + .4, g.z, 6, { v: 3, up: 2, p: { c: CREAM, s: .08 } }); break }
+      case 'bark': for (let i = 0; i < 2; i++) S.add({ x: v.x, y: y + .7, z: v.z, s: .2 + i * .2, g: 2.4, c: [1.2, 1.1, .8], k: RING, t: .22 }); break
+      case 'snap': { const g = v.g; this.burst(g.x, this.h(g.x, g.z) + .4, g.z, 6, { v: 3, up: 2, p: { c: CREAM, s: .08 } }); break }
       case 'shoot': { const g = v.g, Y = this.h(g.x, g.z) + 1; this.burst(g.x + cos(g.a) * .4, Y, g.z + sin(g.a) * .4, 4, { v: 1.6, up: .8, p: { c: v.k === 'rocket' ? FIRE : [.8, .75, .7], k: v.k === 'rocket' ? DOT : PUFF, a: v.k === 'rocket' ? 0 : .4, s: .12, g: .3, t: .4 } }); break }
       case 'cake': this.lightUp(0, 2, 3, 20, GOLD, 4); this.burst(COOLER.x, this.h(0, 3) + 1, COOLER.z, 60, { v: 10, up: 5, each: i => ({ c: [[1.8, .5, .9], [.5, 1.4, 1.8], GOLD, [.7, 1.6, .5]][i % 4] }), p: { a: .8, k: BALL, s: .08, t: 1.6 } }); this.E.shake = 1; break
-      case 'dark': this.pop.push({ say: 'Battery’s dead', x: 0, y: 3, z: 0, k: 'bad' }); break
       case 'flare': { const f = this.S.fire; this.burst(f.x, this.h(f.x, f.z) + .6, f.z, 18, { v: 4, up: 3.6, p: { c: FIRE, s: .13, t: .8 } }); break }
     }
   }
 }
+// the wind off the haul bag
+const sh0 = (v, x, y, z) => v.sparks.add({ x, y, z, s: .22, g: .3, c: CHALK, a: .13, k: PUFF, t: .28 })
 const t9 = (t, i) => t * 3 + i * 1.7

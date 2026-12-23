@@ -1,122 +1,211 @@
-// Everything on screen during a trip: the few numbers that matter at night, and the pages between nights.
-import { $, el, press } from './dom.js';
-import { GEAR, CRITTERS, BOSSES, SNACKS, TUNES, KITS, SITES, TWISTS, REWARDS } from '../camp/data.js';
-import { STICKERS, NIGHTS, open as unlocked } from '../camp/run.js';
-import { Art, ICON, snack, tune, bag } from '../camp/art.js';
-import { SPOTS } from '../camp/site.js';
-import { Clay } from '../camp/view.js';
-import { ValleyMap } from '../camp/map.js';
-const html = (tag, cls, s) => { const e = document.createElement(tag); e.className = cls; e.innerHTML = s; return e; }, NUM = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'];
-const pick = a => a[Math.random() * a.length | 0], pct = (a, b) => Math.round((b / a - 1) * 100), touchy = () => matchMedia('(pointer: coarse)').matches;
+// Everything on screen during a trip. At night: the few numbers that matter. Between nights: printed forms and a guidebook page.
+import { $, el, press } from './dom.js'
+import { GEAR, CRITTERS, BOSSES, SNACKS, TUNES, KITS, SITES, TWISTS, REWARDS } from '../camp/data.js'
+import { STICKERS, NIGHTS, open as unlocked } from '../camp/run.js'
+import { Art, ICON, snack, tune, bag } from '../camp/art.js'
+import { SPOTS } from '../camp/site.js'
+import { Clay } from '../camp/view.js'
+import { topo } from '../camp/map.js'
+
+const html = (tag, cls, s) => { const e = document.createElement(tag); e.className = cls; e.innerHTML = s; return e }
+const pct = (a, b) => Math.round((b / a - 1) * 100), touchy = () => matchMedia('(pointer: coarse)').matches, low = s => s[0].toLowerCase() + s.slice(1)
+// what a night is worth, in climbing grades
+const GRADE = ['', '5.5', '5.6', '5.8', '5.9', '5.10b', '5.10d', '5.12a']
+const btn = (cls, label, click) => el('button', { className: cls, on: { click } }, label)
+const title = (a, b, side) => el('header', {}, el('div', {}, el('h2', {}, a), b && el('p', {}, b)), side)
+
 // what the next level of a piece of gear changes, in a few words
 export const gain = (id, lv) => {
-  const g = GEAR[id], i = lv - 1, j = lv - 2, o = []; if (g.dmg[i] > g.dmg[j]) o.push(`${pct(g.dmg[j], g.dmg[i])}% harder`); if (g.cd[i] < g.cd[j]) o.push('faster'); if (g.chain) o.push(`hits ${g.chain[i]}`); if (g.hold) o.push(`fools ${g.hold[i]}`); if (g.store) o.push(`${g.store[i] - g.store[j]} more charge`, `${Math.round(g.boost[i] * 100)}% boost`); if (g.splash) o.push('bigger splash'); if (g.push) o.push('pushes further'); if (!g.splash && !g.chain && !g.store && g.range[i] > g.range[j]) o.push('longer reach'); const s = o.slice(0, 3).join(', '); return s[0].toUpperCase() + s.slice(1) + '.';
-};
+  const g = GEAR[id], i = lv - 1, j = lv - 2, o = []
+  if (g.dmg[i] > g.dmg[j]) o.push(`${pct(g.dmg[j], g.dmg[i])}% harder`)
+  if (g.cd[i] < g.cd[j]) o.push('faster')
+  if (g.chain) o.push(`hits ${g.chain[i]}`)
+  if (g.hold) o.push(`fools ${g.hold[i]}`)
+  if (g.store) o.push(`${Math.round(g.store[i] - g.store[j])} more charge`, `${Math.round(g.boost[i] * 100)}% boost`)
+  if (g.splash) o.push('bigger splash')
+  if (g.push) o.push('pushes further')
+  if (!g.splash && !g.chain && !g.store && g.range[i] > g.range[j]) o.push('longer reach')
+  const s = o.slice(0, 3).join(', '); return s[0].toUpperCase() + s.slice(1) + '.'
+}
+
 export class CampUI {
   constructor(app) {
-    this.app = app; this.root = $('#camp'); this.menu = $('#menu'); this.pops = []; this.pills = new Map(); this.queue = []; this.tipT = 0; this.t = 0;
-    this.menu.addEventListener('cancel', e => { e.preventDefault(); this.esc?.(); }); this.menu.addEventListener('click', e => { if (e.target === this.menu) this.esc?.(); }); this.build();
-    const c = app.canvas; c.addEventListener('pointerdown', e => { if (app.mode !== 'play') return; try { c.setPointerCapture(e.pointerId); } catch { /* gone already */ } this.g.down(e); }); c.addEventListener('pointermove', e => { if (app.mode === 'play') this.g.move(e); }); for (const n of ['pointerup', 'pointercancel']) c.addEventListener(n, e => { if (app.mode === 'play') this.g.up(e); }); c.addEventListener('contextmenu', e => { if (app.mode === 'play') e.preventDefault(); });
+    this.app = app; this.root = $('#camp'); this.menu = $('#menu'); this.pops = []; this.tags = new Map(); this.queue = []; this.tipT = 0; this.t = 0
+    const m = this.menu; m.addEventListener('cancel', e => { e.preventDefault(); this.esc?.() }); m.addEventListener('click', e => { if (e.target === m) this.esc?.() }); this.build()
+    const c = app.canvas, on = (n, f) => c.addEventListener(n, e => { if (app.mode === 'play') f(e) })
+    on('pointerdown', e => { try { c.setPointerCapture(e.pointerId) } catch { /* gone already */ } this.g.down(e) }); on('pointermove', e => this.g.move(e)); on('pointerup', e => this.g.up(e)); on('pointercancel', e => this.g.up(e)); on('contextmenu', e => e.preventDefault())
   }
-  get g() { return this.app.game; }
-  art() { return this._art ??= new Art(this.app.E, this.g.camp?.clay || (this.clay ??= new Clay(1.25))); }
-  img(id, cls = '') { const i = el('img', { alt: '', className: cls, width: 144, height: 144 }); this.art().shot(id).then(u => { i.src = u; i.classList.add('in'); }); return i; }
+  get g() { return this.app.game }
+  art() { return this._art ??= new Art(this.app.E, this.g.camp?.clay || (this.clay ??= new Clay(1.25))) }
+  img(id, cls = '') { const i = el('img', { alt: '', className: cls, width: 144, height: 144 }); this.art().shot(id).then(u => { i.src = u; i.classList.add('in') }); return i }
+  pic(c) { return c.kind === 'gear' ? this.img(c.id) : html('span', 'sn', c.kind === 'snack' ? snack(c.id) : c.kind === 'tune' ? tune(c.id) : bag()) }
+
+  // ---- the night screen
   build() {
-    const R = this.root, b = (k, name, key) => { const q = html('button', 'act', `<i></i>${ICON[k]}<span>${name}</span><kbd>${key}</kbd>`); q.dataset.k = k; q.addEventListener('pointerdown', e => { e.preventDefault(); this.g.tap(k); }); return q; };
-    this.hud = html('div', 'hud', ''); this.stash = html('div', 'stash', `<p class="food">${ICON.cooler}<b>0</b><span>snacks</span></p><p class="caps">${ICON.cap}<b>0</b></p><div class="fancy"></div>`); this.sky = html('div', 'sky', '<p></p><div class="arc"><i></i></div>'); this.nerve = html('div', 'nerve', '<p></p><div><i></i></div>'); this.nerve.hidden = true;
-    this.acts = { dash: b('dash', 'Dash', 'Space'), horn: b('horn', 'Horn', 'E'), beams: b('beams', 'High beams', 'F') }; this.cell = html('div', 'cell', `${ICON.bolt}<div><i></i></div>`); this.pad = el('div', { className: 'acts' }, this.cell, this.acts.beams, this.acts.horn, this.acts.dash);
-    this.halt = html('button', 'halt', ICON.pause); this.halt.setAttribute('aria-label', 'Pause'); this.halt.addEventListener('click', () => this.pause()); this.nub = html('div', 'nub', '<i></i>'); this.tip = html('div', 'tip', ''); this.tip.setAttribute('role', 'status'); this.over3 = el('div', { className: 'layer' });
-    this.set = html('div', 'pitch', ''); this.big = html('div', 'title', '<h2></h2><p></p>'); this.edges = [0, 1, 2, 3, 4, 5].map(() => { const e = html('div', 'edge', '<i></i>'); this.over3.append(e); return e; }); this.hud.append(this.stash, this.sky, this.nerve, this.pad); R.append(this.over3, this.nub, this.hud, this.halt, this.tip, this.set, this.big);
+    const act = (k, name, key) => { const b = html('button', 'act', `${ICON[k]}<kbd>${key}</kbd><span>${name}</span><i></i>`); b.dataset.k = k; b.setAttribute('aria-label', name); b.addEventListener('pointerdown', e => { e.preventDefault(); this.g.tap(k) }); return b }
+    this.stash = html('div', 'stash', `<p class="food">${ICON.cooler}<b>0</b></p><p class="caps">${ICON.cap}<b>0</b></p><div class="fancy"></div>`)
+    this.clock = html('div', 'clock', '<p><b></b><span></span></p><div><i></i></div>')
+    this.foe = html('div', 'foe', '<p></p><div><i></i></div>'); this.foe.hidden = true
+    this.acts = { dash: act('dash', 'Dash', 'Space'), horn: act('horn', 'Horn', 'E'), beams: act('beams', 'High beams', 'F') }
+    this.cell = html('div', 'cell', `<div>${'<i></i>'.repeat(10)}</div><span></span>`)
+    const pad = el('div', { className: 'acts' }, this.cell, this.acts.beams, this.acts.horn, this.acts.dash)
+    this.halt = html('button', 'halt', ICON.pause); this.halt.setAttribute('aria-label', 'Pause'); this.halt.addEventListener('click', () => this.pause())
+    this.nub = html('div', 'nub', '<i></i>'); this.tip = html('div', 'tip', ''); this.tip.setAttribute('role', 'status')
+    this.layer = el('div', { className: 'layer' }); this.edges = Array.from({ length: 6 }, () => { const e = html('div', 'edge', '<svg viewBox="0 0 24 24"><path d="M4 3l16 9-16 9z"/></svg>'); this.layer.append(e); return e })
+    this.set = html('div', 'pitch', ''); this.big = html('div', 'title', '<h2></h2><p></p>')
+    this.root.append(this.layer, this.nub, el('div', { className: 'hud' }, this.stash, this.clock, this.foe, pad), this.halt, this.tip, this.set, this.big)
   }
-  blocked() { return this.menu.open; }
-  clear() { this.close(); this.root.className = ''; this.pops.forEach(p => p.e.remove()); this.pops = []; for (const p of this.pills.values()) p.remove(); this.pills.clear(); this.queue = []; this.tip.classList.remove('on'); this.big.classList.remove('on'); this.nerve.hidden = true; clearTimeout(this._t); }
-  open(cls, node, esc) { const m = this.menu; m.className = cls; m.replaceChildren(node); this.esc = esc; if (!m.open) m.showModal(); m.scrollTop = 0; m.focus?.(); this.root.classList.add('under'); }
-  close() { if (this.menu.open) this.menu.close(); this.esc = null; this.root.classList.remove('under'); }
-  title(a, b, t = 2600) { $('h2', this.big).textContent = a; $('p', this.big).textContent = b || ''; this.big.classList.add('on'); clearTimeout(this._t); this._t = setTimeout(() => this.big.classList.remove('on'), t); }
+  blocked() { return this.menu.open }
+  clear() {
+    this.close(); this.root.className = ''; this.pops.forEach(p => p.e.remove()); this.pops = []; for (const b of this.tags.values()) b.remove(); this.tags.clear()
+    this.queue = []; this.tip.classList.remove('on'); this.big.classList.remove('on'); this.foe.hidden = true; clearTimeout(this._t)
+  }
+  open(cls, esc, ...kids) { const m = this.menu; m.className = 'form ' + cls; m.replaceChildren(...kids.filter(Boolean)); this.esc = esc; if (!m.open) m.showModal(); m.scrollTop = 0; m.focus?.(); this.root.classList.add('under') }
+  close() { if (this.menu.open) this.menu.close(); this.menu.className = ''; this.esc = null; this.root.classList.remove('under') }
+  say(a, b, t = 2600) { $('h2', this.big).textContent = a; $('p', this.big).textContent = b || ''; this.big.classList.add('on'); clearTimeout(this._t); this._t = setTimeout(() => this.big.classList.remove('on'), t) }
+
   // ---- before a trip
   start() {
-    const g = this.g, s = g.save, U = unlocked(s), kept = g.kept; this.kit = U.kits.has(s.kit) ? s.kit : 'weekend'; this.hard = Math.min(s.hard, s.lvl ?? s.hard); const lock = Object.fromEntries(STICKERS.filter(q => q.kit).map(q => [q.kit, q.goal]));
-    const kits = el('div', { className: 'kits', role: 'radiogroup', 'aria-label': 'What to pack' }), draw = () => [...kits.children].forEach(b => b.setAttribute('aria-checked', b.dataset.k === this.kit)); for (const [k, K] of Object.entries(KITS)) { const on = U.kits.has(k), b = el('button', { className: 'kit', role: 'radio', disabled: !on, on: { click: () => { this.kit = k; draw(); this.app.sound.play('click'); } } }, el('div', { className: 'pics' }, ...K.gear.map(id => this.img(id)), ...K.snacks.map(id => html('span', 'sn', snack(id)))), el('h3', {}, K.name), el('p', {}, on ? K.say : lock[k])); b.dataset.k = k; kits.append(b); } draw();
-    const go = async o => { this.close(); s.kit = this.kit; s.lvl = this.hard; g.store(); await this.app.drive(o); };
-    const rough = s.hard > 0 && el('div', { className: 'rough' }, el('span', {}, 'How rough'), ...Array.from({ length: s.hard + 1 }, (_, i) => { const b = el('button', { on: { click: e => { this.hard = i; [...e.target.parentNode.querySelectorAll('button')].forEach((q, j) => press(q, j === i)); } } }, i ? String(i) : 'Normal'); press(b, i === this.hard); return b; }));
-    this.open('trip', el('div', { className: 'begin' }, el('header', {}, el('h2', {}, 'Last Campsite'), el('p', {}, 'Seven nights, one cooler, and a forest that can smell it. Set up your gear, swing the frying pan, and make it to morning with snacks left.')),
-      kept && el('button', { className: 'solid wide', on: { click: () => go({ resume: true }) } }, `Keep going, night ${kept.night}`), kits, rough, el('div', { className: 'row' }, el('button', { className: kept ? 'ghost' : 'solid', on: { click: () => go({ kit: this.kit, hard: this.hard }) } }, kept ? 'Start a new trip' : 'Hit the road'), el('button', { className: 'plain', on: { click: () => { this.close(); this.app.home(); } } }, 'Not now')), this.stickers(s)), () => { this.close(); this.app.home(); });
+    const g = this.g, s = g.save, U = unlocked(s), kept = g.kept, lock = Object.fromEntries(STICKERS.filter(q => q.kit).map(q => [q.kit, q.goal])), home = () => { this.close(); this.app.home() }
+    this.kit = U.kits.has(s.kit) ? s.kit : 'weekend'; this.hard = Math.min(s.hard, s.lvl ?? s.hard)
+    const go = async o => { this.close(); s.kit = this.kit; s.lvl = this.hard; g.store(); await this.app.drive(o) }
+    const kits = el('div', { className: 'kits', role: 'radiogroup', 'aria-label': 'What to pack' }), draw = () => [...kits.children].forEach(b => b.setAttribute('aria-checked', b.dataset.k === this.kit))
+    for (const [k, K] of Object.entries(KITS)) {
+      const on = U.kits.has(k), b = el('button', { className: 'kit', role: 'radio', disabled: !on, on: { click: () => { this.kit = k; draw(); this.app.sound.play('click') } } }, el('h3', {}, html('i', 'box', ICON.x), K.name), el('p', {}, on ? K.say : lock[k]), el('div', { className: 'pics' }, ...K.gear.map(id => this.img(id)), ...K.snacks.map(id => html('span', 'sn', snack(id)))))
+      b.dataset.k = k; kits.append(b)
+    } draw()
+    const cell = (a, b) => el('p', {}, el('span', {}, a), el('b', {}, b))
+    const rough = s.hard > 0 && el('div', { className: 'rough', role: 'radiogroup', 'aria-label': 'How hard' }, el('span', {}, 'How hard'), ...Array.from({ length: s.hard + 1 }, (_, i) => { const b = el('button', { role: 'radio', on: { click: () => { this.hard = i; [...b.parentNode.querySelectorAll('button')].forEach((q, j) => q.setAttribute('aria-checked', j === i)) } } }, html('i', 'box', ICON.x), i ? `+${i}` : 'Normal'); b.setAttribute('aria-checked', i === this.hard); return b }))
+    this.open('trip', home, title('Last Campsite', 'Seven nights in the van. After dark things come for the cooler. When it is empty, the trip is over.'),
+      el('div', { className: 'fields' }, cell('Vehicle', '2003 EuroVan'), cell('Nights', String(NIGHTS)), cell('Trips so far', String(s.trips)), cell('Best', s.best > NIGHTS ? 'All seven' : s.best ? `Night ${s.best}` : 'None yet')),
+      el('section', {}, el('h4', {}, 'Pack one'), kits, rough),
+      el('div', { className: 'row' }, kept && btn('do', `Back to night ${kept.night}`, () => go({ resume: true })), btn(kept ? 'or' : 'do', kept ? 'New trip' : 'Start', () => go({ kit: this.kit, hard: this.hard })), btn('or', 'Not now', home)),
+      el('section', {}, el('h4', {}, 'Stickers'), el('div', { className: 'stickers' }, ...STICKERS.map(q => this.sticker(q, s.got.includes(q.id))))))
   }
-  stickers(s, fresh = []) { return el('div', { className: 'stickers' }, ...STICKERS.map((q, i) => { const on = s.got.includes(q.id), e = html('div', `stick c${i % 4}${on ? ' on' : ''}${fresh.includes(q) ? ' new' : ''}`, `<b>${on ? q.name : '?'}</b><span>${q.goal}</span>`); return e; })); }
+  sticker(q, on, words) { return html('div', `stick k-${q.id}${on ? ' on' : ''}`, on ? `<b>${q.name}</b>${words ? `<span>${words}</span>` : ''}` : `<span>${q.goal}</span>`) }
+
   // ---- a new place
   arrive(run, N) {
-    this.close(); this.root.className = 'show setup'; const s = run.stop, S = SITES[s.site]; this.title(S.name, s.boss ? `Night ${run.night}. Something big is out there.` : `Night ${run.night} of ${NIGHTS}`, 2500); this.run = run; this.fancy = ''; this.food = this.caps = -1; this.sky.firstChild.textContent = `Night ${run.night}`; this.nerve.hidden = true;
-    const who = [...new Set(N.plan.filter(p => p.id).map(p => p.id))].slice(0, 5), T = TWISTS[s.twist];
-    this.set.replaceChildren(el('div', { className: 'who' }, el('p', { className: 'lab' }, 'Tonight'), el('div', { className: 'faces' }, ...who.map(id => el('figure', {}, this.img(id), el('figcaption', {}, CRITTERS[id].name))), s.boss && el('figure', { className: 'boss' }, html('span', 'huh', '?'), el('figcaption', {}, 'Who?'))), T && el('p', { className: 'tw' }, el('b', {}, T.name + '. '), T.say)),
-      this.info = el('div', { className: 'info' }, el('p', {}, 'Drag gear to move it. Tracks show the way they come in.')), el('div', { className: 'row' }, el('button', { className: 'ghost', on: { click: () => this.g.turn() } }, 'Turn the van'), el('button', { className: 'solid', on: { click: () => this.g.light() } }, 'Light the fire')));
+    this.close(); this.root.className = 'show setup'; const s = run.stop, S = SITES[s.site], T = TWISTS[s.twist]; this.run = run; this.fancy = ''; this.food = this.caps = -1; this.time = ''; this.foe.hidden = true
+    this.say(S.name, `Night ${run.night} of ${NIGHTS}`, 2500); $('b', this.clock).textContent = `Night ${run.night}`
+    $('div', this.clock).replaceChildren(el('i'), ...N.plan.filter(p => p.wave > 0).map(p => { const u = el('u'); u.style.left = (p.t / (N.length + 6) * 100).toFixed(1) + '%'; return u }))
+    const who = [...new Set(N.plan.filter(p => p.id).map(p => p.id))].slice(0, 5), names = who.map((id, i) => (i ? low : String)(CRITTERS[id].many)).join(', ')
+    this.set.replaceChildren(
+      el('div', { className: 'who' }, el('div', { className: 'faces' }, ...who.map(id => this.img(id))), el('p', {}, el('b', {}, names + '.'), s.boss ? ' And something bigger.' : '', T ? ` ${T.name}. ${T.say}` : '')),
+      this.info = el('p', { className: 'info' }, this.how()),
+      el('div', { className: 'row' }, btn('or', 'Turn the van', () => this.g.turn()), btn('do', 'Light the fire', () => this.g.light())))
   }
-  gear(g) { if (!this.info) return; if (!g) { this.info.replaceChildren(el('p', {}, 'Drag gear to move it. Tracks show the way they come in.')); return; } const G = GEAR[g.id]; this.info.replaceChildren(el('p', {}, el('b', {}, G.name), g.lv > 1 ? ` level ${g.lv}. ` : '. ', G.say, G.e ? ' Runs on the battery.' : '')); }
-  night(run) { this.root.className = 'show night'; this.info = null; if (!this.g.save.taught.move) { this.g.save.taught.move = 1; this.g.store(); this.hint(touchy() ? 'Drag anywhere to run. The pan swings by itself.' : 'Run with WASD or hold the mouse. The pan swings by itself.', touchy() ? 'Get between them and the cooler.' : 'Space to dash, E for the horn, F for the high beams.'); } }
-  hint(a, b) { this.queue.push({ a, b, t: 5 }); }
-  meet(id, boss) { if (boss) { const B = BOSSES[id]; this.title(B.name, B.line, 3000); this.queue.unshift({ pic: id, a: B.name, b: B.tip, t: 6.5 }); } else { const C = CRITTERS[id]; this.queue.push({ pic: id, a: C.name, b: C.tip, t: 4.6 }); } }
+  how() { return 'Drag your gear around. The tracks are where they walk in.' }
+  gear(g) { if (!this.info) return; const G = g && GEAR[g.id]; this.info.replaceChildren(...(G ? [el('b', {}, G.name), g.lv > 1 ? `, level ${g.lv}. ` : '. ', G.say, G.e ? ' Uses battery.' : ''] : [this.how()])) }
+  night(run) {
+    this.root.className = 'show night'; this.info = null; const t = this.g.save.taught; if (t.move) return; t.move = 1; this.g.store()
+    this.queue.push({ a: touchy() ? 'Drag anywhere to run' : 'WASD to run, or hold the mouse', b: 'Your pan swings on its own. Stay between them and the cooler.', t: 5 })
+  }
+  meet(id, boss) { const C = (boss ? BOSSES : CRITTERS)[id]; if (boss) { this.say(C.name, C.line, 3000); this.queue = [] } this.queue.push({ pic: id, a: C.name, b: C.tip, t: boss ? 6.5 : 4.6 }) }
   event(v, N, quiet) {
-    if (quiet) return; if (v.e === 'wave' && v.n > 0) this.title(pick(['Here come more', 'Round two', 'The word got out', 'They brought friends']), '', 1500); if (v.e === 'dark') { this.cell.classList.add('flat'); this.queue.push({ a: 'The battery is flat', b: 'Anything with a plug is off until morning.', t: 4 }); }
-    if (v.e === 'bright') this.cell.classList.remove('flat'); if (v.e === 'nope') { this.cell.classList.remove('no'); void this.cell.offsetWidth; this.cell.classList.add('no'); } if (v.e === 'cake') this.title('Emergency cake!', 'Nobody panic. Everyone panics.', 2600);
-    if (v.e === 'escaped' && v.k !== 'plain' && SNACKS[v.k]) this.queue.unshift({ sn: v.k, a: `They got the ${SNACKS[v.k].name.toLowerCase()}`, b: 'You lose what it did.', t: 3.4 }); if (v.e === 'bossdown') this.title('Scared off!', '', 2000);
+    if (quiet) return
+    if (v.e === 'dark') this.queue.push({ a: 'Battery is dead', b: 'Nothing with a plug works until it charges.', t: 4 })
+    if (v.e === 'nope') { this.cell.classList.remove('no'); void this.cell.offsetWidth; this.cell.classList.add('no') }
+    if (v.e === 'cake') this.say('Down to the cake', 'That was the last of the food.', 2600)
+    if (v.e === 'escaped' && v.k !== 'plain' && SNACKS[v.k]) this.queue.unshift({ sn: v.k, a: `They got the ${SNACKS[v.k].name.toLowerCase()}`, b: 'What it did for you is gone too.', t: 3.4 })
   }
-  over(N, lost) { this.tip.classList.remove('on'); this.queue = []; this.root.classList.add('done'); if (lost) this.title('They ate everything', pick(['Even the mustard.', 'One of them is wearing the lid.', 'You can hear chewing.', 'They left a one-star review.']), 9000); else this.title('Good morning', `${N.food} snack${N.food === 1 ? '' : 's'} left`, 3200); }
+  over(N, lost) { this.tip.classList.remove('on'); this.queue = []; this.root.classList.add('done'); if (lost) this.say('Cooler is empty', '', 9000); else this.say('Morning', `${N.food} snack${N.food === 1 ? '' : 's'} left`, 3200) }
+
   // ---- between nights
   card(c, run) {
-    const D = c.kind === 'gear' ? GEAR[c.id] : c.kind === 'snack' ? SNACKS[c.id] : c.kind === 'tune' ? TUNES[c.id] : { name: `${c.n} plain snacks`, say: 'The more there is, the longer you last.' }, pic = c.kind === 'gear' ? this.img(c.id) : html('span', 'sn', c.kind === 'snack' ? snack(c.id) : c.kind === 'tune' ? tune(c.id) : bag()), poor = c.price && c.price > run.caps;
-    const tag = c.kind === 'gear' ? (c.up ? `Level ${c.up}` : D.tag) : c.kind === 'snack' ? 'Snack' : c.kind === 'tune' ? 'Van and kit' : 'Food', i = run.cards.indexOf(c), b = el('button', { className: `pick ${c.kind}${c.up ? ' up' : ''}`, disabled: !!(c.gone || poor), on: { click: () => this.g.take(i) } }, el('div', { className: 'pic' }, pic, el('span', { className: 'tag' }, tag)), el('div', { className: 'txt' }, el('h3', {}, D.name), el('p', {}, c.up ? gain(c.id, c.up) : D.say, c.kind === 'gear' && !c.up && D.e ? el('em', {}, ' Runs on the battery.') : null)), c.price && html('p', 'price', c.gone ? 'Packed' : `${ICON.cap}${c.price}`)); return b;
+    const D = c.kind === 'gear' ? GEAR[c.id] : c.kind === 'snack' ? SNACKS[c.id] : c.kind === 'tune' ? TUNES[c.id] : { name: `${c.n} snacks`, say: 'Plain food for the cooler.' }, poor = c.price && c.price > run.caps
+    const side = c.gone ? 'Yours' : c.price ? html('span', '', `${ICON.cap}${c.price}`) : c.up ? `Level ${c.up}` : c.kind === 'gear' ? D.tag : ''
+    return el('button', { className: `pick ${c.kind}`, disabled: !!(c.gone || poor), on: { click: () => this.g.take(run.cards.indexOf(c)) } }, el('div', { className: 'pic' }, this.pic(c)), el('div', { className: 'txt' }, el('h3', {}, D.name), el('p', {}, c.up ? gain(c.id, c.up) : D.say, c.kind === 'gear' && !c.up && D.e ? ' Uses battery.' : '')), side && el('p', { className: 'side' }, c.price && c.up && !c.gone ? el('em', {}, `Level ${c.up}`) : null, side))
   }
   dawn(run) {
-    this.root.className = 'show paper'; this.big.classList.remove('on'); this.run = run; const shop = run.cards[0]?.price, boss = run.bossCards, n = run.night, foods = run.plain + run.special.length;
-    const head = boss ? ['Boss snacks', 'They dropped these on the way out. Pick one.'] : shop ? ['The shop', 'It takes bottle caps. No refunds, no questions.'] : [`Night ${NUM[n]}, done`, run.picks > 1 ? 'That was a rough one. Pick two.' : { gear: 'You find something in the grass. Pick one.', snack: 'You find a snack worth guarding. Pick one.', tune: 'You have an hour and some tools. Pick one.', food: 'The neighbors felt bad for you. Pick one.' }[run.stop.reward]];
-    this.open('dawn', el('div', { className: 'sheet' }, el('header', {}, el('div', {}, el('h2', {}, head[0]), el('p', {}, head[1])), this.purse(run, foods)), el('div', { className: `picks n${run.cards.length}` }, ...run.cards.map(c => this.card(c, run))), el('footer', {}, this.packed(run), el('button', { className: shop ? 'solid' : 'plain', on: { click: () => this.g.skip() } }, shop ? 'Hit the road' : 'Skip'))), null);
+    this.root.className = 'show paper'; this.big.classList.remove('on'); this.run = run; const kind = run.bossCards ? 'left' : run.stop.reward, R = REWARDS[kind], shop = kind === 'shop', n = run.picks
+    this.open('dawn ' + kind, null, title(R.name, shop || n < 2 ? R.say : R.say.replace('one thing', 'two things').replace('one job', 'two jobs'), this.purse(run)),
+      el('div', { className: `picks n${run.cards.length}` }, ...run.cards.map(c => this.card(c, run))),
+      el('footer', {}, this.packed(run), btn(shop ? 'do' : 'or', shop ? 'Leave' : 'Take nothing', () => this.g.skip())))
   }
-  purse(run, foods = run.plain + run.special.length) { return html('div', 'purse', `<span>${ICON.cooler}<b>${foods}</b></span><span>${ICON.cap}<b>${Math.floor(run.caps)}</b></span>`); }
-  packed(run) { return el('div', { className: 'packed' }, ...run.gear.map(g => el('span', { title: `${GEAR[g.id].name}, level ${g.lv}` }, this.img(g.id), html('i', '', '•'.repeat(g.lv)))), ...run.special.map(k => { const s = html('span', 'sn', snack(k)); s.title = `${SNACKS[k].name}. ${SNACKS[k].say}`; return s; }), ...run.tunes.map(k => { const s = html('span', 'sn', tune(k)); s.title = `${TUNES[k].name}. ${TUNES[k].say}`; return s; })); }
+  purse(run) { return html('div', 'purse', `<span>${ICON.cooler}<b>${run.plain + run.special.length}</b></span><span>${ICON.cap}<b>${Math.floor(run.caps)}</b></span>`) }
+  packed(run) {
+    const one = (p, t, lv) => { const s = el('span', { title: t }, p, lv > 1 ? el('i', {}, String(lv)) : null); return s }
+    return el('div', { className: 'packed' }, ...run.gear.map(g => one(this.img(g.id), `${GEAR[g.id].name}, level ${g.lv}`, g.lv)), ...run.special.map(k => one(html('span', 'sn', snack(k)), `${SNACKS[k].name}. ${SNACKS[k].say}`)), ...run.tunes.map(k => one(html('span', 'sn', tune(k)), `${TUNES[k].name}. ${TUNES[k].say}`)))
+  }
   map(run) {
-    this.root.className = 'show paper'; this.big.classList.remove('on'); this.run = run; const E = this.app.E, at = id => SPOTS[id].at; this.vm ??= new ValleyMap(E.M);
-    const cv = el('canvas', { width: 900, height: 560 }), here = run.been[run.been.length - 1], me = at(here), last = run.night >= NIGHTS, pins = run.stops.map((s, i) => ({ k: s.site, x: at(s.site)[0], z: at(s.site)[1], main: true, c: s.boss ? '#c8562b' : '#1e4d2b', name: SITES[s.site].name })); const all = [me, ...pins.map(p => [p.x, p.z])], X = all.map(a => a[0]), Z = all.map(a => a[1]), cx = (Math.min(...X) + Math.max(...X)) / 2, cz = (Math.min(...Z) + Math.max(...Z)) / 2, span = Math.min(1700, Math.max(700, (Math.max(...X) - Math.min(...X)) * 1.5, (Math.max(...Z) - Math.min(...Z)) * 2.5)); this.vm.draw(cv, { x: me[0], z: me[1], yaw: 0, span, cx, cz, pins, labels: true, unit: 2 });
-    const stop = (s, i) => { const T = TWISTS[s.twist], R = REWARDS[s.reward], who = [...new Set(s.likes)].slice(0, 3), B = s.boss; return el('button', { className: `stop${B ? ' boss' : ''}${s.rough ? ' hard' : ''}`, on: { click: () => this.g.go(i) } }, el('div', { className: 'faces' }, ...who.map(id => el('figure', {}, this.img(id), el('figcaption', {}, CRITTERS[id].name)))), el('h3', {}, SITES[s.site].name), el('p', { className: 'tw' }, B ? el('b', {}, B === 'naps' ? 'Old Two Naps lives here. ' : 'Something big. ') : null, ...(T ? [el("b", {}, T.name + ". "), T.say] : [B ? "Bring everything." : "A quiet night, as these things go."])), el('p', { className: 'gets' }, R ? el('b', {}, R.name) : el('b', {}, 'The end of the road'), s.rough ? ', and you pick two' : '')); };
-    const tws = run.stops.map(stop);
-    this.open('atlas', el('div', { className: 'sheet' }, el('header', {}, el('div', {}, el('h2', {}, last ? 'The last campsite' : 'Where to tonight?'), el('p', {}, last ? 'Everything you own, one more time.' : `Night ${run.night} of ${NIGHTS}.${run.stops[0].boss ? ' Whatever you pick, something big is waiting.' : ''}`)), this.purse(run)), cv, el('div', { className: `stops n${tws.length}` }, ...tws)), null);
+    this.root.className = 'show paper'; this.big.classList.remove('on'); this.run = run
+    const at = id => SPOTS[id].at, been = run.been.map(at), cv = el('canvas', { width: 1000, height: 760 }), one = run.stops.length < 2, n = run.night
+    const entry = (s, i) => {
+      const T = TWISTS[s.twist], R = REWARDS[s.reward], who = [...new Set(s.likes)].slice(0, 3)
+      return el('button', { className: 'stop', on: { click: () => this.g.go(i) } }, el('span', { className: 'num' }, String(i + 1)), el('div', {},
+        el('h3', {}, SITES[s.site].name, el('em', {}, GRADE[n] + (s.rough ? ' R' : ''))),
+        el('p', {}, T ? el('b', {}, `${T.name}. `) : null, T ? T.say + ' ' : '', who.map((id, i) => (i ? low : String)(CRITTERS[id].many)).join(', ') + '.'),
+        el('p', { className: 'gets' }, R ? el('b', {}, R.name) : el('b', {}, 'End of the road'), s.rough ? ', take two' : '')), el('div', { className: 'faces' }, ...who.map(id => this.img(id))))
+    }
+    this.open(one ? 'atlas one' : 'atlas', null, el('div', { className: 'plate' }, cv), el('div', { className: 'side' }, title(`Night ${n}`, n === NIGHTS ? 'The last one. Bear 12 lives up here.' : run.stops[0].boss ? 'Something big at all of these.' : '', this.purse(run)), ...run.stops.map(entry)))
+    const draw = () => topo(cv, this.app.E.M, { been, pins: run.stops.map((s, i) => ({ n: i + 1, at: at(s.site), name: SITES[s.site].name })) }); draw(); document.fonts.ready.then(draw)
   }
   end(run, fresh, save) {
-    this.root.className = 'show paper'; const won = run.stage === 'won', t = run.tally, best = Object.entries(t.dealt).filter(([k]) => GEAR[k]).sort((a, b) => b[1] - a[1])[0]; this.big.classList.remove('on');
-    const line = [['Nights', won ? NIGHTS : run.night - 1], ['Scared off', t.scared], ['Snacks saved', t.saved], ['Bosses', t.bosses]];
-    this.open('ending', el('div', { className: 'sheet' }, el('header', {}, el('div', {}, el('h2', {}, won ? 'You made it home' : `Night ${NUM[run.night]} got you`), el('p', {}, won ? 'Seven nights, and there are still snacks in the cooler. The forest will talk about this.' : run.night === 1 ? 'It happens to everyone. The forest is very organized.' : pick(['The raccoons have asked when you are coming back.', 'You drove to a gas station and bought everything again.', 'On the bright side, the cooler is much easier to carry.']))) ), el('div', { className: 'tally' }, ...line.map(([a, b]) => html('p', '', `<b>${b}</b><span>${a}</span>`)), best && el('p', { className: 'mvp' }, this.img(best[0]), el('span', {}, `Most scares: ${GEAR[best[0]].name.toLowerCase()}`))),
-      fresh.length > 0 && el('div', { className: 'earned' }, el('h3', {}, fresh.length > 1 ? 'New stickers' : 'New sticker'), ...fresh.map((q, i) => html('div', `stick on new c${STICKERS.indexOf(q) % 4}`, `<b>${q.name}</b><span>${this.opens(q)}</span>`))), el('div', { className: 'row' }, el('button', { className: 'solid', on: { click: () => this.again() } }, won ? 'Go again' : 'One more trip'), el('button', { className: 'ghost', on: { click: () => { this.g.leave(); this.start(); } } }, 'Change what you pack'), el('button', { className: 'plain', on: { click: () => this.app.go('home') } }, 'Home'))), null);
+    this.root.className = 'show paper'; this.big.classList.remove('on'); const won = run.stage === 'won', t = run.tally, best = Object.entries(t.dealt).filter(([k]) => GEAR[k]).sort((a, b) => b[1] - a[1])[0], row = (a, b) => el('p', {}, el('span', {}, a), el('b', {}, String(b)))
+    this.open('ending', null, title(won ? 'Seven nights' : `Out on night ${run.night}`, won ? `Home with ${run.plain + run.special.length} snacks in the cooler.` : `${SITES[run.stop.site].name}. The cooler is empty.`),
+      el('div', { className: 'tally' }, row('Nights', won ? NIGHTS : run.night - 1), row('Scared off', t.scared), row('Snacks taken back', t.saved), row('Big ones', t.bosses), best && row('Best gear', GEAR[best[0]].name)),
+      fresh.length > 0 && el('section', {}, el('h4', {}, fresh.length > 1 ? 'New stickers' : 'New sticker'), el('div', { className: 'stickers new' }, ...fresh.map(q => this.sticker(q, true, this.opens(q))))),
+      el('div', { className: 'row' }, btn('do', 'Go again', () => this.again()), btn('or', 'Pack something else', () => { this.g.leave(); this.start() }), btn('or', 'Leave', () => this.app.go('home'))))
   }
-  opens(q) { const o = [...q.gear.map(g => GEAR[g].name), ...q.snacks.map(s => SNACKS[s].name)]; if (q.kit) o.push(`a new way to pack`); if (q.hard) o.push('a rougher trip'); return `Unlocks ${o.join(', ').replace(/, ([^,]*)$/, o.length > 1 ? ' and $1' : ', $1')}.`; }
-  async again() { const g = this.g; this.close(); g.leave(); await this.app.drive({ kit: g.save.kit || 'weekend', hard: g.save.lvl || 0 }); }
+  opens(q) { const o = [...q.gear.map(g => GEAR[g].name), ...q.snacks.map(s => SNACKS[s].name)]; if (q.kit) o.push(`the ${KITS[q.kit].name.toLowerCase()} kit`); if (q.hard) o.push('a harder trip'); const last = o.pop(); return (o.length ? o.map((x, i) => i ? low(x) : x).join(', ') + ' and ' + low(last) : last) }
+  async again() { const g = this.g; this.close(); g.leave(); await this.app.drive({ kit: g.save.kit || 'weekend', hard: g.save.lvl || 0 }) }
+
   // ---- pause
   pause() {
-    const g = this.g; if (g.paused || this.blocked() || !g.playing()) return; g.paused = true; g.keys = {}; g.stick = g.mouse = null; const k = (a, b) => el('p', {}, el('b', {}, a), b), t = touchy();
-    const snd = el('button', { className: 'ghost', on: { click: () => { const on = this.app.sound.toggle(); snd.textContent = on ? 'Sound on' : 'Sound off'; press($('#sound'), on); } } }, this.app.sound.on ? 'Sound on' : 'Sound off');
-    this.open('small', el('div', { className: 'begin rest' }, el('h2', {}, 'Paused'), el('div', { className: 'howto' }, k(t ? 'Drag' : 'WASD or mouse', 'Run. The pan swings at whatever is close.'), k(t ? 'Dash' : 'Space', 'Get there fast. Knocks small ones over.'), k(t ? 'Horn' : 'E', 'Shoves everyone near the van away.'), k(t ? 'High beams' : 'F', 'Freezes whatever is in front of the van.'), k(t ? 'Gold arrows' : 'Gold arrows or R', 'Spend bottle caps to upgrade gear on the spot.')), this.packed(g.run), el('div', { className: 'row' }, el('button', { className: 'solid', on: { click: () => this.resume() } }, 'Keep playing'), snd, el('button', { className: 'plain', on: { click: () => this.app.go('home') } }, 'Leave camp'))), () => this.resume());
+    const g = this.g; if (g.paused || this.blocked() || !g.playing()) return; g.paused = true; g.keys = {}; g.stick = g.mouse = null; const t = touchy(), k = (a, b) => el('p', {}, el('b', {}, a), el('span', {}, b)), S = this.app.sound, word = () => S.on ? 'Sound is on' : 'Sound is off'
+    const snd = btn('or', word(), () => { press($('#sound'), S.toggle()); snd.textContent = word() })
+    this.open('rest', () => this.resume(), title('Paused'), el('div', { className: 'keys' }, k(t ? 'Drag' : 'WASD', 'Run. The pan swings on its own.'), k(t ? 'Dash' : 'Space', 'Dash. Small ones get knocked over.'), k(t ? 'Horn' : 'E', 'Horn. Shoves everything near the van.'), k(t ? 'High beams' : 'F', 'High beams. Stops whatever is in front of the van.'), k(t ? 'Yellow tags' : 'R', t ? 'Tap one to spend caps on that gear.' : 'Spend caps on the closest gear, or click its yellow tag.')),
+      this.packed(g.run), el('div', { className: 'row' }, btn('do', 'Keep playing', () => this.resume()), snd, btn('or', 'Leave camp', () => this.app.go('home'))))
   }
-  resume() { this.close(); this.g.paused = false; }
+  resume() { this.close(); this.g.paused = false }
+
   // ---- every frame
   frame(dt, g) {
-    const N = g.N; if (!N) return; this.t += dt; const food = N.food, caps = Math.floor(N.caps), S = this.stash, night = g.stage === 'night';
-    if (food !== this.food) { const b = $('.food b', S); b.textContent = food; $('.food span', S).textContent = food === 1 ? 'snack' : 'snacks'; S.classList.toggle('low', food <= 3); if (this.food > food) { b.classList.remove('lose'); void b.offsetWidth; b.classList.add('lose'); } this.food = food; } if (caps !== this.caps) { $('.caps b', S).textContent = caps; this.caps = caps; }
-    const f = N.special.join(); if (f !== this.fancy) { this.fancy = f; $('.fancy', S).replaceChildren(...N.special.map(k => { const q = html('span', 'sn', snack(k)); q.title = `${SNACKS[k].name}. ${SNACKS[k].say}`; return q; })); }
-    const u = Math.min(1, N.clock / (N.length + 6)); if (night) this.sky.lastChild.firstChild.style.setProperty('--u', u.toFixed(3));
-    const h = N.hero, V = [[this.acts.dash, h.dashCd, true], [this.acts.horn, N.hornCd, !N.dark], [this.acts.beams, N.beamCd, !N.dark]]; V.forEach(([b, cd, ok], i) => { const m = this['m' + i] = cd <= 0 ? 0 : Math.max(this['m' + i] || 0, cd), k = m ? cd / m : 0; b.style.setProperty('--cd', k.toFixed(3)); b.classList.toggle('wait', k > 0); b.classList.toggle('dead', !ok); });
-    const p = Math.max(0, N.power / N.full); if (Math.abs(p - (this.pw ?? -1)) > .004) { this.pw = p; this.cell.style.setProperty('--p', p.toFixed(3)); this.cell.classList.toggle('low', p < .25); this.cell.classList.toggle('flat', !!N.dark); }
-    const B = N.critters.find(c => c.boss); if (B && N.live(B)) { this.nerve.hidden = false; $('p', this.nerve).textContent = B.C.name; $('i', this.nerve).style.transform = `scaleX(${Math.max(0, B.nerve / B.full).toFixed(3)})`; } else if (!this.nerve.hidden) this.nerve.hidden = true;
-    this.upgrades(N, g); this.popups(dt, g); this.arrows(N, g); this.tips(dt); const s = g.stick; this.nub.classList.toggle('on', !!s); if (s) { this.nub.style.transform = `translate(${s.x0}px,${s.y0}px)`; this.nub.firstChild.style.transform = `translate(${s.x - s.x0}px,${s.y - s.y0}px)`; }
+    const N = g.N; if (!N) return; this.t += dt; const food = N.food, caps = Math.floor(N.caps), S = this.stash, night = g.stage === 'night'
+    if (food !== this.food) { const b = $('.food b', S); b.textContent = food; S.classList.toggle('low', food <= 3); if (this.food > food) { b.classList.remove('lose'); void b.offsetWidth; b.classList.add('lose') } this.food = food }
+    if (caps !== this.caps) { $('.caps b', S).textContent = caps; this.caps = caps }
+    const f = N.special.join(); if (f !== this.fancy) { this.fancy = f; $('.fancy', S).replaceChildren(...N.special.map(k => { const q = html('span', 'sn', snack(k)); q.title = `${SNACKS[k].name}. ${SNACKS[k].say}`; return q })) }
+    if (night) $('i', this.clock).style.width = (Math.min(1, N.clock / (N.length + 6)) * 100).toFixed(2) + '%'
+    const h = g.h % 24, time = `${(h | 0) % 12 || 12}:${String((h % 1 * 6 | 0) * 10).padStart(2, '0')} ${h >= 12 ? 'pm' : 'am'}`; if (time !== this.time) { this.time = time; $('span', this.clock).textContent = time }
+    const H = N.hero; for (const [i, b, cd, ok] of [[0, this.acts.dash, H.dashCd, true], [1, this.acts.horn, N.hornCd, !N.dark], [2, this.acts.beams, N.beamCd, !N.dark]]) { const m = this['m' + i] = cd <= 0 ? 0 : Math.max(this['m' + i] || 0, cd), k = m ? cd / m : 0; b.style.setProperty('--cd', k.toFixed(3)); b.classList.toggle('wait', k > 0); b.classList.toggle('dead', !ok) }
+    const p = Math.max(0, N.power / N.full); if (Math.abs(p - (this.pw ?? -1)) > .004) { this.pw = p; const n = Math.ceil(p * 10); [...this.cell.firstChild.children].forEach((e, i) => e.classList.toggle('on', i < n)); $('span', this.cell).textContent = (11.4 + 1.4 * p).toFixed(1) + ' V'; this.cell.classList.toggle('low', p < .25); this.cell.classList.toggle('flat', !!N.dark) }
+    const B = N.critters.find(c => c.boss); if (B && N.live(B)) { this.foe.hidden = false; $('p', this.foe).textContent = B.C.name; $('i', this.foe).style.width = (Math.max(0, B.nerve / B.full) * 100).toFixed(1) + '%' } else if (!this.foe.hidden) this.foe.hidden = true
+    this.upgrades(N, g); this.popups(dt, g); this.arrows(N, g); this.tips(dt)
+    const s = g.stick; this.nub.classList.toggle('on', !!s); if (s) { this.nub.style.transform = `translate(${s.x0}px,${s.y0}px)`; this.nub.firstChild.style.transform = `translate(${s.x - s.x0}px,${s.y - s.y0}px)` }
   }
+  // a price tag over each piece of gear you can afford to improve
   upgrades(N, g) {
-    const on = (g.stage === 'night' || g.stage === 'setup') && !g.held; for (const q of N.gear) { let b = this.pills.get(q); const c = N.cost(q), ok = on && c <= N.caps; if (!ok) { if (b) b.hidden = true; continue; } if (!b) { b = html('button', 'pill', ''); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); g.buy(q); }); this.pills.set(q, b); this.over3.append(b); } b.hidden = false; if (b._c !== c) { b._c = c; b.innerHTML = `<svg viewBox="0 0 24 24"><path d="M12 20V5M5.500 11L12 4.500 18.500 11" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>${c}`; b.setAttribute('aria-label', `Upgrade ${GEAR[q.id].name} for ${c} caps`); } const p = g.project(q.x, g.camp.h(q.x, q.z) + 2, q.z); b.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-100%)`; }
-    for (const [q, b] of this.pills) if (!N.gear.includes(q)) { b.remove(); this.pills.delete(q); }
+    const on = (g.stage === 'night' || g.stage === 'setup') && !g.held
+    for (const q of N.gear) {
+      let b = this.tags.get(q); const c = N.cost(q); if (!on || c > N.caps) { if (b) b.hidden = true; continue }
+      if (!b) { b = html('button', 'tag', ''); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); g.buy(q) }); this.tags.set(q, b); this.layer.append(b) }
+      b.hidden = false; if (b._c !== c) { b._c = c; b.innerHTML = `<span>Level ${q.lv + 1}</span><b>${c}</b>`; b.setAttribute('aria-label', `${GEAR[q.id].name} to level ${q.lv + 1} for ${c} caps`) }
+      const p = g.project(q.x, g.camp.h(q.x, q.z) + 1.9, q.z); b.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-100%)`
+    }
+    for (const [q, b] of this.tags) if (!N.gear.includes(q)) { b.remove(); this.tags.delete(q) }
   }
+  // words over the action. The same word twice in one spot is said once, and a new one moves up out of the way
   popups(dt, g) {
-    for (const v of g.camp.pop.splice(0)) { if (this.pops.length > 7) this.pops.shift().e.remove(); const e = html('p', `pop ${v.k}`, ''); e.textContent = v.say; this.over3.append(e); this.pops.push({ ...v, e, t: 0 }); }
-    this.pops = this.pops.filter(p => { p.t += dt; if (p.t > 1) { p.e.remove(); return false; } const q = g.project(p.x, p.y + p.t * .9, p.z), k = Math.min(1, p.t / .14), s = k < 1 ? .4 + k * .85 : 1.25 - Math.min(1, (p.t - .14) / .12) * .25; p.e.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px) translate(-50%,-50%) scale(${s.toFixed(2)}) rotate(${((p.x * 7) % 5).toFixed(1)}deg)`; p.e.style.opacity = p.t > .7 ? (1 - p.t) / .3 : 1; return true; });
+    for (const v of g.camp.pop.splice(0)) {
+      const near = this.pops.filter(p => Math.hypot(p.x - v.x, p.z - v.z) < 2.4 && p.t < .6); if (near.some(p => p.say === v.say)) continue
+      if (this.pops.length > 4) this.pops.shift().e.remove(); const e = el('p', { className: `pop ${v.k}` }, v.say); this.layer.append(e); this.pops.push({ ...v, y: v.y + near.length * .9, e, t: 0 })
+    }
+    this.pops = this.pops.filter(p => { p.t += dt; if (p.t > .9) { p.e.remove(); return false } const q = g.project(p.x, p.y + Math.min(p.t, .2) * 2, p.z), s = 1 + Math.max(0, .12 - p.t) * 4; p.e.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px) translate(-50%,-50%) scale(${s.toFixed(2)})`; p.e.style.opacity = p.t > .75 ? (.9 - p.t) / .15 : 1; return true })
   }
-  arrows(N, g) { // snacks on their way out of the picture
-    let i = 0; const { w, h } = g.E, m = 34; if (g.stage === 'night') { const L = [...N.critters.filter(c => c.carry.length && N.live(c)), ...N.drops]; for (const c of L) { if (i >= 6) break; const p = g.project(c.x, g.camp.h(c.x, c.z) + .5, c.z); if (p.x > 0 && p.x < w && p.y > 0 && p.y < h) continue; const cx = w / 2, cy = h / 2, dx = p.x - cx, dy = p.y - cy, k = Math.min((cx - m) / Math.max(1, Math.abs(dx)), (cy - m - 30) / Math.max(1, Math.abs(dy))), e = this.edges[i++]; e.classList.add('on'); e.classList.toggle('drop', !c.carry); e.style.transform = `translate(${(cx + dx * k).toFixed(1)}px,${(cy + dy * k).toFixed(1)}px) rotate(${Math.atan2(dy, dx).toFixed(2)}rad)`; } } for (; i < 6; i++) this.edges[i].classList.remove('on');
+  // snacks on their way out of the picture
+  arrows(N, g) {
+    let i = 0; const { w, h } = g.E, m = 34, cx = w / 2, cy = h / 2
+    if (g.stage === 'night') for (const c of [...N.critters.filter(c => c.carry.length && N.live(c)), ...N.drops]) {
+      if (i >= 6) break; const p = g.project(c.x, g.camp.h(c.x, c.z) + .5, c.z); if (p.x > 0 && p.x < w && p.y > 0 && p.y < h) continue
+      const dx = p.x - cx, dy = p.y - cy, k = Math.min((cx - m) / Math.max(1, Math.abs(dx)), (cy - m - 30) / Math.max(1, Math.abs(dy))), e = this.edges[i++]
+      e.classList.add('on'); e.classList.toggle('drop', !c.carry); e.style.transform = `translate(${(cx + dx * k).toFixed(1)}px,${(cy + dy * k).toFixed(1)}px) rotate(${Math.atan2(dy, dx).toFixed(2)}rad)`
+    }
+    for (; i < 6; i++) this.edges[i].classList.remove('on')
   }
   tips(dt) {
-    if (this.tipT > 0) { this.tipT -= dt; if (this.tipT <= 0) { this.tip.classList.remove('on'); this.tipT = -.35; } return; } if (this.tipT < 0) { this.tipT = Math.min(0, this.tipT + dt); return; } const q = this.queue.shift(); if (!q) return; this.tipT = q.t; this.tip.replaceChildren(...[q.pic && this.img(q.pic), q.sn && html('span', 'sn', snack(q.sn)), el('div', {}, el('b', {}, q.a), el('p', {}, q.b))].filter(Boolean)); this.tip.classList.add('on');
+    if (this.tipT > 0) { this.tipT -= dt; if (this.tipT <= 0) { this.tip.classList.remove('on'); this.tipT = -.35 } return }
+    if (this.tipT < 0) { this.tipT = Math.min(0, this.tipT + dt); return }
+    const q = this.queue.shift(); if (!q) return; this.tipT = q.t; this.tip.replaceChildren(...[q.pic && this.img(q.pic), q.sn && html('span', 'sn', snack(q.sn)), el('div', {}, el('b', {}, q.a), el('p', {}, q.b))].filter(Boolean)); this.tip.classList.add('on')
   }
 }

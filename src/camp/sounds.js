@@ -27,7 +27,7 @@ export class CampSound {
       case 'smore': if (this.gate('boom', .09)) { T(130, t, .32, .4, 'sine', s.fx, .3); H(t, .3, .22, 900, .5);[0, 4, 7].forEach((n, i) => T(hz(74 + n), t + i * .03, .2, .035, 'triangle')) } break
       case 'boom': if (this.gate('boom', .09)) { T(105, t, .5, .5, 'sine', s.fx, .3); H(t, .55, .3, 420, .4, 'lowpass') } break
       case 'zap': if (this.gate('zap', .08)) { H(t, .1, .14, 4200, 1.8); T(1900, t, .09, .05, 'sawtooth', s.fx, .25) } break
-      case 'shoot': if (this.gate('shoot' + v.k, .07)) { if (v.k === 'mallow') T(240, t, .09, .1, 'sine', s.fx, 2.2); else if (v.k === 'coffee') { T(150, t, .16, .2, 'sine', s.fx, 1.8); H(t, .1, .06, 700) } else { H(t, .7, .14, 2600, .7); T(500, t, .6, .04, 'sawtooth', s.fx, 2.4) } } break
+      case 'shoot': if (this.gate('shoot' + v.k, .07)) { if (v.k === 'mallow') T(240, t, .09, .1, 'sine', s.fx, 2.2); else if (v.k === 'coffee') { T(150, t, .16, .2, 'sine', s.fx, 1.8); H(t, .1, .06, 700) } else if (v.k === 'ski') { H(t, .28, .16, 2400, .9); T(260, t, .1, .14, 'triangle', s.fx, .5) } else { H(t, .7, .14, 2600, .7); T(500, t, .6, .04, 'sawtooth', s.fx, 2.4) } } break
       case 'splat': if (this.gate('splat', .07)) H(t, .06, .06, 600, 1.5); break
       case 'coffee': H(t, .28, .2, 1100, .6); T(120, t, .12, .2, 'sine', s.fx, .6); break
       case 'bass': T(62, t, .42, .55, 'sine', s.fx, .55); T(124, t, .16, .12, 'square', s.fx, .5); break
@@ -66,6 +66,18 @@ export class CampSound {
       case 'boss': T(55, t, 1.6, .5, 'sawtooth', s.fx, .8); T(58, t, 1.6, .4, 'sawtooth', s.fx, .8);[0, .5, 1].forEach(d => { T(60, t + d, .4, .55, 'sine', s.fx, .5) }); break
       case 'bossdown': [0, 4, 7, 12, 16, 19].forEach((n, i) => T(hz(57 + n), t + i * .08, 1.4, .1, 'triangle', s.rev)); T(60, t, 1, .6, 'sine', s.fx, .3); H(t, 1, .4, 500, .4, 'lowpass'); break
       case 'wave': T(hz(50), t, 1.2, .16, 'sawtooth', s.rev, .98); T(hz(57), t + .02, 1.2, .1, 'sawtooth', s.rev, .98); break
+      case 'freeze': if (this.gate('freeze', .1)) [0, 7, 12].forEach((n, i) => T(hz(86 + n), t + i * .03, .3, .035, 'sine', s.rev)); break
+      case 'shatter': if (this.gate('shatter', .07)) { H(t, .22, .26, 5200, 1.2); for (let i = 0; i < 6; i++) T(r(1800, 4200), t + i * .022, .12, .035, 'triangle', s.rev, .8) } break
+      case 'boing': if (this.gate('boing', .1)) T(150, t, .3, .2, 'sine', s.fx, 2.4); break
+      case 'twang': if (this.gate('twang', .08)) { T(196, t, .6, .12, 'sawtooth', s.fx, .97); T(98, t, .5, .16, 'triangle', s.fx, .97) } break
+      case 'thud': if (this.gate('thud', .1)) { T(84, t, .26, .5, 'sine', s.fx, .5); H(t, .14, .2, 420, .8) } break
+      case 'leap': H(t, .22, .14, 700, .9); T(170, t, .3, .16, 'sine', s.fx, 2.2); break
+      case 'stuck': T(190, t, .12, .12, 'square', s.fx, .9); break
+      case 'chalk': H(t, .16, .12, 1800, .6); break
+      case 'bonk': T(420, t, .09, .2, 'square', s.fx, .6); break
+      case 'scrap': [0, 5].forEach((n, i) => T(hz(74 + n), t + i * .06, .14, .07, 'triangle')); break
+      case 'patrol': [0, .22].forEach(d => T(700, t + d, .16, .07, 'square', s.fx, 1.25)); break
+      case 'caught': [0, 1, 2].forEach(i => T(300 - i * 50, t + i * .12, .12, .12, 'square', s.fx, .9)); break
       case 'cake': [0, 2, 4, 5, 7, 9, 11, 12].forEach((n, i) => T(hz(72 + n), t + i * .05, .3, .07, 'square')); break
     }
   }

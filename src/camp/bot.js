@@ -27,6 +27,7 @@ export class Bot {
     for (const c of live) if ((c.st === 'aim' || c.st === 'charge') && c.dx !== undefined && this.r() < k + .2) { const u = h.x - c.x, w = h.z - c.z, al = u * c.dx + w * c.dz, si = -u * c.dz + w * c.dx; if (al > -1 && al < 18 && abs(si) < c.r + 1.3) { const s = si < 0 ? -1 : 1; dx = -c.dz * s; dz = c.dx * s; if (c.st === 'charge' && k > .5) out.dash = true } }
     for (const b of N.blasts) if (b.k === 'flock' && this.r() < k + .2) { const u = h.x - b.x, w = h.z - b.z, si = -u * b.dz + w * b.dx; if (abs(si) < b.w + .8) { const s = si < 0 ? -1 : 1; dx = -b.dz * s; dz = b.dx * s } }
     for (const c of live) if (c.id === 'porcupine' && !(c.stun > 0) && far(c) < 1.5) { dx += (h.x - c.x) * .8; dz += (h.z - c.z) * .8 }
+    if (N.spot && N.spot.t > 0 && this.r() < k + .2) { const u = h.x - N.spot.x, w = h.z - N.spot.z, d = hypot(u, w); if (d < N.spot.r + 1.6) { dx = u / d; dz = w / d } }
     // round the van rather than into it
     if (N.vanDist(h.x + dx * .7, h.z + dz * .7) < .35 && l > 1.5) { const s = (h.x * cos(N.vanYaw) + h.z * sin(N.vanYaw)) < 0 ? -1 : 1; dx = cos(N.vanYaw) * s; dz = sin(N.vanYaw) * s }
     out.x = dx; out.z = dz
