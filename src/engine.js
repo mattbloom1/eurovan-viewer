@@ -76,6 +76,8 @@ export class Engine {
     if (document.hidden || this.hold2) return; const G = this.gov ??= { ms: 16.7, t: 0, wait: 3, slow: 20, top: 9, rest: 5, was: null }, m = dt * 1000; G.ms = damp(G.ms, m, 2, dt); G.t += dt; if (G.t < G.wait) return
     const T = this.tier, d = devicePixelRatio || 1, max = Math.min(d, T.best || T.ratio) / Math.min(d, T.ratio), go = (k, wait) => { this.scale = k; G.t = 0; G.wait = wait; this.resize() }, w = G.was; G.was = null
     if (w?.up) { if (G.ms > Math.max(w.ms * 1.1, 18)) { G.rest = Math.min(90, G.rest * 3); go(w.scale, G.rest) } else G.wait = 0; return }
+    // screens show a frame at 60 or 30 a second and nothing between, so one small step can look like no help. Try a second before giving up
+    if (w && !w.more && G.ms > w.ms * .93 && this.scale > .55) { G.was = { ...w, more: true }; go(Math.max(.5, this.scale * .8), 1.6); return }
     if (w && G.ms > w.ms * .93) { G.slow = w.ms * 1.25; go(w.scale, 4); return }
     if (G.ms > G.slow && this.scale > .5 && (!this.busy || G.ms > G.slow * 1.2)) { G.was = { scale: this.scale, ms: G.ms }; go(Math.max(.5, this.scale * (G.ms > 40 ? .72 : .85)), 1.6); if (this.scale < .75) this.noReflect = true; return }
     if (G.ms < 17.6 && this.scale < max - .01 && !this.busy) { if (G.t < G.wait + G.rest) return; G.was = { up: true, scale: this.scale, ms: G.ms }; go(Math.min(max, this.scale * 1.15), 1.6) }
