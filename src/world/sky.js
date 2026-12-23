@@ -68,6 +68,7 @@ export function atmos(m, { vert = '', vertHead = '', frag = '', fragHead = '', b
   m.fog = false; const id = key + back + vert + vertHead + frag + fragHead + light + norm; m.customProgramCacheKey = () => id; return m;
 }
 
+const rgb = (r, g, b) => new THREE.Color().setRGB(r, g, b), MOON = rgb(.31, .445, .84), DUSKY = rgb(.055, .092, .25), UNDER = rgb(.018, .02, .035);
 export class Sky {
   constructor(scene, renderer, tier) {
     U.uNoise.value = makeNoise(256);
@@ -116,7 +117,9 @@ export class Sky {
     const night = U.uNight.value = h < 12 ? 1 - THREE.MathUtils.smoothstep(h, 5.9, 6.3) : THREE.MathUtils.smoothstep(h, 18.95, 19.5);
     if (!day) S.set(h < 12 ? .985 : -.96, -.12, .17).normalize();
     const moonlit = !day || (night > .5); this.dir = (moonlit ? U.uMoon.value : S).clone(); if (this.dir.y < .055) { this.dir.y = .055; this.dir.normalize(); }
-    this.sun.color.copy(U.uSunCol.value); this.sun.intensity = num(6); this.fill.color.copy(col(this._f ??= C('#fff'), 7)); this.fill.groundColor.copy(col(this._g ??= C('#fff'), 8)); const lift = 1 + (this.lift || 0) * night; this.fill.intensity = num(9) * 1.15 * lift; this.sun.intensity *= lift;
+    this.sun.color.copy(U.uSunCol.value); this.sun.intensity = num(6); this.fill.color.copy(col(this._f ??= C('#fff'), 7)); this.fill.groundColor.copy(col(this._g ??= C('#fff'), 8)); this.fill.intensity = num(9) * 1.15;
+    if (this.lift) { // the game is played at night, so its moon is a real key light: bright enough to throw shadows and show the grass. It fades in after the sun hands over
+      const k = THREE.MathUtils.smoothstep(night, .5, 1); this.sun.color.lerp(MOON, k); this.sun.intensity += (3 * this.lift - this.sun.intensity) * k; this.fill.color.lerp(DUSKY, k); this.fill.groundColor.lerp(UNDER, k); this.fill.intensity += (1.95 - this.fill.intensity) * k; }
     this.exposure = num(10); U.uStars.value = num(11);
     this.envMat.uniforms.uGround.value.copy(this.fill.groundColor).multiplyScalar(.5 + .5 * Math.min(1, this.sun.intensity / 3));
     this.place(this.focus || new THREE.Vector3());
@@ -126,5 +129,6 @@ export class Sky {
     q.lookAt(this.dir, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)); v.copy(f).applyMatrix4(q.clone().transpose()); v.x = Math.round(v.x / st) * st; v.y = Math.round(v.y / st) * st; v.applyMatrix4(q);
     s.target.position.copy(v); s.position.copy(v).addScaledVector(this.dir, 130); s.target.updateMatrixWorld();
   }
-  env(force) { if (!force && Math.abs(this.hour - this.envHour) < .12) return; this.envHour = this.hour; const m = U.uMist.value.w; U.uMist.value.w = 0; const t = this.pmrem.fromScene(this.envScene, 0, .1, 10); U.uMist.value.w = m; this.rt?.dispose(); this.rt = t; this.scene.environment = t.texture; }
+  env(force) { const far = Math.abs(this.hour - this.envHour); if (!force && far < (U.uNight.value > .99 ? .8 : .12)) return; // the night sky hardly changes, and each of these is a hitch
+     this.envHour = this.hour; const m = U.uMist.value.w; U.uMist.value.w = 0; const t = this.pmrem.fromScene(this.envScene, 0, .1, 10); U.uMist.value.w = m; this.rt?.dispose(); this.rt = t; this.scene.environment = t.texture; }
 }

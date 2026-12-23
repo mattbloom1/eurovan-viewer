@@ -31,7 +31,7 @@ export class Night {
     const store = this.gear.reduce((a, g) => a + (g.id === 'power' ? GEAR.power.store[g.lv - 1] : 0), 0)
     this.full = VAN.charge + this.p.charge + store; this.power = this.full * (this.twist === 'cold' ? .66 : 1); this.dark = false
     this.beam = 0; this.beamCd = 0; this.hornCd = 0; this.tooth = this.p.tooth
-    this.stats = { scared: 0, grabs: 0, came: 0, stolen: 0, saved: 0, smores: 0, bowled: 0, dealt: {} }
+    this.stats = { scared: 0, grabs: 0, came: 0, stolen: 0, saved: 0, smores: 0, bowled: 0, dealt: {}, lost: [], bags: 0, clean: 0 }
     this.grid(); this.schedule()
   }
 
@@ -122,6 +122,17 @@ export class Night {
     }
     if (this.o.boss) list.push({ t: 40, boss: this.o.boss, trail: floor(rnd() * this.trails.length) })
     list.sort((a, b) => a.t - b.t); this.next = 0; this.length = list[list.length - 1].t
+    // who comes down which trail in each push, for the signs at the ends of the trails
+    this.pushes = start.map(() => this.trails.map(() => ({}))); let w = 0; for (const s of list) if (s.wave !== undefined) w = s.wave; else { const p = this.pushes[s.w ?? w][s.trail], k = s.boss || s.id; p[k] = (p[k] || 0) + 1 }
+  }
+  // Rustle the chip bag: the next push comes now, on top of whatever is still in camp, and the time you gave up is paid in caps
+  get early() { const s = this.plan[this.next]; return !this.over && s?.wave > 0 && s.t - this.clock > .8 ? s.t + 2 - this.clock : 0 }
+  get bribe() { const e = this.early; return e ? Math.ceil(e * .55 * min(1.6, .85 + .1 * this.n)) : 0 }
+  rustle() {
+    const n = this.bribe; if (!n) return false
+    this.clock = this.plan[this.next].t; this.stats.bags++; const h = this.hero
+    for (let i = 0; i < n; i++) { const a = this.rnd() * TAU, s = 1.5 + this.rnd() * 2; this.coins.push({ x: h.x, z: h.z, y: 1, vx: cos(a) * s, vz: sin(a) * s, vy: 4 + this.rnd() * 2, t: 0 }) }
+    this.ev('rustle', { x: h.x, z: h.z, n }); return true
   }
   spawn(id, trail, more = {}) {
     const boss = BOSSES[id], C = boss || CRITTERS[id], e = this.exits[trail % this.exits.length], a = this.rnd() * TAU, r = this.rnd() * 1.2
@@ -298,7 +309,7 @@ export class Night {
         const hop = new Set(), pts = [[g.x, 1.7, g.z]]; let q = c, left = D.chain[L] + p.chain, dmg = D.dmg[L]
         while (q && left-- > 0) { const wet = q.wet > 0; hop.add(q.uid); pts.push([q.x, q.y + q.r, q.z]); this.hit(q, dmg * (wet ? 2 : 1), { x: g.x, z: g.z, src: 'lights', el: 'zap', big: wet }); if (wet && this.live(q)) this.stun(q, .25); dmg *= .85
           let b = null, bd = wet ? 4.6 : 2.7; for (const c2 of this.critters) if (this.live(c2) && !hop.has(c2.uid)) { const d = hypot(c2.x - q.x, c2.z - q.z) * (c2.wet > 0 ? .7 : 1); if (d < bd) { bd = d; b = c2 } } if (wet && b) left += .5; q = b }
-        this.ev('zap', { pts })
+        this.ev('zap', { pts, wet: c.wet > 0 })
       } else if (g.id === 'mallow') {
         const c = this.pick(g, R, 1); if (!c) { g.cd = .1; continue } use(); g.a = atan2(c.z - g.z, c.x - g.x)
         this.shots.push({ k: 'mallow', x: g.x, z: g.z, y: .9, c, v: 13, dmg: D.dmg[L], st: D.sticky[L], g }); this.ev('shoot', { g, k: 'mallow' })
@@ -358,7 +369,7 @@ export class Night {
   }
   stepDog(g, D, L, dt) {
     const p = this.p, sp = D.speed[L] * (1 + p.speed * .5); g.bark -= dt; let tx = g.x, tz = g.z, goal = null
-    if (g.carry) { tx = COOLER.x; tz = COOLER.z; if (hypot(g.px - tx, g.pz - tz) < 1) { if (g.carry === 'plain' && (g.ate = (g.ate || 0) + 1) % 3 === 0) { this.stats.stolen++; this.ev('ate', { x: g.px, z: g.pz }) } else this.back(g.carry); g.carry = null } }
+    if (g.carry) { tx = COOLER.x; tz = COOLER.z; if (hypot(g.px - tx, g.pz - tz) < 1) { if (g.carry === 'plain' && (g.ate = (g.ate || 0) + 1) % 3 === 0) { this.stats.stolen++; this.stats.lost.push(['plain', 'dog']); this.ev('ate', { x: g.px, z: g.pz }) } else this.back(g.carry); g.carry = null } }
     else {
       let bd = 1e9; for (const d of this.drops) { const m = hypot(d.x - g.px, d.z - g.pz) + (hypot(d.x - this.hero.x, d.z - this.hero.z) < 2.5 ? 50 : 0); if (m < bd && hypot(d.x - g.x, d.z - g.z) < D.range[L] + 3) { bd = m; goal = d } }
       let foe = null, fd = 1e9; for (const c of this.critters) if (this.live(c) && !c.air && c.y < 1 && c.id !== 'porcupine') { const m = hypot(c.x - g.px, c.z - g.pz) - (c.carry.length ? 14 : 0); if (m < fd && hypot(c.x - g.x, c.z - g.z) < D.range[L]) { fd = m; foe = c } }
@@ -467,7 +478,7 @@ export class Night {
       if (!c.carry.length) { c.st = 'come'; return }
       const [dx, dz] = this.way(this.toExit, c.x, c.z); let sp = c.speed * (c.id === 'chipmunk' ? TUNE.run * .85 : c.id === 'bear' ? 1 : TUNE.run) * (1 - p.sick); if (c.carry.includes('cheese')) sp *= .55
       this.move(c, dx, dz, sp, dt)
-      if (hypot(c.x, c.z - 1) > EDGE - .5) { this.stats.stolen += c.carry.length; for (const k of c.carry) this.ev('escaped', { k, c, x: c.x, z: c.z }); c.carry = []; c.st = 'gone' }
+      if (hypot(c.x, c.z - 1) > EDGE - .5) { this.stats.stolen += c.carry.length; for (const k of c.carry) { this.stats.lost.push([k, c.id]); this.ev('escaped', { k, c, x: c.x, z: c.z }) } c.carry = []; c.st = 'gone' }
     }
   }
   moth(c, dt) {
@@ -504,7 +515,7 @@ export class Night {
   }
   // ---- bosses ------------------------------------------------------------------------------------------------------------
   bossOut(c, dt) { const [dx, dz] = this.way(this.toExit, c.x, c.z); this.move(c, dx, dz, 4.2, dt); if (hypot(c.x, c.z - 1) > EDGE - .4) c.st = 'gone'; return true }
-  eat(c, dt, every) { c.vx = c.vz = 0; c.a = atan2(COOLER.z - c.z, COOLER.x - c.x); c.bite = (c.bite || 0) + dt; if (c.bite > every * (1 + this.p.latch * .5)) { c.bite = 0; const k = this.take(c, 1); for (const q of k) { this.stats.stolen++; this.ev('eaten', { k: q, c }) } } }
+  eat(c, dt, every) { c.vx = c.vz = 0; c.a = atan2(COOLER.z - c.z, COOLER.x - c.x); c.bite = (c.bite || 0) + dt; if (c.bite > every * (1 + this.p.latch * .5)) { c.bite = 0; const k = this.take(c, 1); for (const q of k) { this.stats.stolen++; this.stats.lost.push([q, c.id]); this.ev('eaten', { k: q, c }) } } }
   lid(c, dt) {
     if (c.st === 'flee') return this.bossOut(c, dt); if (c.lid === undefined) { c.lid = true; c.toss = 6 }
     c.toss -= dt
@@ -577,7 +588,7 @@ export class Night {
     this.t += dt; const busy = this.critters.some(c => this.live(c)), nx = this.plan[this.next]
     if (!busy && nx && nx.t > this.clock + 1.2 && !this.drops.length) this.clock += dt * 5; else if (!(this.critters.length > 48)) this.clock += dt
     while (this.next < this.plan.length && this.plan[this.next].t <= this.clock) { const s = this.plan[this.next++]; if (s.wave !== undefined) { this.wave = s.wave; this.ev('wave', { n: s.wave }) } else this.spawn(s.boss || s.id, s.trail) }
-    if (input.horn) this.horn(); if (input.beams) this.beams()
+    if (input.horn) this.horn(); if (input.beams) this.beams(); if (input.rustle) this.rustle()
     this.hornCd -= dt; this.beamCd -= dt; if (this.beam > 0) { this.beam -= dt; for (const c of this.critters) if (this.live(c) && !this.lit.has(c.uid) && !c.C.fly && this.inBeam(c)) { this.lit.add(c.uid); this.stun(c, (c.id === 'elk' || c.id === 'moose' ? 3.6 : VAN.beamStun) * (1 + this.p.beamStun)); this.drop(c) } }
     if (this.next >= this.plan.length && this.critters.some(c => c.boss && this.live(c))) { this.more = (this.more ?? 16) - dt; if (this.more <= 0) { this.more = 17; for (let i = 0; i < 1 + (this.n > 4); i++) this.spawn('raccoon', floor(this.rnd() * 9)) } }
     if (this.p.regen) this.power = min(this.full, this.power + this.p.regen * dt); if (this.dark) { this.power = min(this.full, this.power + .9 * dt); if (this.power > 14) { this.dark = false; this.ev('bright') } }
@@ -597,7 +608,7 @@ export class Night {
     if (this.food <= 0 && !this.over) this.lastGasp()
     if (this.next >= this.plan.length && !this.critters.some(c => this.live(c) || c.st === 'duped') && !this.over) {
       for (const d of this.drops) this.back(d.k); this.drops = []; for (const g of this.gear) if (g.carry) { this.back(g.carry); g.carry = null } this.caps += this.coins.length; this.coins = []
-      this.over = this.food > 0 ? 'dawn' : 'lost'; this.ev(this.over)
+      this.over = this.food > 0 ? 'dawn' : 'lost'; if (this.over === 'dawn' && !this.stats.stolen) this.caps += this.stats.clean = 4 + this.n; this.ev(this.over)
     }
   }
   lastGasp() {   // the cake is eaten from the hand, so it works even once it has been carried off

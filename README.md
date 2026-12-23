@@ -20,8 +20,8 @@ npx serve .
 
 ## The model
 
-`assets/van.glb` (desktop), `assets/van-lite.glb` (phones), `assets/canvas.bin` (the pop top cloth in ten positions) and `assets/tex` (timber, cloth and plastic surfaces) are made from the scripts in `Blender/_agents/v54_remodel/web/`.
+`assets/van.glb` (desktop), `assets/van-lite.glb` (phones), `assets/canvas.bin` (the pop top cloth in ten positions) and `assets/tex` (timber, cloth and plastic surfaces) are made from the scripts in `Blender/_agents/v54_remodel/web/`. In the game the van is `assets/van-camp.bin`, the same van joined into a few pieces so a phone can draw it quickly. Run `node tools/campvan.mjs` to make it again after the van changes.
 
 ## Checks
 
-Every branch push opens the page in Chromium and WebKit at 1440, 768, 390 and 375 wide, plays the start of the game, and saves the pictures with the run (`tests/look.mjs`). A second check plays whole nights and saves what they look like (`tests/camp.mjs`), and `node tests/balance.mjs` plays hundreds of trips without pictures to see how hard they are. Errors, missing files and sideways scroll fail the run.
+Every branch push opens the page in Chromium and WebKit at 1440, 768, 390 and 375 wide, plays the start of the game, and saves the pictures with the run (`tests/look.mjs`). A second check plays whole nights and saves what they look like (`tests/camp.mjs`), and `node tests/balance.mjs` plays hundreds of trips without pictures to see how hard they are. Errors, missing files, sideways scroll and a night too heavy for a phone fail the run.

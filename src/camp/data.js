@@ -16,8 +16,8 @@ export const CRITTERS = {
   bear:      { name: 'Bear', many: 'Bears', nerve: 300, speed: 1.6, r: .85, w: 8, cost: 15, caps: 7, tip: 'Slow. Takes three snacks at once.' },
 }
 export const BOSSES = {
-  lid:   { name: 'Lid', line: 'Raccoon. Brought a trash can lid.', nerve: 620, speed: 2.0, r: .75, w: 6, caps: 30, tip: 'The lid blocks the front. Get behind him or hit the high beams.' },
-  honk:  { name: 'Gander', line: 'Lead goose. Bites.', nerve: 560, speed: 3.0, r: .6, w: 5, caps: 30, tip: 'He flies over, then lands winded. Hit him then.' },
+  lid:   { name: 'Lid', line: 'Raccoon. Brought a trash can lid.', nerve: 520, speed: 2.0, r: .75, w: 6, caps: 30, tip: 'The lid blocks the front. Get behind him or hit the high beams.' },
+  honk:  { name: 'Gander', line: 'Lead goose. Bites.', nerve: 470, speed: 3.0, r: .6, w: 5, caps: 30, tip: 'He flies over, then lands winded. Hit him then.' },
   moose: { name: 'Bull moose', line: 'Thinks the van is another moose.', nerve: 1150, speed: 2.0, r: 1.05, w: 12, caps: 40, tip: 'High beams stop the charge.' },
   naps:  { name: 'Bear 12', line: 'Tagged twice. Knows what a cooler is.', nerve: 2300, speed: 1.75, r: 1.15, w: 14, caps: 60, tip: 'He heals when he sleeps. Wake him up.' },
 }
@@ -75,6 +75,26 @@ export const SNACKS = {
   slush:    { name: 'Slush', say: 'Frozen ones burst twice as wide and freeze whoever is close.', mod: { slush: 1 } },
   eggs:     { name: 'Hard-boiled eggs', say: 'Skunks do not bother you or your gear.', mod: { nose: 1 } },
 }
+
+// What goes with what. A card says so when you already own the other half; the last few are the ones that fight each other.
+export const PAIRS = [
+  [['press', 'shower'], ['lights'], 'Zaps hit wet ones twice as hard.'],
+  [['press', 'shower'], ['snow'], 'Wet ones freeze twice as fast.'],
+  [['mallow', 'syrup'], ['stove', 'jerky', 'chili', 'candles'], 'Sticky plus fire makes a s’more, and it bursts.'],
+  [['line'], ['lights'], 'Set them close together and the line is live.'],
+  [['snow'], ['skis', 'pig', 'pad'], 'Frozen ones shatter when it hits them.'],
+  [['power'], ['lights', 'speaker', 'snow'], 'It works faster next to the power station.'],
+  [['pad'], ['gels', 'wax'], 'Dash onto the pad and you land on them.'],
+  [['crackers'], ['mallow', 'syrup'], 'Bigger s’mores.'],
+  [['pickles'], ['lights'], 'Zaps jump to 2 more.'],
+  [['hotsauce'], ['stove', 'jerky', 'candles'], 'Twice the burn.'],
+  [['seltzer'], ['press', 'shower'], 'Wet lasts twice as long.'],
+  [['popcorn', 'burrito'], ['chair', 'pad', 'pig'], 'It throws them. This makes the landing worse.'],
+  [['slush', 'icecream'], ['snow'], 'Frozen lasts longer or bursts wider.'],
+  [['beans'], ['gels', 'wax'], 'More out of every dash.'],
+  [['iron', 'ramen', 'skillet'], ['jerky', 'syrup', 'partymix'], 'More out of every swing.'],
+  [['shower', 'press'], ['stove', 'jerky'], 'Water puts your fire out.', 1],
+]
 
 // Things bolted to the van or worn. They cannot be stolen.
 export const TUNES = {

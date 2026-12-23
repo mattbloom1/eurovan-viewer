@@ -5,13 +5,14 @@ import { SITES, GEAR, CRITTERS } from './data.js'
 import { Run, blank, path, place, good, NIGHTS } from './run.js'
 import { site } from './site.js'
 import { Camp } from './view.js'
+import { Camper } from './camper.js'
 import { CampSound } from './sounds.js'
 import { Bot } from './bot.js'
 const { cos, sin, hypot, atan2, PI, min, max, abs, exp, round, tan } = Math
 const STEP = 1 / 60, KEY = 'ev-camp', V3 = THREE.Vector3, damp = (a, b, k, dt) => a + (b - a) * (1 - exp(-k * dt)), clamp = (x, a, b) => min(b, max(a, x)), wait = s => new Promise(r => setTimeout(r, s * 1000))
 const DIRS = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] }
-const ACTS = { Space: 'dash', ShiftLeft: 'dash', ShiftRight: 'dash', KeyE: 'horn', KeyF: 'beams', KeyQ: 'beams' }
-const BUZZ = { down: 60, steal: 20, horn: 35, boom: 25, smore: 25, bossdown: [40, 50, 90], lost: 120 }   // felt in the hand, on phones that can
+const ACTS = { Space: 'dash', ShiftLeft: 'dash', ShiftRight: 'dash', KeyE: 'horn', KeyF: 'beams', KeyQ: 'beams', KeyC: 'rustle' }
+const BUZZ = { down: 60, steal: 20, horn: 35, boom: 25, smore: 25, rustle: 30, bossdown: [40, 50, 90], lost: 120 }   // felt in the hand, on phones that can
 const DUSK = 18.75, LIT = 19.6, DARK = 20.9, LATE = 29.3, DAWN = 30.45   // hours, counted on past midnight
 
 export class Game {
@@ -30,17 +31,17 @@ export class Game {
     if (this.run.stage === 'cards' || (this.run.stage === 'map' && this.run.night > 1)) await this.arrive(true); else { if (this.run.stage === 'map') this.run.go(0); await this.arrive() }
   }
   leave() {
-    const E = this.E; E.off(this.tick); this.stage = ''; this.camp?.show(false); E.trample = null; E.sky.lift = 0; E.sky.hour = -1; E.keepLens = false; E.noReflect = this.was?.ref; E.focus = null; E.focusL = null; E.shake = 0; E.shot = null; U.uVan.value.w = 0; this.S = null; this.N = null; this.sound.stop(); this.ui.clear()
+    const E = this.E; E.off(this.tick); this.stage = ''; this.camp?.show(false); this.camper?.swap(false); E.busy = false; E.fresh(); E.trample = null; E.sky.lift = 0; E.sky.hour = -1; E.keepLens = false; E.noReflect = this.was?.ref; E.focus = null; E.focusL = null; E.shake = 0; E.shot = null; U.uVan.value.w = 0; this.S = null; this.N = null; this.sound.stop(); this.ui.clear()
     const F = E.props; F.setFire(F.fires.length - 1, 0, -60, 0, 0); this.was?.fire.forEach((k, i) => { if (i < F.fires.length - 1) { const p = F.fires[i]; F.setFire(i, p[0], p[1], p[2], 1) } F.fireOn[i] = k })
   }
   // drive to the next place: a quiet look around (map) or set up camp
   async arrive(quiet) {
     const { E, run } = this, id = quiet ? run.been[run.been.length - 1] || 'camp1' : run.stop.site, S = site(id, E), F = E.props, trip = run
     const N = quiet ? null : run.make(S, 0)
-    const ids = new Set(); if (N) { for (const p of N.plan) { if (p.id) ids.add(p.id); if (p.boss) ids.add(p.boss) } for (const c of ['raccoon', ...(run.stop.likes || [])]) ids.add(c); if (ids.has('honk')) ids.add('goose') } await this.camp.load([...ids]); if (this.run !== trip || !E.listeners.includes(this.tick)) return
-    this.S = S; this.N = N; this.vanYaw = 0 // only now: the old place keeps drawing while the new one loads
-    this.camp.at(S); this.camp.show(!!N); this.parkVan(); this.fireI = S.own ? F.fires.findIndex((p, i) => { const l = S.into(p[0], p[2]); return i < F.fires.length - 1 && hypot(l[0] - S.fire.x, l[1] - S.fire.z) < 2 }) : F.fires.length - 1; F.fireOn.fill(0); this.fireAt = null; this.flame = 0; this.burn(0)
-    const [x, z] = S.out(0, 1); this.focus.set(x, S.base, z); E.focus = this.focus; E.trample = [x, z, 7]; E.sky.lift = .7; E.focusL = { x: 0, z: 1.5 }
+    const ids = new Set(); if (N) { for (const p of N.plan) { if (p.id) ids.add(p.id); if (p.boss) ids.add(p.boss) } for (const c of ['raccoon', ...(run.stop.likes || [])]) ids.add(c); if (ids.has('honk')) ids.add('goose') } await Promise.all([this.camp.load([...ids]), (this.rig ??= Camper.load(E)).then(c => { this.camper = c })]); if (this.run !== trip || !E.listeners.includes(this.tick)) return
+    this.S = S; this.N = N; this.vanYaw = 0; this.aim = null // only now: the old place keeps drawing while the new one loads
+    this.camp.at(S); this.camp.show(!!N); this.camper.swap(true); this.parkVan(); E.fresh(); this.camp.warm(); this.fireI = S.own ? F.fires.findIndex((p, i) => { const l = S.into(p[0], p[2]); return i < F.fires.length - 1 && hypot(l[0] - S.fire.x, l[1] - S.fire.z) < 2 }) : F.fires.length - 1; F.fireOn.fill(0); this.fireAt = null; this.flame = 0; this.burn(0)
+    const [x, z] = S.out(0, 1); this.focus.set(x, S.base, z); E.focus = this.focus; E.trample = [x, z, 7]; E.sky.lift = N?.twist === 'moon' ? 1.35 : 1; E.focusL = { x: 0, z: 1.5 }
     this.h = quiet ? DAWN : DUSK; E.hour = this.h % 24; E.hourGoal = null; this.eye.x = 0; this.eye.z = 1.5; this.eye.d = 0; this.slow = 0; this.halt = 0; this.acc = 0; this.held = null; this.sel = null; this.bot = this.auto ? new Bot(N, this.auto) : null
     if (quiet) { E.setShot(this.look([8.5, 2.4, 10], [0, 1.3, 0], 34), 0); this.stage = run.stage; if (run.stage === 'cards') this.ui.dawn(run); else this.ui.map(run); return }
     place(N); this.ways(); this.stage = 'setup'; this.stageT = 0; this.kept = run.pack(); this.store(); E.setShot(this.look([7.2, 1.7, 9.4], [.3, 1.35, 0], 34), 0); this.ui.arrive(run, N); this.sound.scene('setup'); this.lookT = 1.7
@@ -68,7 +69,12 @@ export class Game {
     else if (c === 'KeyR') this.best(); else if (this.stage === 'setup') { if (c === 'Enter' || c === 'Space') { e.preventDefault(); this.light() } if (c === 'KeyT') this.turn() }
   }
   tap(act) { if (this.stage === 'night') this.want[act] = true }
-  best() { const { N } = this; if (!N || !this.playing()) return; const h = N.hero, l = N.gear.filter(g => N.cost(g) <= N.caps).sort((a, b) => hypot(a.x - h.x, a.z - h.z) - hypot(b.x - h.x, b.z - h.z)); if (l[0]) this.buy(l[0]) }
+  // the gear the upgrade button is for: the closest one you can pay for, or the closest one while you save up. It holds on a little so it doesn't flip under a thumb
+  near() {
+    const { N } = this, h = N.hero, d = g => hypot(g.x - h.x, g.z - h.z) - (g === this.aim ? 1.3 : 0), l = N.gear.filter(g => N.cost(g) < Infinity), can = l.filter(g => N.cost(g) <= N.caps)
+    return this.aim = (can.length ? can : l).reduce((a, b) => !a || d(b) < d(a) ? b : a, null)
+  }
+  best() { const { N } = this; if (!N || !this.playing()) return; const g = this.near(); if (g && !this.buy(g)) this.sound.play('no') }
   buy(g) { if (this.N?.upgrade(g)) { if (this.stage === 'setup') this.drain(); return true } return false }
   playing() { return this.stage === 'night' || this.stage === 'setup' || this.stage === 'light' }
   // the ground under a finger, in camp meters
@@ -79,15 +85,17 @@ export class Game {
   project(x, y, z) { const { E, S } = this, [X, Z] = S.out(x, z), v = this._v ??= new V3(); v.set(X, y, Z).project(E.cam); return { x: (v.x + 1) / 2 * E.w, y: (1 - v.y) / 2 * E.h, off: v.z > 1 } }
   down(e) {
     if (this.ui.blocked()) return; const touch = e.pointerType !== 'mouse', id = e.pointerId, x = e.clientX, y = e.clientY
-    if (this.stage === 'setup') { const r = touch ? 46 : 38; let b = null, bs = r; for (const g of this.N.gear) { const p = this.project(g.x, this.camp.h(g.x, g.z) + .6, g.z), d = hypot(p.x - x, p.y - y); if (d < bs) { bs = d; b = g } } this.sel = b; if (b) { const l = this.ground(x, y); this.held = { g: b, id, x0: b.x, z0: b.z, dx: b.x - l[0], dz: b.z - l[1], moved: false, sx: x, sy: y }; this.sound.play('lift') } this.ui.gear(b); return }
+    if (this.stage === 'setup') { const r = touch ? 46 : 38; let b = null, bs = r; for (const g of this.N.gear) { const p = this.project(g.x, this.camp.h(g.x, g.z) + .6, g.z), d = hypot(p.x - x, p.y - y); if (d < bs) { bs = d; b = g } } this.sel = b; if (b) { const l = this.ground(x, y); this.held = { g: b, id, x0: b.x, z0: b.z, dx: b.x - l[0], dz: b.z - l[1], touch, moved: false, sx: x, sy: y }; this.sound.play('lift') } this.ui.gear(b, b ? this.reach(b) : -1); return }
     if (this.stage !== 'night') return
     if (touch) { if (!this.stick) { this.stick = { id, x0: x, y0: y, x, y, t: performance.now() } } } else if (e.button === 2) this.want.dash = true; else this.mouse = { id, x, y }
   }
   move(e) {
     const id = e.pointerId, x = e.clientX, y = e.clientY, h = this.held
-    if (h && h.id === id) { if (!h.moved && hypot(x - h.sx, y - h.sy) < 7) return; h.moved = true; const l = this.ground(x, y); if (!l) return; h.g.x = l[0] + h.dx; h.g.z = l[1] + h.dz; h.bad = !good(this.N, h.g.x, h.g.z, h.g); if (h.g.id === 'dog') { h.g.px = h.g.x; h.g.pz = h.g.z } return }
+    if (h && h.id === id) { if (!h.moved && hypot(x - h.sx, y - h.sy) < 7) return; h.moved = true; if (h.touch) h.up = min(48, (h.up || 0) + 6); const l = this.ground(x, y - (h.up || 0)); if (!l) return; h.g.x = l[0] + h.dx; h.g.z = l[1] + h.dz; h.bad = !good(this.N, h.g.x, h.g.z, h.g); if (h.g.id === 'dog') { h.g.px = h.g.x; h.g.pz = h.g.z } const n = this.reach(h.g); if (n !== h.n) { h.n = n; this.ui.gear(h.g, n) } return }
     const s = this.stick; if (s && s.id === id) { s.x = x; s.y = y; const d = hypot(x - s.x0, y - s.y0), R = 58; if (d > R) { s.x0 = x - (x - s.x0) / d * R; s.y0 = y - (y - s.y0) / d * R } } if (this.mouse?.id === id) { this.mouse.x = x; this.mouse.y = y }
   }
+  // how many of the trails a piece of gear covers where it stands
+  reach(g) { const G = GEAR[g.id], r = G.range[g.lv - 1]; return g.id === 'dog' || g.id === 'power' ? -1 : this.paths.filter(p => p.some(([x, z]) => { const d = hypot(x - g.x, z - g.z); return d < r && d > (G.min || 0) })).length }
   up(e) {
     const id = e.pointerId, h = this.held; if (h && h.id === id) { if (h.bad) { h.g.x = h.x0; h.g.z = h.z0; if (h.g.id === 'dog') { h.g.px = h.g.x; h.g.pz = h.g.z } this.sound.play('no') } else if (h.moved) this.sound.play('set'); this.held = null; return }
     if (this.stick?.id === id) this.stick = null; if (this.mouse?.id === id) this.mouse = null
@@ -109,7 +117,7 @@ export class Game {
     }
   }
   frame(dt) {
-    const { E, N, S, camp } = this; if (!S) return; const still = this.paused; this.stageT = (this.stageT || 0) + dt; let run = 0
+    const { E, N, S, camp } = this; if (!S) return; const still = this.paused; E.busy = this.stage === 'night' && !still; this.stageT = (this.stageT || 0) + dt; let run = 0
     if (E.tier.name !== 'high') E.noReflect = this.stage === 'night' || this.stage === 'light' || (this.stage === 'setup' && this.stageT > 5) // the lake only mirrors while there is time to look at it
     if (this.stage === 'light') { this.flame = min(1, this.stageT / 1.1); if (this.stageT > 1.5) { this.stage = 'night'; this.stageT = 0; this.acc = 0; this.want = {} } }
     if (this.stage === 'night' && !still) {
@@ -131,8 +139,8 @@ export class Game {
   look(p, t, fov) { let k = 0; const tall = innerHeight > innerWidth; return (q, dt) => { k += dt; const a = k * .02; this.put(q, [(p[0] * cos(a) - p[2] * sin(a)) * (tall ? 1.35 : 1), p[1] * (tall ? 1.5 : 1), (p[2] * cos(a) + p[0] * sin(a)) * (tall ? 1.35 : 1)], [t[0], t[1] + (tall ? .6 : 0), t[2]], fov * (tall ? 1.35 : 1)) } }
   shot(q, dt) {
     const { E, N, S, eye } = this, asp = E.w / E.h, tall = clamp((1.15 - asp) / .55, 0, 1), h = N.hero, set = this.stage === 'setup' || this.stage === 'light', end = this.stage === 'after' || this.stage === 'cards' || this.stage === 'map' || this.stage === 'end'
-    const kx = set ? 0 : .5 + .4 * tall, kz = set ? 0 : .42 + .36 * tall, D = (20.5 + 9 * tall) * (set ? 1.04 + .16 * tall : end ? .72 : 1), P = end ? .5 : .87 + .08 * tall, fov = 34 + 9 * tall
-    const tx = end ? 0 : h.x * kx + (set ? 0 : h.vx * .22), tz = end ? .8 : 1.1 + (h.z - 1.1) * kz + (set ? 0 : h.vz * .16) + (set ? .6 + 2.4 * tall : 0), k = still(this) ? 0 : dt
+    const kx = set ? 0 : .5 + .44 * tall, kz = set ? 0 : .42 + .42 * tall, D = (20.5 + 3 * tall) * (set ? 1.04 + .3 * tall : end ? .72 + .2 * tall : 1), P = end ? .5 : .87 - .05 * tall, fov = 34 + 9 * tall
+    const tx = end ? 0 : h.x * kx + (set ? 0 : h.vx * .22), tz = end ? .8 : 1.1 + (h.z - 1.1) * kz + (set ? 0 : h.vz * .16) + (set ? .6 + 2.4 * tall : end ? 0 : 1.5 * tall), k = still(this) ? 0 : dt
     eye.d = eye.d ? damp(eye.d, D, 1.4, k) : D; eye.p = eye.p && !this.fast ? damp(eye.p, P, 1.4, k) : P; eye.x = damp(eye.x, tx, 3.4, k); eye.z = damp(eye.z, tz, 3.4, k); eye.y = damp(eye.y ?? 0, S.h(eye.x, eye.z) - S.base, 3, k)
     this.E.focusL.x = eye.x; this.E.focusL.z = eye.z; this.put(q, [eye.x, eye.y + .8 + sin(eye.p) * eye.d, eye.z + cos(eye.p) * eye.d], [eye.x, eye.y + .8, eye.z], fov)
   }
