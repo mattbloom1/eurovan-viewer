@@ -14,7 +14,7 @@ const HOME = { yaw: -1, pitch: .02, d: 9.6, t: [0, 2, 0], fov: 36 }, HOUR = 15.6
 function camp() { // the van at the lake, roof up, door open
   const { E } = app, c = E.M.places.camp1, v = E.van; E.park(c.x - 6, c.z - 2, 1.6); E.focus = null; v.setPieces(null); v.explode(0); v.bedMode('day'); v.shutInside(); for (const p of ['Door_L', 'Door_R', 'Tailgate']) v.set(p, 0); v.set('PopTop', 1); v.set('Slider', 1); v.snap(); v.steer = 0; v.lamps.head = 0; v.lamps.led = 1; v.lamps.brake = 0; E.hour = HOUR; E.hourGoal = null; E.inside = false; E.keepLens = false;
 }
-const lens = m => { const narrow = innerWidth < 761; return m === 'home' ? narrow ? [0, .10] : [-.13, .015] : m === 'build' ? narrow ? [0, .19] : [-.14 - .13 * clamp(1.75 * innerHeight / innerWidth - 1, 0, .6), 0] : m === 'explore' ? [0, narrow ? .03 : .035] : null; };
+const lens = m => { const narrow = innerWidth < 761; return m === 'home' ? narrow ? [0, .10] : [-.13, .015] : m === 'build' ? narrow ? [0, .16] : [-.14 - .13 * clamp(1.75 * innerHeight / innerWidth - 1, 0, .6), 0] : m === 'explore' ? [0, narrow ? .03 : .035] : null; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 app.go = async (mode, first) => {
