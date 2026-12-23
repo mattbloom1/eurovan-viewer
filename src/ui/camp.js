@@ -60,8 +60,8 @@ export class CampUI {
     this.close(); this.root.className = ''; this.pops.forEach(p => p.e.remove()); this.pops = []; for (const b of this.tags.values()) b.remove(); this.tags.clear()
     this.queue = []; this.tip.classList.remove('on'); this.big.classList.remove('on'); this.foe.hidden = true; clearTimeout(this._t)
   }
-  open(cls, esc, ...kids) { const m = this.menu; m.className = 'form ' + cls; m.replaceChildren(...kids.filter(Boolean)); this.esc = esc; if (!m.open) m.showModal(); m.scrollTop = 0; m.focus?.(); this.root.classList.add('under') }
-  close() { if (this.menu.open) this.menu.close(); this.menu.className = ''; this.esc = null; this.root.classList.remove('under') }
+  open(cls, esc, ...kids) { const m = this.menu; m.className = 'form ' + cls; m.replaceChildren(...kids.filter(Boolean)); this.esc = esc; if (!m.open) m.showModal(); m.scrollTop = 0; m.focus?.(); this.root.classList.add('under'); const E = this.app.E; E.still = innerWidth <= 760; E.due = 1 }
+  close() { if (this.menu.open) this.menu.close(); this.menu.className = ''; this.esc = null; this.root.classList.remove('under'); this.app.E.still = false }
   say(a, b, t = 2600) { $('h2', this.big).textContent = a; $('p', this.big).textContent = b || ''; this.big.classList.add('on'); clearTimeout(this._t); this._t = setTimeout(() => this.big.classList.remove('on'), t) }
 
   // ---- before a trip

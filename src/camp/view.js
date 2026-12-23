@@ -57,7 +57,7 @@ export class Camp {
     if (!this.S) return; this.t += dt; const T = this.troupes, t = this.t, mk = this.marks; for (const k in T) T[k].begin(); mk.begin()
     const S = this.S, eye = this.E.cam.position; this.cam = S.into(eye.x, eye.z); this.camY = eye.y; this.yaw = N.vanYaw; const f = S.fire, fl = 1 + .10 * sin(t * 11) + .07 * sin(t * 17.3 + 1), lit = o.fire ?? 1, night = U.uNight.value; this.lit = lit
     // light the fire throws on the ground and on fur
-    this.glow(0, f.x, this.h(f.x, f.z) + .7, f.z, 11, FIRE, lit * fl * 1.15); mk.put(f.x, this.h(f.x, f.z) + .03, f.z, 6.4, 0, [.62 * fl * lit * night, .20 * fl * lit * night, .045 * fl * lit * night]); if (!S.own) T.logs?.put(f.x, this.h(f.x, f.z), f.z, .4, 1, null, [0, 0, 0, max(.12, lit)])
+    this.glow(0, f.x, this.h(f.x, f.z) + .7, f.z, 11, FIRE, lit * fl * 1.15); mk.put(f.x, this.h(f.x, f.z) + .03, f.z, 6.4, 0, [.46 * fl * lit * night, .165 * fl * lit * night, .04 * fl * lit * night]); if (!S.own) T.logs?.put(f.x, this.h(f.x, f.z), f.z, .4, 1, null, [0, 0, 0, max(.12, lit)])
     if (lit > .02) this.fire(f, t, min(1.5, lit), night)
     mk.put(0, this.h(0, 0) + .012, 1.5, 11, 12, [0, 0, 0], .5, 0, 11, S.id.length * .37); { const y = N.vanYaw, X = 7.6 * cos(y), Z = -7.6 * sin(y); mk.put(X, this.h(X, Z) + .015, Z, 6, 13, [0, 0, 0], .5, -y, 3.2) }
     this.cooler(N, dt, o); this.food(N, dt); this.gearIn(N, dt, o); this.critters(N, dt); this.you(N, dt, o); this.air(N, dt, o); if (N.twist === 'rain') this.drizzle(dt); if (N.twist === 'powder') this.flurry(dt); this.extras(N, dt)
@@ -67,7 +67,7 @@ export class Camp {
   // tongues of flame, each on its own beat, leaning together when the wind moves
   fire(f, t, k, night) {
     const T = this.troupes, y = this.h(f.x, f.z) + .1, wind = .12 * sin(t * .9) + .08 * sin(t * 2.3), g = [0, 0, 0, .55 + .45 * night]
-    for (let i = 0; i < 6; i++) { const a = i * 1.047 + .3, r = i ? .17 : 0, b = .72 + .2 * sin(t * (6.1 + i * .7) + i * 2.1) + .16 * sin(t * (10.7 + i * 1.3) + i), s = (i ? .82 : 1.12) * k; T.flame?.put(f.x + cos(a) * r, y, f.z + sin(a) * r, a + t * .6, s, null, g, null, wind + .16 * sin(a), wind - .16 * cos(a), s * b); if (i < 4) T.flame2?.put(f.x + cos(a) * r * .8 + .02, y + .02, f.z + sin(a) * r * .8 + .06, a - t, s * .92, null, g, null, wind, wind, s * b * .95) }
+    for (let i = 0; i < 6; i++) { const a = i * 1.047 + .3, r = i ? .17 : 0, b = .72 + .2 * sin(t * (6.1 + i * .7) + i * 2.1) + .16 * sin(t * (10.7 + i * 1.3) + i), s = (i ? 1.05 : 1.45) * k; T.flame?.put(f.x + cos(a) * r, y, f.z + sin(a) * r, a + t * .6, s, null, g, null, wind + .16 * sin(a), wind - .16 * cos(a), s * b); if (i < 4) T.flame2?.put(f.x + cos(a) * r * .8 + .02, y + .02, f.z + sin(a) * r * .8 + .06, a - t, s * .92, null, g, null, wind, wind, s * b * .95) }
   }
   lightUp(x, y, z, r, c, k) { Object.assign(this.flash, { x, y, z, r, c, k }) }
   ground(x, z, r, a = .5) { this.marks.put(x, this.h(x, z) + .02, z, r, 9, [0, 0, 0], a) }
@@ -154,7 +154,7 @@ export class Camp {
       if (c.stun > 0 && !(c.ice > 0)) for (let i = 0; i < 3; i++) { const a = t * 5 + i * TAU / 3; this.star(c.x + cos(a) * (c.r + .12), y + c.r * 2.2 + .35, c.z + sin(a) * (c.r + .12), .12, dt) }
       if (fear && v > 2 && random() < dt * 9) this.sparks.add({ x: c.x, y: y0 + .1, z: c.z, vy: .5, s: .18, g: .5, c: DUST, a: .35, k: PUFF, t: .5 })
       if (c.st === 'nap' && random() < dt * 1.6) this.pop.push({ say: 'z', x: c.x, y: y + 1.8, z: c.z, k: 'soft' })
-      if (c.st === 'aim' && c.dx !== undefined && (c.id === 'elk' || c.id === 'moose' || c.id === 'naps')) { const len = 11, q = c01(c.t / c.aimT); this.marks.put(c.x + c.dx * len / 2, y0 + .08, c.z + c.dz * len / 2, len / 2, 5, [1.5, .35 + .3 * q, .1], .16, atan2(c.dz, c.dx), c.r * 1.05, 6) }
+      if (c.st === 'aim' && c.dx !== undefined && (c.id === 'elk' || c.id === 'moose' || c.id === 'naps')) { const len = 11, q = c01(c.t / c.aimT); this.marks.put(c.x + c.dx * len / 2, y0 + .08, c.z + c.dz * len / 2, len / 2, 5, [1.6, .20 + .5 * q, .10], .55, atan2(c.dz, c.dx), c.r * 1.05, 6) }
       if (c.boss && c.lid !== undefined && c.lid) this.troupes.garbagelid.put(c.x + cos(D.yaw) * 1.05, y + .75 + .04 * sin(D.g), c.z + sin(D.yaw) * 1.05, PI / 2 - D.yaw, 1.15, null, null, null, 0)
     }
   }

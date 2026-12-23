@@ -48,14 +48,14 @@ export class Engine {
   // ---- camera: a shot is a function that fills {p, t, fov}; changing shot glides from where the camera is
   setShot(f, time = 1.6) { this.blend = this.shot && time > 0 ? { p: this.pose.p.clone(), t: this.pose.t.clone(), fov: this.pose.fov, k: 0, time } : null; this.shot = f; }
   resize() {
-    const w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio || 1, this.tier.ratio) * this.scale; this.w = w; this.h = h; this.r.setPixelRatio(pr); this.r.setSize(w, h, false); const W = Math.round(w * pr), H = Math.round(h * pr); this.post.size(W, H); this.W = W; this.H = H; this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
+    this.due = 1; const w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio || 1, this.tier.ratio) * this.scale; this.w = w; this.h = h; this.r.setPixelRatio(pr); this.r.setSize(w, h, false); const W = Math.round(w * pr), H = Math.round(h * pr); this.post.size(W, H); this.W = W; this.H = H; this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
   }
   on(f) { this.listeners.push(f); }
   off(f) { const i = this.listeners.indexOf(f); if (i >= 0) this.listeners.splice(i, 1); }
   frame(dt) {
     U.uVan.value.w = 0;
     dt = Math.min(dt, .1); const { cam, pose, sky, van, M } = this; this.t = (this.t || 0) + dt; U.uTime.value += dt;
-    this._dt = dt; for (const f of [...this.listeners]) f(dt);
+    this._dt = dt; for (const f of [...this.listeners]) f(dt); if (this.still && !this.due) return; this.due = 0; // a page covers the view: keep the last picture
     if (this.hourGoal !== null) { let d = this.hourGoal - this.hour; this.hour = Math.abs(d) < .004 ? this.hourGoal : this.hour + d * (1 - Math.exp(-(this.hourK || 1.6) * dt)); }
     sky.setHour(this.hour); if (this.studio.on) this.studio.light(); else sky.env(); van.update(dt);
     if (this.shot) { const q = this._s ??= { p: new V3(), t: new V3(), fov: 32 }; this.shot(q, dt); if (this.blend) { const b = this.blend; b.k = Math.min(1, b.k + dt / b.time); const e = ease(b.k); // swing around the subject instead of cutting through it
