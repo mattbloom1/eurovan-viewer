@@ -43,7 +43,7 @@ export const PLACES = {
   mill: { x: 96, z: 474, r: 20, name: 'Windmill field' },
   overlook: { x: 716, z: 250, r: 18, name: 'East Overlook' },
   cabin: { x: -560, z: -264, r: 20, name: 'Ranger cabin' },
-  pass: { x: -146, z: -752, r: 24, name: 'Weekender Pass' },
+  pass: { x: -146, z: -752, r: 24, name: 'Hangdog Pass' },
 };
 export const LAKE = { x: -128, z: 44, rx: 222, rz: 150 };
 export const CREEK = [[520, -470], [440, -392], [356, -330], [318, -250], [286, -176], [246, -118], [196, -70], [128, -28], [40, 6]];

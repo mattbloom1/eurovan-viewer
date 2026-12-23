@@ -11,9 +11,9 @@ import { Props } from './world/props.js';
 import { Van, LINES } from './van/van.js';
 
 export const TIERS = {
-  high: { name: 'high', shadow: 2048, trees: 1, near: 85, nearMax: 420, shrubs: 500, grass: 42000, grassR: 42, reflect: .5, msaa: 4, lod: 1, ratio: 2, van: 'van.glb' },
-  mid: { name: 'mid', shadow: 2048, trees: 1, near: 60, nearMax: 260, shrubs: 300, grass: 20000, grassR: 32, reflect: .35, msaa: 4, lod: .8, ratio: 1.5, van: 'van.glb' },
-  phone: { name: 'phone', shadow: 1024, trees: .7, near: 42, nearMax: 130, shrubs: 120, grass: 9000, grassR: 22, reflect: 0, msaa: 2, lod: .5, ratio: 2, van: 'van-lite.glb' },
+  high: { name: 'high', shadow: 2048, trees: 1, near: 85, nearMax: 420, shrubs: 500, grass: 42000, grassR: 42, reflect: .5, msaa: 4, lod: 1, ratio: 2, van: 'van.glb', canvas: 'canvas.bin' },
+  mid: { name: 'mid', shadow: 2048, trees: 1, near: 60, nearMax: 260, shrubs: 300, grass: 20000, grassR: 32, reflect: .35, msaa: 4, lod: .8, ratio: 1.5, van: 'van.glb', canvas: 'canvas.bin' },
+  phone: { name: 'phone', shadow: 1024, trees: .7, near: 42, nearMax: 130, shrubs: 120, grass: 9000, grassR: 22, reflect: 0, msaa: 2, lod: .5, ratio: 2, van: 'van-lite.glb', canvas: 'canvas.bin' },
 };
 export function pickTier() {
   const q = new URLSearchParams(location.search).get('q'); if (TIERS[q]) return TIERS[q];
@@ -31,7 +31,7 @@ export class Engine {
   }
   async build(onStep, url, data) {
     const step = async (k, t) => { onStep?.(k, t); await breathe(); }, S = this.scene, T = this.tier, r = this.r;
-    let got = 0; const load = Van.load(url + T.van, (a, b) => { got = b ? a / b : Math.min(1, a / 3.2e6); onStep?.(null, null, got); }, data);
+    let got = 0; const load = Van.load(url, T, (a, b) => { got = b ? a / b : Math.min(1, a / (T.name === 'phone' ? 4e6 : 8e6)); onStep?.(null, null, got); }, data);
     await step(.05, 'Raising the mountains'); this.M = buildMap(); await step(.2, 'Hanging the sky'); this.sky = new Sky(S, r, T); this.land = new Land(this.M, T); S.add(this.land.group);
     await step(.35, 'Planting aspens'); this.plants = new Plants(this.M, r, T); S.add(this.plants.group); await step(.55, 'Letting the grass grow'); this.grass = new Grass(this.land, T); S.add(this.grass.mesh);
     await step(.62, 'Filling the lake'); this.water = new Water(this.M, this.land, T); S.add(this.water.group); this.props = new Props(this.M, T); S.add(this.props.group); this.post = new Post(r, T); this.studio = new Studio(this);
@@ -48,14 +48,14 @@ export class Engine {
   // ---- camera: a shot is a function that fills {p, t, fov}; changing shot glides from where the camera is
   setShot(f, time = 1.6) { this.blend = this.shot && time > 0 ? { p: this.pose.p.clone(), t: this.pose.t.clone(), fov: this.pose.fov, k: 0, time } : null; this.shot = f; }
   resize() {
-    const w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio || 1, this.tier.ratio) * this.scale; this.w = w; this.h = h; this.r.setPixelRatio(pr); this.r.setSize(w, h, false); const W = Math.round(w * pr), H = Math.round(h * pr); this.post.size(W, H); this.W = W; this.H = H; this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
+    this.due = 1; const w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio || 1, this.tier.ratio) * this.scale; this.w = w; this.h = h; this.r.setPixelRatio(pr); this.r.setSize(w, h, false); const W = Math.round(w * pr), H = Math.round(h * pr); this.post.size(W, H); this.W = W; this.H = H; this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
   }
   on(f) { this.listeners.push(f); }
   off(f) { const i = this.listeners.indexOf(f); if (i >= 0) this.listeners.splice(i, 1); }
   frame(dt) {
     U.uVan.value.w = 0;
     dt = Math.min(dt, .1); const { cam, pose, sky, van, M } = this; this.t = (this.t || 0) + dt; U.uTime.value += dt;
-    this._dt = dt; for (const f of [...this.listeners]) f(dt);
+    this._dt = dt; for (const f of [...this.listeners]) f(dt); if (this.still && !this.due) return; this.due = 0; // a page covers the view: keep the last picture
     if (this.hourGoal !== null) { let d = this.hourGoal - this.hour; this.hour = Math.abs(d) < .004 ? this.hourGoal : this.hour + d * (1 - Math.exp(-(this.hourK || 1.6) * dt)); }
     sky.setHour(this.hour); if (this.studio.on) this.studio.light(); else sky.env(); van.update(dt);
     if (this.shot) { const q = this._s ??= { p: new V3(), t: new V3(), fov: 32 }; this.shot(q, dt); if (this.blend) { const b = this.blend; b.k = Math.min(1, b.k + dt / b.time); const e = ease(b.k); // swing around the subject instead of cutting through it
@@ -66,9 +66,9 @@ export class Engine {
     const f = pose.fov, asp = this.w / this.h, want = asp < 1.25 && !this.keepLens ? 2 * Math.atan(Math.tan(f * Math.PI / 360) * Math.min(2.1, 1.25 / asp) ** .8) * 180 / Math.PI : f; if (Math.abs(cam.fov - want) > .01) { cam.fov = want; }
     cam.lookAt(pose.t); if (this.offset) { cam.setViewOffset(this.w, this.h, this.offset[0] * this.w, this.offset[1] * this.h, this.w, this.h); } else if (cam.view) cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     const focus = this.focus || van.root.position, d = cam.position.distanceTo(focus); van.detail(d < 16); sky.setShadow(d < 16 ? 9 : d < 45 ? 26 : 60); sky.place(d > 80 ? cam.position : focus);
-    if (!this.studio.on) { this.land.update(cam.position); this.plants.update(cam.position); this.grass.update(cam.position); } this.grass.u.uPush.value.set(van.root.position.x, van.root.position.z, 3, 0); this.props.update(dt, cam.position);
-    this.fade = damp(this.fade, this.fadeGoal, 5, dt); if (Math.abs(this.fade - this.fadeGoal) < .004) this.fade = this.fadeGoal; const o = this.post.out.uniforms; o.uFade.value = this.fade; o.uE.value = sky.exposure; o.uLine.value = van.drawn ? 1 : 0; o.uT.value = this.t % 10; o.uFlash.value = Math.max(0, o.uFlash.value - dt * 2.2);
-    this.r.info.reset(); if (this.tier.reflect && !this.noReflect && !this.studio.on) this.water.reflect(this.r, this.scene, cam, this.W, this.H); this.post.render(this.scene, cam); this.governor(dt);
+    if (!this.studio.on) { this.land.update(cam.position); this.plants.update(cam.position); this.grass.update(cam.position); } { const g = this.trample || [van.root.position.x, van.root.position.z, 3]; this.grass.u.uPush.value.set(g[0], g[1], g[2], 0); } this.props.update(dt, cam.position);
+    this.fade = damp(this.fade, this.fadeGoal, 5, dt); if (Math.abs(this.fade - this.fadeGoal) < .004) this.fade = this.fadeGoal; const o = this.post.out.uniforms; o.uFade.value = this.fade; o.uE.value = sky.exposure; o.uLine.value = van.drawn ? 1 : 0; o.uT.value = this.t % 10;
+    this.r.info.reset(); if (this.tier.reflect && !this.noReflect && !this.studio.on) this.water.reflect(this.r, this.scene, cam, this.W, this.H); else this.water.u.uHasRef.value = 0; this.post.render(this.scene, cam); this.governor(dt);
   }
   // keep it smooth: trade pixels for frames, a step at a time. A covered window ticks about once a second; that says nothing about speed
   governor(dt) {
@@ -77,12 +77,6 @@ export class Engine {
     else if (this.ms < 13 && this.scale < 1 && (this.ups || 0) < 3) { this.ups = (this.ups || 0) + 1; this.scale = Math.min(1, this.scale * 1.15); this.since = -4; this.resize(); }
   }
   start() { let last = performance.now(); const loop = n => { if (this.dead) return; requestAnimationFrame(loop); const dt = (n - last) / 1000; last = n; if (!document.hidden) { this.hold2 = dt > .6 && last > 0 ? 3 : Math.max(0, (this.hold2 || 0) - 1); this.frame(dt); } }; requestAnimationFrame(loop); }
-  // a real photo of what the camera sees
-  photo(w = 960, h = 640, q = .86) {
-    const { r, post, cam } = this, old = { asp: cam.aspect, view: this.offset }; if (!this.shotT || this.shotT.width !== w || this.shotT.height !== h) { this.shotT?.dispose(); this.shotT = new THREE.WebGLRenderTarget(w, h); } cam.clearViewOffset(); cam.aspect = w / h; cam.fov = this.pose.fov; cam.updateProjectionMatrix(); post.size(w, h); post.out.uniforms.uFade.value = 0; post.out.uniforms.uFlash.value = 0; post.render(this.scene, cam, this.shotT);
-    const b = new Uint8Array(w * h * 4); r.readRenderTargetPixels(this.shotT, 0, 0, w, h, b); const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), im = x.createImageData(w, h); for (let y = 0; y < h; y++) im.data.set(b.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4); for (let i = 3; i < im.data.length; i += 4) im.data[i] = 255; x.putImageData(im, 0, 0);
-    cam.aspect = old.asp; cam.updateProjectionMatrix(); post.size(this.W, this.H); return c;
-  }
 }
 
 // drag to look around, pinch or scroll to move closer

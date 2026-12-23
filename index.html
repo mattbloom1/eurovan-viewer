@@ -2,15 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="2026-12-23.7">
+<meta name="build" content="2026-12-23.12">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#d9c7a8">
 <title>EuroVan</title>
-<meta name="description" content="A 2003 VW EuroVan camper you can walk around, take apart, and take camping for a weekend.">
-<meta property="og:title" content="EuroVan"><meta property="og:description" content="A 2003 VW EuroVan camper you can walk around, take apart, and take camping for a weekend."><meta property="og:image" content="assets/still.jpg">
+<meta name="description" content="A 2003 VW EuroVan camper you can walk around, take apart, and defend from raccoons.">
+<meta property="og:title" content="EuroVan"><meta property="og:description" content="A 2003 VW EuroVan camper you can walk around, take apart, and defend from raccoons."><meta property="og:image" content="assets/still.jpg">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/ledger/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/camp.css">
 <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }</script>
 </head>
 <body data-mode="load">
@@ -35,23 +36,14 @@
   <div class="sheet">
     <div class="about"><h2></h2><p class="size"></p><p class="what"></p></div>
     <ul class="parts"></ul>
+    <button class="line" id="open" hidden>Open it</button>
     <label class="pull"><span>Pull it apart</span><input type="range" min="0" max="1" step="0.001" value="1" id="pull"></label>
     <button class="line" id="empty" aria-pressed="false">Show it empty</button>
   </div>
 </section>
 
-<section id="hud" aria-label="Weekender">
-  <div class="goal"><p class="a"></p><p class="b"></p></div>
-  <button class="mini" aria-label="Open the map"><canvas width="264" height="264"></canvas></button>
-  <div class="dash"><span class="mph"><b>0</b> mph</span><span class="clock"></span></div>
-  <div class="keys"><button data-act="cam">Camera</button><button data-act="photo">Photo</button><button data-act="pause">Pause</button></div>
-  <button class="prompt" hidden></button>
-  <div class="pads" aria-hidden="true"><div class="wheel"><i></i></div><div class="pedals"><button data-pad="brake">Brake</button><button data-pad="gas">Go</button></div></div>
-</section>
+<section id="camp" aria-label="Last Campsite"></section>
 <div id="say" role="status" aria-live="polite"></div>
-<div id="card" aria-live="polite"><h2></h2><p></p><button class="solid" hidden></button></div>
-<figure id="polaroid" aria-hidden="true"><img alt=""><figcaption></figcaption></figure>
-<div id="photo"><button class="solid" data-act="shoot">Take it</button><button class="ghost" data-act="unphoto">Back</button></div>
 
 <dialog id="menu"></dialog>
 

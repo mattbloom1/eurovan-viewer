@@ -116,7 +116,7 @@ export class Sky {
     const night = U.uNight.value = h < 12 ? 1 - THREE.MathUtils.smoothstep(h, 5.9, 6.3) : THREE.MathUtils.smoothstep(h, 18.95, 19.5);
     if (!day) S.set(h < 12 ? .985 : -.96, -.12, .17).normalize();
     const moonlit = !day || (night > .5); this.dir = (moonlit ? U.uMoon.value : S).clone(); if (this.dir.y < .055) { this.dir.y = .055; this.dir.normalize(); }
-    this.sun.color.copy(U.uSunCol.value); this.sun.intensity = num(6); this.fill.color.copy(col(this._f ??= C('#fff'), 7)); this.fill.groundColor.copy(col(this._g ??= C('#fff'), 8)); this.fill.intensity = num(9) * 1.15;
+    this.sun.color.copy(U.uSunCol.value); this.sun.intensity = num(6); this.fill.color.copy(col(this._f ??= C('#fff'), 7)); this.fill.groundColor.copy(col(this._g ??= C('#fff'), 8)); const lift = 1 + (this.lift || 0) * night; this.fill.intensity = num(9) * 1.15 * lift; this.sun.intensity *= lift;
     this.exposure = num(10); U.uStars.value = num(11);
     this.envMat.uniforms.uGround.value.copy(this.fill.groundColor).multiplyScalar(.5 + .5 * Math.min(1, this.sun.intensity / 3));
     this.place(this.focus || new THREE.Vector3());

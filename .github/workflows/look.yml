@@ -6,31 +6,34 @@ permissions: { contents: read }
 concurrency: { group: "look-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   look:
+    if: ${{ !contains(github.event.head_commit.message, '[camp]') }} # small game changes get the quick look in camp.yml
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: { browser: [chromium, webkit], width: [1440, 768, 390, 375] }
+      matrix: { browser: [chromium, webkit], width: [1440, 768, 390, 375], part: [van, inside, build, game], exclude: [{ width: 768, part: inside }] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm install --no-save --no-package-lock playwright@latest && npx playwright install --with-deps ${{ matrix.browser }}
-      - run: node tests/look.mjs ${{ matrix.browser }} ${{ matrix.width }}
+      - run: node tests/look.mjs ${{ matrix.browser }} ${{ matrix.width }} ${{ matrix.part }}
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "${{ matrix.browser }}-${{ matrix.width }}", path: shots }
+        with: { name: "${{ matrix.browser }}-${{ matrix.width }}-${{ matrix.part }}", path: shots }
   # the newest pictures, one commit, on a branch of their own
   keep:
     needs: look
-    if: always()
+    if: ${{ always() && needs.look.result != 'skipped' }}
     runs-on: ubuntu-latest
     permissions: { contents: write }
+    concurrency: { group: shots }
     steps:
       - uses: actions/checkout@v4
+        with: { ref: shots }
       - uses: actions/download-artifact@v4
-        with: { path: out, merge-multiple: true }
-      - run: |
-          cd out && cat *.txt && git init -q -b shots && git add -A
-          git -c user.name=look -c user.email=noreply@github.com commit -qm "${GITHUB_REF_NAME} ${GITHUB_SHA}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}" shots
+        with: { path: /tmp/out, merge-multiple: true }
+      - run: | # the pictures sit at the top, next to the ones camp.yml keeps in camp/
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name camp -exec rm -rf {} + && cp -r /tmp/out/. . && cat *.txt && echo "${GITHUB_REF_NAME} ${GITHUB_SHA}" > from.txt && git add -A
+          git -c user.name=look -c user.email=noreply@github.com commit -q --amend --no-edit
+          git push -q --force-with-lease origin HEAD:shots
