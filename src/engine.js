@@ -68,7 +68,7 @@ export class Engine {
     const focus = this.focus || van.root.position, d = cam.position.distanceTo(focus); van.detail(d < 16); sky.setShadow(d < 16 ? 9 : d < 45 ? 26 : 60); sky.place(d > 80 ? cam.position : focus);
     if (!this.studio.on) { this.land.update(cam.position); this.plants.update(cam.position); this.grass.update(this.focusL ? this.focus : cam.position); } { const g = this.trample || [van.root.position.x, van.root.position.z, 3]; this.grass.u.uPush.value.set(g[0], g[1], g[2], 0); } this.props.update(dt, cam.position);
     this.fade = damp(this.fade, this.fadeGoal, 5, dt); if (Math.abs(this.fade - this.fadeGoal) < .004) this.fade = this.fadeGoal; const o = this.post.out.uniforms; o.uFade.value = this.fade; o.uE.value = sky.exposure; o.uLine.value = van.drawn ? 1 : 0; o.uT.value = this.t % 10;
-    this.r.info.reset(); if (this.tier.reflect && !this.noReflect && !this.studio.on) this.water.reflect(this.r, this.scene, cam, this.W, this.H); else this.water.u.uHasRef.value = 0; this.post.render(this.scene, cam); this.governor(dt);
+    this.r.info.reset(); if (this.tier.reflect && (this.tier.name !== 'phone' || this.keepLens) && !this.noReflect && !this.studio.on) this.water.reflect(this.r, this.scene, cam, this.W, this.H); else this.water.u.uHasRef.value = 0; this.post.render(this.scene, cam); this.governor(dt);
   }
   // Keep it smooth. When frames come slowly, try fewer pixels; if that doesn't speed them up then pixels weren't the trouble (a phone
   // saving its battery is held to 30 a second whatever it draws), so give them straight back. With time to spare, try more.

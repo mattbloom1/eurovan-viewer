@@ -178,6 +178,8 @@
 }
 @media (max-width: 760px) {
   #camp .clock { width: 152px; margin-left: -76px; } #camp .clock p { font-size: 16px; } #camp .stash .food b { font-size: 38px; } #camp .stash .food svg { width: 27px; } #camp .stash svg { width: 21px; margin-left: 3px; } #camp .fancy { max-width: 80px; } #camp .fancy .sn { width: 36px; height: 36px; }
+  /* one under the other at the edge, so the signs stay off the gear */
+  #camp .sign { flex-direction: column; gap: 0; } #camp .sign img { width: 31px; height: 31px; }
   #camp .foe { width: 46vw; } #camp .foe p { font-size: 20px; } #camp .title { top: 27%; }
   /* up here because both thumbs live at the bottom */
   #camp .tip.tip { left: 104px; right: 12px; bottom: auto; top: calc(max(16px, env(safe-area-inset-top)) + 54px); max-width: none; gap: 10px; padding: 8px 12px 8px 6px; } #camp .hud:has(.foe:not([hidden])) ~ .tip.tip { top: calc(max(16px, env(safe-area-inset-top)) + 98px); } #camp .tip :is(img, .sn) { width: 50px; height: 50px; } #camp .tip div:first-child { padding-left: 8px; } #camp .tip b { font-size: 18px; } #camp .tip p { font-size: 14px; }

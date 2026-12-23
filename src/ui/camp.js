@@ -234,11 +234,12 @@ export class CampUI {
     const { w, h } = g.E, t = touchy(), top = 122 + (this.tip.classList.contains('on') && w < 760 ? 74 : 0) + (this.foe.hidden ? 0 : 20), sheet = set ? this.set.offsetHeight + 26 : 0, L = []
     this.signs.forEach((s, i) => {
       const who = P && P[i] && Object.entries(P[i]).sort((a, b) => !!BOSSES[b[0]] - !!BOSSES[a[0]] || b[1] - a[1]).slice(0, 3), on = !!who?.length && !g.held; s.e.classList.toggle('on', on); if (!on) return
-      const X = N.exits[i], p = g.project(X.x, g.camp.h(X.x, X.z), X.z), key = who.join(); if (key !== s.key) { s.key = key; s.e.replaceChildren(...who.map(([id, n]) => el('span', {}, this.img(id), BOSSES[id] ? '' : String(n)))); s.w = s.e.offsetWidth }
+      const X = N.exits[i], p = g.project(X.x, g.camp.h(X.x, X.z), X.z), key = who.join(); if (key !== s.key) { s.key = key; s.e.replaceChildren(...who.map(([id, n]) => el('span', {}, this.img(id), BOSSES[id] ? '' : String(n)))); s.w = s.e.offsetWidth; s.h = s.e.offsetHeight }
       const hw = s.w / 2 + 4, left = p.x < w / 2; if (p.off) { p.x = w - p.x; p.y = h * 2 }
-      s.x = Math.min(w - hw, Math.max(hw, p.x)); s.y = Math.min(h - (sheet || (t && s.x > w - 190 - hw ? 330 : 80)), Math.max(top, p.y)); s.e.classList.toggle('left', left); L.push(s)
+      s.x = Math.min(w - hw, Math.max(hw, p.x)); s.y = Math.min(h - (sheet || (t && s.x > w - 190 - hw ? 330 : 80)) - s.h / 2 + 21, Math.max(top + s.h / 2 - 21, p.y)); s.e.classList.toggle('left', left); L.push(s)
     })
-    for (let k = 0; k < 3; k++) for (const a of L) for (const b of L) if (a !== b && Math.abs(a.x - b.x) < (a.w + b.w) / 2 + 4 && Math.abs(a.y - b.y) < 46) { const m = (a.y + b.y) / 2, up = a.y < b.y || (a.y === b.y && L.indexOf(a) < L.indexOf(b)); a.y = Math.max(top, m + (up ? -23 : 23)); b.y = Math.max(top + (up ? 46 : 0), m + (up ? 23 : -23)) }
+    for (let k = 0; k < 3; k++) for (const a of L) for (const b of L) { const gap = (a.h + b.h) / 2 + 4; if (a === b || Math.abs(a.x - b.x) > (a.w + b.w) / 2 + 4 || Math.abs(a.y - b.y) >= gap) continue; const [u, d] = a.y < b.y || (a.y === b.y && L.indexOf(a) < L.indexOf(b)) ? [a, b] : [b, a]; u.y = Math.max(top + u.h / 2 - 21, (a.y + b.y - gap) / 2); d.y = u.y + gap }
+    const a = this.wayAt; if (a) for (const s of L) if (Math.abs(s.x - a[0]) < s.w / 2 + 24 && Math.abs(s.y - a[1]) < s.h / 2 + 24) s.y = a[1] + (s.y < a[1] ? -1 : 1) * (s.h / 2 + 24) // never over the marker that points home
     for (const s of L) s.e.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) translate(-50%,-50%)`
   }
   // each control is explained the first time it would help, not before
@@ -267,7 +268,7 @@ export class CampUI {
     }
     for (; i < 6; i++) this.edges[i].classList.remove('on')
     const q = g.project(COOLER.x, g.camp.h(COOLER.x, COOLER.z) + .4, COOLER.z), away = g.stage === 'night' && !(q.x > -10 && q.x < w + 10 && q.y > 0 && q.y < h); this.way.classList.toggle('on', away)
-    if (away) { const dx = q.x - cx, dy = q.y - cy, k = Math.min((cx - m) / Math.max(1, Math.abs(dx)), (cy - m - 60) / Math.max(1, Math.abs(dy))); this.way.style.transform = `translate(${(cx + dx * k).toFixed(1)}px,${(cy + dy * k).toFixed(1)}px)`; this.way.lastChild.style.transform = `rotate(${Math.atan2(dy, dx).toFixed(2)}rad) translate(25px)` }
+    this.wayAt = null; if (away) { const dx = q.x - cx, dy = q.y - cy, k = Math.min((cx - m) / Math.max(1, Math.abs(dx)), (cy - m - 60) / Math.max(1, Math.abs(dy))); this.wayAt = [cx + dx * k, cy + dy * k]; this.way.style.transform = `translate(${(cx + dx * k).toFixed(1)}px,${(cy + dy * k).toFixed(1)}px)`; this.way.lastChild.style.transform = `rotate(${Math.atan2(dy, dx).toFixed(2)}rad) translate(25px)` }
   }
   tips(dt) {
     if (this.tipT > 0) { this.tipT -= dt; if (this.tipT <= 0) { this.tip.classList.remove('on'); this.hint?.classList.remove('hint'); this.hint = null; this.tipT = -.35 } return }
