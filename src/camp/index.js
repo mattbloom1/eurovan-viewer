@@ -123,7 +123,9 @@ export class Game {
     if (E.tier.name !== 'high') E.noReflect = this.stage === 'night' || this.stage === 'light' || (this.stage === 'setup' && this.stageT > 5) // the lake only mirrors while there is time to look at it
     if (this.stage === 'light') { this.flame = min(1, this.stageT / 1.1); if (this.stageT > 1.5) { this.stage = 'night'; this.stageT = 0; this.acc = 0; this.want = {} } }
     if (this.stage === 'night' && !still) {
-      let k = 1; if (this.halt > 0) { this.halt -= dt; k = .06 } if (this.slow > 0) { this.slow -= dt; k *= .32 } run = dt * k; this.acc = min(this.acc + run, STEP * 5)
+      let k = 1; if (this.halt > 0) { this.halt -= dt; k = .06 } if (this.slow > 0) { this.slow -= dt; k *= .32 }
+      // the world holds its breath while you take aim, as long as there is somebody to aim at
+      const w = N.hero.wind, by = w > 0 && w < N.full1 + .3 && N.critters.some(c => N.live(c) && c.y < 2.2 && hypot(c.x - N.hero.x, c.z - N.hero.z) < 5); this.focus = damp(this.focus || 0, by ? 1 : 0, by ? 16 : 30, dt); k *= 1 - .45 * this.focus; run = dt * k; this.acc = min(this.acc + run, STEP * 5)
       while (this.acc >= STEP) { this.acc -= STEP; N.step(STEP, this.input()); if (N.over) break } this.drain(); if (N.over) this.over()
     } else if (N && this.stage === 'after') this.slow = 0
     // the night goes by in the sky
@@ -141,8 +143,9 @@ export class Game {
   look(p, t, fov) { let k = 0; const tall = innerHeight > innerWidth; return (q, dt) => { k += dt; const a = k * .02; this.put(q, [(p[0] * cos(a) - p[2] * sin(a)) * (tall ? 1.35 : 1), p[1] * (tall ? 1.5 : 1), (p[2] * cos(a) + p[0] * sin(a)) * (tall ? 1.35 : 1)], [t[0], t[1] + (tall ? .6 : 0), t[2]], fov * (tall ? 1.35 : 1)) } }
   shot(q, dt) {
     const { E, N, S, eye } = this, asp = E.w / E.h, tall = clamp((1.15 - asp) / .55, 0, 1), h = N.hero, set = this.stage === 'setup' || this.stage === 'light', end = this.stage === 'after' || this.stage === 'cards' || this.stage === 'map' || this.stage === 'end'
-    const kx = set ? 0 : .5 + .44 * tall, kz = set ? 0 : .42 + .42 * tall, D = (20.5 + 3 * tall) * (set ? 1.04 + .3 * tall : end ? .72 + .2 * tall : 1), P = end ? .5 : .87 - .05 * tall, fov = 34 + 9 * tall
-    const tx = end ? 0 : h.x * kx + (set ? 0 : h.vx * .2 + (h.wind > 0 ? cos(h.aim) * 1.1 : 0)), tz = end ? .8 : 1.1 + (h.z - 1.1) * kz + (set ? 0 : h.vz * .15 + (h.wind > 0 ? sin(h.aim) * .9 : 0)) + (set ? .6 + 2.4 * tall : end ? 0 : 1.5 * tall), k = still(this) ? 0 : dt
+    const W = h.wind > 0, lk = W && !set ? min(1, h.wind / N.full1) : 0, L = this.lead ??= { x: 0, z: 0, t: 0 }; if (W) { L.t = .75; L.x = cos(h.aim); L.z = sin(h.aim) } else if (dt && !still(this)) L.t -= dt; const lead = !set && L.t > 0 ? 1.2 + 1.5 * tall : 0
+    const kx = set ? 0 : .5 + .44 * tall, kz = set ? 0 : .42 + .42 * tall, D = (20.5 + 4.2 * tall) * (1 + .05 * lk) * (set ? 1.04 + .3 * tall : end ? .72 + .2 * tall : 1), P = end ? .5 : .87 - .05 * tall, fov = 34 + 9 * tall
+    const tx = end ? 0 : h.x * kx + (set ? 0 : h.vx * .2 + L.x * lead), tz = end ? .8 : 1.1 + (h.z - 1.1) * kz + (set ? 0 : h.vz * .15 + L.z * lead * .8) + (set ? .6 + 2.4 * tall : end ? 0 : 1.5 * tall), k = still(this) ? 0 : dt
     eye.d = eye.d ? damp(eye.d, D, 1.4, k) : D; eye.p = eye.p && !this.fast ? damp(eye.p, P, 1.4, k) : P; eye.x = damp(eye.x, tx, 3.4, k); eye.z = damp(eye.z, tz, 3.4, k); eye.y = damp(eye.y ?? 0, S.h(eye.x, eye.z) - S.base, 3, k)
     this.E.focusL.x = eye.x; this.E.focusL.z = eye.z; this.put(q, [eye.x, eye.y + .8 + sin(eye.p) * eye.d, eye.z + cos(eye.p) * eye.d], [eye.x, eye.y + .8, eye.z], fov)
   }

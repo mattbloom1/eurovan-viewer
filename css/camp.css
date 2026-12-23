@@ -165,13 +165,13 @@
   #camp .tag:hover { background: #fff; } .do:hover { background: var(--red); } .or:hover { color: var(--red); } .pick:hover:not(:disabled) { background: var(--k); color: #fff; } .pick:hover .side svg circle { stroke: var(--k); } .stop:hover { background: #dfe6e8; } .kit:hover:not(:disabled) { background: #f8e790; }
 }
 @media (pointer: coarse) {
-  #camp .acts { left: auto; right: max(18px, env(safe-area-inset-right)); bottom: max(26px, calc(env(safe-area-inset-bottom) + 14px)); display: grid; grid-template: 'b h d' 'p p p' / repeat(3, 60px); gap: 14px 10px; place-items: center; }
+  #camp .acts { left: auto; right: max(18px, env(safe-area-inset-right)); bottom: max(26px, calc(env(safe-area-inset-bottom) + 14px)); display: grid; grid-template: 'b h d' 'p p p' / 60px 60px 60px; gap: 14px 10px; place-items: center; }
   #camp.setup .acts > :not(.cell) { display: none; }
   #camp .act { width: 60px; height: 60px; border-radius: 50%; justify-content: center; background: rgba(23, 25, 27, .6); border: 2px solid #fff; overflow: hidden; } #camp .act :is(kbd, span) { display: none; } #camp .act svg { display: block; position: relative; width: 28px; }
   #camp .act i { inset: auto 0 0; width: 100%; height: calc((1 - var(--cd)) * 100%); background: rgba(255, 255, 255, .35); } #camp .act.wait { border-color: rgba(255, 255, 255, .4); }
   #camp .act[data-k=dash] { grid-area: d; } #camp .act[data-k=horn] { grid-area: h; }
   #camp .pad { grid-area: p; display: grid; place-items: center; width: 128px; height: 128px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .45); color: rgba(255, 255, 255, .7); transition: opacity .1s; } #camp .pad svg { width: 46px; transform: rotate(8deg); } #camp .pad.held { opacity: 0; } #camp.setup .pad { display: none; }
-  #camp .how { left: 0; right: 0; transform: none; bottom: max(210px, calc(env(safe-area-inset-bottom) + 210px)); font-size: 19px; } #camp .how b { position: absolute; bottom: 0; right: 18px; } #camp .how b:first-child { right: auto; left: 34px; bottom: -120px; }
+  #camp .how { left: 0; right: 0; transform: none; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 234px); font-size: 19px; } #camp .how b { position: absolute; bottom: 0; right: 18px; } #camp .how b:first-child { right: auto; left: 34px; bottom: -150px; }
   #camp .act.buy { grid-area: b; background: rgba(23, 25, 27, .6); display: block; } #camp .act.buy div { width: 46px; height: 46px; margin: -4px auto 0; } #camp .act.buy b { display: block; margin-top: -10px; text-align: center; font-size: 19px; -webkit-text-stroke: 4px var(--k); paint-order: stroke fill; text-shadow: none; } #camp .act.buy i { width: 100%; height: calc(var(--full) * 100%); background: rgba(255, 212, 42, .45); }
   #camp .act.buy.can { background: #ffd42a; border-color: #fff; } #camp .act.buy.can i { opacity: 0; } #camp .act.buy.can b { color: #fff; }
   #camp .cell { position: fixed; right: max(18px, env(safe-area-inset-right)); top: calc(max(10px, env(safe-area-inset-top)) + 54px); margin: 0; font-size: 15px; } #camp .cell i { width: 7px; height: 13px; }

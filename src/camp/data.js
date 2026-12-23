@@ -1,6 +1,6 @@
 // Last Campsite: every number and every word that describes a thing. No code that runs the night lives here.
 
-export const HERO = { speed: 5.4, r: .32, dmg: 11, reach: 2.2, arc: 2.2, cd: .26, full: .6, window: .17, slow: .5, tap: 8, send: 20, lunge: .9, dash: 4.2, dashT: .2, dashCd: 2.6, dashDmg: 12, pick: 1.0, magnet: 3.2 }
+export const HERO = { speed: 5.4, r: .32, dmg: 11, reach: 2.2, arc: 2.2, cd: .26, full: .46, window: .17, slow: .5, tap: 8, send: 20, lunge: .9, dash: 4.2, dashT: .2, dashCd: 2.6, dashDmg: 12, pick: 1.0, magnet: 3.2 }
 export const VAN = { charge: 100, beamT: 2.4, beamLen: 13, beamHalf: .42, beamStun: 1.5, hornCost: 18, hornCd: 9, hornR: 7, hornPush: 7 }
 
 // nerve: what it takes to scare one off. w: weight, up to 1.5 can be sent flying. cost: share of a night's budget.

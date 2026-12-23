@@ -52,7 +52,7 @@ export class CampUI {
     this.cell = html('div', 'cell', `<div>${'<i></i>'.repeat(10)}</div><span></span>`)
     const pad = el('div', { className: 'acts' }, this.cell, this.buy, this.acts.horn, this.acts.dash, this.pad = html('div', 'pad', ICON.pan))
     this.halt = html('button', 'halt', ICON.pause); this.halt.setAttribute('aria-label', 'Pause'); this.halt.addEventListener('click', () => this.pause())
-    this.nub = html('div', 'nub', '<i></i>'); this.nub2 = html('div', 'nub aim', '<i></i>'); this.hint = html('div', 'how', touchy() ? '<b>Run</b><b>Hold, let go</b>' : '<b><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> run</b><b>Hold the mouse, let go</b>'); this.tip = html('div', 'tip', ''); this.tip.setAttribute('role', 'status')
+    this.nub = html('div', 'nub', '<i></i>'); this.nub2 = html('div', 'nub aim', '<i></i>'); this.hint = html('div', 'how', touchy() ? '<b>Run</b><b>Hold, then let go</b>' : '<b><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> run</b><b>Hold the mouse, then let go</b>'); this.tip = html('div', 'tip', ''); this.tip.setAttribute('role', 'status')
     for (const f of ["700 20px 'National Park'", '400 16px Archivo']) document.fonts.load(f).catch(() => {}) // so the first sheet opens in its own type
     this.layer = el('div', { className: 'layer' }); this.edges = Array.from({ length: 6 }, () => { const e = html('div', 'edge', '<svg viewBox="0 0 24 24"><path d="M4 3l16 9-16 9z"/></svg>'); this.layer.append(e); return e })
     this.way = html('div', 'edge way', `${ICON.cooler}<svg class="to" viewBox="0 0 24 24"><path d="M6 5l12 7-12 7z"/></svg>`); this.layer.append(this.way)

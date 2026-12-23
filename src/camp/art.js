@@ -73,7 +73,7 @@ export const ICON = {
   cooler: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3.500h20V9H2z" fill="#d23a28"/><path d="M3 10.500h18V21H3z" fill="currentColor"/></svg>',
   dash: line('M3 5l7 7-7 7M12 5l7 7-7 7'),
   horn: line('M3 9v6h4l7 5V4L7 9zM18 8v8M22 5v14'),
-  pan: line('M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM15 15l7 7'),
+  pan: '<svg viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M9.2 1.6a7.6 7.6 0 1 0 4.5 13.7l5.9 6.3a1.7 1.7 0 0 0 2.5-2.3l-6-6.2A7.6 7.6 0 0 0 9.2 1.6zm0 2.3a5.3 5.3 0 1 1 0 10.6 5.3 5.3 0 0 1 0-10.6zm0 1.3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg>',
   pause: line('M8 4v16M16 4v16'),
   x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 3.500C9 9 14 15.500 20.500 21.500M20 2.500C14.500 8 9 14.500 3 20.500" fill="none" stroke="currentColor" stroke-width="3.200" stroke-linecap="round"/></svg>',
 }

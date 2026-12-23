@@ -257,8 +257,8 @@ export class Night {
   // ---- the pan. Hold to wind up, let go to swing: whoever is in front of you flies where you point
   get full1() { return HERO.full * (1 + this.p.heavy) }
   ahead(a = this.hero.aim, k = min(1, this.hero.wind / this.full1), round = false) {
-    const h = this.hero, R = HERO.reach * (1 + this.p.reach) + HERO.lunge * k * .8, W = HERO.arc / 2 * (1 + this.p.reach * .5), l = []
-    for (const c of [...this.critters, ...this.toys]) { if (!c.toy && !this.live(c) || c.y > 2.2) continue; const d = hypot(c.x - h.x, c.z - h.z); if (d < R + c.r * .6 && (round || d < .6 || abs(turn(a, atan2(c.z - h.z, c.x - h.x))) < W + c.r / max(.6, d) * .5)) l.push([d, c]) }
+    const h = this.hero, R = HERO.reach * (1 + this.p.reach) + HERO.lunge * k * .8, W = HERO.arc / 2 * (1 + this.p.reach * .5) * (1 + .5 * k), l = []
+    for (const c of [...this.critters, ...this.toys]) { if (!c.toy && !this.live(c) || c.y > 2.2) continue; const d = hypot(c.x - h.x, c.z - h.z); if (d < R + c.r * .6 && (round || d < 1.1 || abs(turn(a, atan2(c.z - h.z, c.x - h.x))) < W + c.r / max(.6, d) * .5)) l.push([d, c]) }
     return l.sort((p, q) => p[0] - q[0]).map(q => q[1])
   }
   // no aim given: whoever is closest, thieves first
