@@ -10,7 +10,11 @@ jobs:
     timeout-minutes: 20
     strategy:
       fail-fast: false
-      matrix: { width: [1200, 390], scene: [first, round, pages, 3.0.1, 4.overlook.3.dirtbag, 5.camp2.4.cook, 7.0.2.skibum] }
+      matrix:
+        width: [1200, 390]
+        scene: [first, round, pages, 3.0.1, 4.overlook.3.dirtbag, 5.camp2.4.cook, 7.0.2.skibum]
+        # a phone on its side, and a tablet
+        include: [{ width: 844, scene: first }, { width: 844, scene: pages }, { width: 844, scene: 7.0.2.skibum }, { width: 768, scene: first }, { width: 768, scene: pages }]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
