@@ -63,6 +63,7 @@
 #camp .pop.bad { color: #ff8468; } #camp .pop.gold { color: #ffd42a; } #camp .pop.soft { font-size: 18px; }
 #camp .edge { position: absolute; left: 0; top: 0; opacity: 0; } #camp .edge.on { opacity: 1; }
 #camp .edge svg { width: 30px; margin: -15px; fill: #ff5a3c; stroke: var(--k); stroke-width: 1.5; } #camp .edge.drop svg { fill: #fff; }
+#camp .edge.way svg { position: absolute; width: 28px; margin: -14px; fill: revert-layer; stroke: none; } #camp .edge.way .to { width: 16px; margin: -8px; fill: #fff; }
 
 #camp .tip { position: absolute; right: var(--in); bottom: calc(var(--bot) + 62px); max-width: min(360px, calc(100vw - 40px)); display: flex; align-items: center; gap: 12px; padding: 8px 18px 8px 8px; background: #f3f4f0; color: var(--k); opacity: 0; transition: opacity .15s; }
 #camp .tip.on { opacity: 1; }
@@ -169,4 +170,5 @@
   #menu.form > :is(.row, footer) { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
   .keys p { grid-template-columns: 96px 1fr; font-size: 15px; }
 }
+@media (max-height: 800px) and (min-width: 761px) { .trip header { padding: 16px 26px 13px; } .trip h2 { font-size: 76px; } .kit { min-height: 158px; } .kit .pics :is(img, .sn) { width: 66px; height: 66px; } .kit .pics .sn { width: 50px; height: 50px; } .trip section > h4 { padding: 10px 26px 9px; } .trip .row { padding: 13px 26px; } }
 @media (max-height: 520px) and (orientation: landscape) { #camp .title h2 { font-size: 42px; } #camp .pitch > * { padding: 7px 12px; font-size: 13px; } #camp .pitch > * + * { min-height: 56px; } #camp.setup .acts { bottom: 82px; } #camp .foe { top: 46px; } #menu.atlas > .side { min-height: 0; } .pick .pic { height: 104px; } .pick .pic img { width: 100px; height: 100px; } }

@@ -4,6 +4,7 @@ import { GEAR, CRITTERS, BOSSES, SNACKS, TUNES, KITS, SITES, TWISTS, REWARDS } f
 import { STICKERS, NIGHTS, open as unlocked } from '../camp/run.js'
 import { Art, ICON, snack, tune, bag } from '../camp/art.js'
 import { SPOTS } from '../camp/site.js'
+import { COOLER } from '../camp/sim.js'
 import { Clay } from '../camp/view.js'
 import { topo } from '../camp/map.js'
 
@@ -52,6 +53,7 @@ export class CampUI {
     this.halt = html('button', 'halt', ICON.pause); this.halt.setAttribute('aria-label', 'Pause'); this.halt.addEventListener('click', () => this.pause())
     this.nub = html('div', 'nub', '<i></i>'); this.tip = html('div', 'tip', ''); this.tip.setAttribute('role', 'status')
     this.layer = el('div', { className: 'layer' }); this.edges = Array.from({ length: 6 }, () => { const e = html('div', 'edge', '<svg viewBox="0 0 24 24"><path d="M4 3l16 9-16 9z"/></svg>'); this.layer.append(e); return e })
+    this.way = html('div', 'edge way', `${ICON.cooler}<svg class="to" viewBox="0 0 24 24"><path d="M6 5l12 7-12 7z"/></svg>`); this.layer.append(this.way)
     this.set = html('div', 'pitch', ''); this.big = html('div', 'title', '<h2></h2><p></p>')
     this.root.append(this.layer, this.nub, el('div', { className: 'hud' }, this.stash, this.clock, this.foe, pad), this.halt, this.tip, this.set, this.big)
   }
@@ -194,7 +196,7 @@ export class CampUI {
     }
     this.pops = this.pops.filter(p => { p.t += dt; if (p.t > .9) { p.e.remove(); return false } const q = g.project(p.x, p.y + Math.min(p.t, .2) * 2, p.z), s = 1 + Math.max(0, .12 - p.t) * 4; p.e.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px) translate(-50%,-50%) scale(${s.toFixed(2)})`; p.e.style.opacity = p.t > .75 ? (.9 - p.t) / .15 : 1; return true })
   }
-  // snacks on their way out of the picture
+  // snacks on their way out of the picture, and the way back to the cooler
   arrows(N, g) {
     let i = 0; const { w, h } = g.E, m = 34, cx = w / 2, cy = h / 2
     if (g.stage === 'night') for (const c of [...N.critters.filter(c => c.carry.length && N.live(c)), ...N.drops]) {
@@ -203,6 +205,8 @@ export class CampUI {
       e.classList.add('on'); e.classList.toggle('drop', !c.carry); e.style.transform = `translate(${(cx + dx * k).toFixed(1)}px,${(cy + dy * k).toFixed(1)}px) rotate(${Math.atan2(dy, dx).toFixed(2)}rad)`
     }
     for (; i < 6; i++) this.edges[i].classList.remove('on')
+    const q = g.project(COOLER.x, g.camp.h(COOLER.x, COOLER.z) + .4, COOLER.z), away = g.stage === 'night' && !(q.x > -10 && q.x < w + 10 && q.y > 0 && q.y < h); this.way.classList.toggle('on', away)
+    if (away) { const dx = q.x - cx, dy = q.y - cy, k = Math.min((cx - m) / Math.max(1, Math.abs(dx)), (cy - m - 60) / Math.max(1, Math.abs(dy))); this.way.style.transform = `translate(${(cx + dx * k).toFixed(1)}px,${(cy + dy * k).toFixed(1)}px)`; this.way.lastChild.style.transform = `rotate(${Math.atan2(dy, dx).toFixed(2)}rad) translate(25px)` }
   }
   tips(dt) {
     if (this.tipT > 0) { this.tipT -= dt; if (this.tipT <= 0) { this.tip.classList.remove('on'); this.tipT = -.35 } return }

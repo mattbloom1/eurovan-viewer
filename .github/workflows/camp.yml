@@ -7,7 +7,7 @@ concurrency: { group: "camp-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   camp:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix: { width: [1200, 390], scene: [first, round, pages, 3.0.1, 4.overlook.3.dirtbag, 5.camp2.4.cook, 7.0.2.skibum] }

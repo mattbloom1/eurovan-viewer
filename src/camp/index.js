@@ -132,7 +132,7 @@ export class Game {
   shot(q, dt) {
     const { E, N, S, eye } = this, asp = E.w / E.h, tall = clamp((1.15 - asp) / .55, 0, 1), h = N.hero, set = this.stage === 'setup' || this.stage === 'light', end = this.stage === 'after' || this.stage === 'cards' || this.stage === 'map' || this.stage === 'end'
     const kx = set ? 0 : .5 + .4 * tall, kz = set ? 0 : .42 + .36 * tall, D = (20.5 + 9 * tall) * (set ? 1.04 + .16 * tall : end ? .72 : 1), P = end ? .5 : .87 + .08 * tall, fov = 34 + 9 * tall
-    const tx = end ? 0 : h.x * kx + (set ? 0 : h.vx * .22), tz = end ? .8 : 1.1 + (h.z - 1.1) * kz + (set ? 0 : h.vz * .16) + (set ? .6 : 0), k = still(this) ? 0 : dt
+    const tx = end ? 0 : h.x * kx + (set ? 0 : h.vx * .22), tz = end ? .8 : 1.1 + (h.z - 1.1) * kz + (set ? 0 : h.vz * .16) + (set ? .6 + 2.4 * tall : 0), k = still(this) ? 0 : dt
     eye.d = eye.d ? damp(eye.d, D, 1.4, k) : D; eye.p = eye.p && !this.fast ? damp(eye.p, P, 1.4, k) : P; eye.x = damp(eye.x, tx, 3.4, k); eye.z = damp(eye.z, tz, 3.4, k); eye.y = damp(eye.y ?? 0, S.h(eye.x, eye.z) - S.base, 3, k)
     this.E.focusL.x = eye.x; this.E.focusL.z = eye.z; this.put(q, [eye.x, eye.y + .8 + sin(eye.p) * eye.d, eye.z + cos(eye.p) * eye.d], [eye.x, eye.y + .8, eye.z], fov)
   }
