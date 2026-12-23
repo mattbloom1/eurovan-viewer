@@ -8,7 +8,7 @@ import { Clay } from '../camp/view.js'
 import { topo } from '../camp/map.js'
 
 const html = (tag, cls, s) => { const e = document.createElement(tag); e.className = cls; e.innerHTML = s; return e }
-const pct = (a, b) => Math.round((b / a - 1) * 100), touchy = () => matchMedia('(pointer: coarse)').matches, low = s => s[0].toLowerCase() + s.slice(1)
+const pct = (a, b) => Math.round((b / a - 1) * 100), touchy = () => matchMedia('(pointer: coarse)').matches, low = s => s === GEAR.dog.name ? s : s[0].toLowerCase() + s.slice(1)
 // what a night is worth, in climbing grades
 const GRADE = ['', '5.5', '5.6', '5.8', '5.9', '5.10b', '5.10d', '5.12a']
 const btn = (cls, label, click) => el('button', { className: cls, on: { click } }, label)
