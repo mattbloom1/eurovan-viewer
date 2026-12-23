@@ -17,12 +17,13 @@ export class Build {
   }
   text(k) { const p = PARTS[k]; $('#build h2').textContent = p ? p[0] : this.bare ? 'Empty' : 'The build'; $('#build .size').textContent = p ? p[1] : this.bare ? 'Before any of it' : 'Ten pieces'; $('#build .what').textContent = p ? p[2] : this.bare ? 'A bare van, and all the room there is to work with.' : 'Everything that turns the van into a camper. Pick one, or slide them back into place.'; }
   pick(k) {
-    if (k && this.bare) this.empty(false); this.cur = k; for (const [n, b] of Object.entries(this.b)) press(b, n === k); this.text(k); const o = this.app.orbit, narrow = innerWidth < 761; if (k) { this.b[k].scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); const p = PARTS[k][3], h = this.van.float(k, null); this.app.sound.play('get'); this.at = h.c.clone().add(new Vector3(...PIECES[k].off).multiplyScalar(.85)); o.look({ yaw: p.yaw, pitch: p.pitch, d: p.d * 1.14, t: this.at.toArray() }); } else o.look(this.rest());
+    if (k && this.bare) this.empty(false); this.cur = k; for (const [n, b] of Object.entries(this.b)) press(b, n === k); this.text(k); const o = this.app.orbit, narrow = innerWidth < 761; if (k) { this.b[k].scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); const p = PARTS[k][3], h = this.van.float(k, null); this.app.sound.play('get'); this.at = h.c.clone().add(new Vector3(...PIECES[k].off).multiplyScalar(.85)); o.look({ yaw: p.yaw, pitch: p.pitch, d: p.d * 1.14 * this.fit() ** .6, t: this.at.toArray() }); } else o.look(this.rest());
   }
-  rest() { return { yaw: -.95, pitch: .34, d: innerWidth < 761 ? 9.4 : 8.6, t: [0, 1.15, -.2] }; }
+  fit() { return innerWidth < 761 ? 1 : clamp(1.75 / (innerWidth / innerHeight), 1, 1.6); } // squarer windows step back
+  rest() { return { yaw: -.95, pitch: .34, d: innerWidth < 761 ? 9.4 : 8.6 * this.fit(), t: [0, 1.15, -.2] }; }
   empty(on) { this.bare = on; press(this.e, on); this.e.textContent = on ? 'Put it all back' : 'Show it empty'; if (on && this.cur) { this.cur = null; for (const b of Object.values(this.b)) press(b, false); this.app.orbit.look(this.rest()); } this.goal = on ? 0 : +this.r.value; if (!on) this.van.setPieces(null); this.text(this.cur); }
   enter() {
-    const { E, orbit } = this.app, v = this.van; this.on = true; this.bare = false; this.cur = null; for (const b of Object.values(this.b)) press(b, false); this.k = 0; this.goal = 1; this.r.value = 1; press(this.e, false); this.e.textContent = 'Show it empty'; this.text(null); for (const p of ['Door_L', 'Door_R', 'Slider', 'Tailgate', 'PopTop', 'Seat']) v.set(p, 0); this.lens = E.offset; orbit.lim.d = [2.4, 13]; orbit.look(this.rest());
+    const { E, orbit } = this.app, v = this.van; this.on = true; this.bare = false; this.cur = null; for (const b of Object.values(this.b)) press(b, false); this.k = 0; this.goal = 1; this.r.value = 1; press(this.e, false); this.e.textContent = 'Show it empty'; this.text(null); for (const p of ['Door_L', 'Door_R', 'Slider', 'Tailgate', 'PopTop', 'Seat']) v.set(p, 0); this.lens = E.offset; orbit.lim.d = [2.4, 14]; orbit.look(this.rest());
     v.lamps.head = 0; v.lamps.led = 1; E.props.quiet = true;
   }
   leave() { const { E, orbit } = this.app, v = this.van; this.on = false; this.cur = null; v.setPieces(null); orbit.lim.d = [2.6, 14]; E.props.quiet = false; }

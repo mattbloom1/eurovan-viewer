@@ -30,7 +30,7 @@ export function landColors(M) {
     const beach = lk > .01 ? smooth(1.9, .7, h) : 0; mix(c, P.sand, beach); if (h < 0) mix(c, P.mud, smooth(0, -2.5, h)); if (cd[g] < 6) mix(c, P.mud, .6);
     let bare = 0; for (const p of pl) { const d = Math.hypot(x - p.x, z - p.z); if (d < p.r * 1.3) { const t = smooth(p.r * 1.05, p.r * .55, d + n2 * 5) * (p === PLACES.camp2 ? .45 : .85); mix(c, P.dirt, t); bare = Math.max(bare, t); } }
     const rd = M.dist[g]; if (rd < 14) mix(c, P.dirt, smooth(9, 5, rd) * .55);
-    const rock = clamp(smooth(.86, .66, ny + n2 * .09) + smooth(120, 200, h + n1 * 60) * .5);
+    const rock = clamp(smooth(lerp(.62, .80, smooth(15, 60, h)), lerp(.42, .60, smooth(15, 60, h)), ny + n2 * .09) + smooth(120, 200, h + n1 * 60) * .5);
     for (let k = 0; k < 3; k++) col[g * 4 + k] = 255 * Math.sqrt(clamp(c[k])); col[g * 4 + 3] = 255 * rock;
     // grass: how thick, how tall, how green, and distance to the road
     const thick = (1 - rock) * (1 - beach) * (1 - bare) * (h > .5 ? 1 : 0) * (1 - .75 * clamp(s * 1.3)) * (cd[g] < 5 ? 0 : 1) * smooth(175, 135, h);
@@ -41,22 +41,24 @@ export function landColors(M) {
 
 const GROUND_FRAG = `
   float sl = vN2.y; vec4 n0 = texture2D(uNoise, vW.xz * .009), n1 = texture2D(uNoise, vW.xz * .061), n2 = texture2D(uNoise, vW.xz * .37); float dist = length(vW - cameraPosition);
-  float fine = mix(n2.b, .5, smoothstep(20., 160., dist)); vec3 g = vColor.rgb * vColor.rgb; float sp = mix(texture2D(uNoise, vW.xz * 1.31).b, .5, smoothstep(6., 34., dist)); g *= (.66 + .36 * n1.r + .30 * fine + .12 * n0.g) * (.55 + .9 * sp);
+  float fine = mix(n2.b, .5, smoothstep(20., 160., dist)); gG = max(abs(vW.x), abs(vW.z)) < ${HALF}. ? texture2D(uGround, ((vW.xz + ${HALF}.) / ${STEP}. + .5) / ${N}.) : vec4(vColor.rgb, vRock); vec3 g = gG.rgb * gG.rgb; float sp = mix(texture2D(uNoise, vW.xz * 1.31).b, .5, smoothstep(6., 34., dist)); g *= (.66 + .36 * n1.r + .30 * fine + .12 * n0.g) * (.55 + .9 * sp);
   g = mix(g, g * vec3(1.10, 1.02, .86), smoothstep(.45, .75, n1.g));
-  float w = vRock + ((n1.g - .5) * .55 + (n0.r - .5) * .3) * smoothstep(.02, .3, vRock); w = smoothstep(.36, .60, w);
+  float w = gG.a + ((n1.g - .5) * .55 + (n0.r - .5) * .3) * smoothstep(.02, .3, gG.a); w = smoothstep(.36, .60, w);
   vec3 tri = abs(vN2); float str = texture2D(uNoise, vec2(vW.x * .011 + vW.z * .009, vW.y * .055)).r * .6 + texture2D(uNoise, vec2(vW.x + vW.z, vW.y * 2.4) * .06).g * .4;
-  vec3 rock = mix(vec3(.17, .15, .135), vec3(.40, .355, .31), str) * (.75 + .5 * mix(n2.r, .5, smoothstep(30., 220., dist))); rock = mix(rock, vec3(.36, .27, .2), smoothstep(.55, .8, n0.g) * .5);
+  vec3 rock = mix(vec3(.19, .155, .125), vec3(.41, .35, .285), str) * (.75 + .5 * mix(n2.r, .5, smoothstep(30., 220., dist))); rock = mix(rock, vec3(.36, .27, .2), smoothstep(.55, .8, n0.g) * .5);
   g = mix(g, rock, w);
   float sn = smoothstep(uSnow, uSnow + 60., vW.y + (n0.r - .5) * 110. + (n1.r - .5) * 26.) * smoothstep(.42, .70, sl + (n1.g - .5) * .25); g = mix(g, vec3(.80, .84, .92), sn);
   diffuseColor.rgb = g;`;
-const BUMP = a => `{ float r = ${a} * clamp(smoothstep(.15, .6, vRock) + smoothstep(uSnow - 20., uSnow + 60., vW.y), 0., 1.); vec2 q = vec2(vW.x * .8 + vW.y * .35, vW.z * .8 - vW.y * .3); vec4 a1 = texture2D(uNoise, q * .0042), a2 = texture2D(uNoise, q * .017), a3 = texture2D(uNoise, q * .07); vec3 w = vec3(a1.a - .55 + (a2.r - .5) * .9 + (a3.r - .5) * .5, 0., a1.r - .5 + (a2.g - .5) * 1.1 + (a3.g - .5) * .5); normal = normalize(normal + (viewMatrix * vec4(w, 0.)).xyz * r); }`;
+const BUMP = a => `{ float r = ${a} * clamp(smoothstep(.15, .6, gG.a) + smoothstep(uSnow - 20., uSnow + 60., vW.y), 0., 1.); vec2 q = vec2(vW.x * .8 + vW.y * .35, vW.z * .8 - vW.y * .3); vec4 a1 = texture2D(uNoise, q * .0042), a2 = texture2D(uNoise, q * .017), a3 = texture2D(uNoise, q * .07); vec3 w = vec3(a1.a - .55 + (a2.r - .5) * .9 + (a3.r - .5) * .5, 0., a1.r - .5 + (a2.g - .5) * 1.1 + (a3.g - .5) * .5); normal = normalize(normal + (viewMatrix * vec4(w, 0.)).xyz * r); }`;
 const VHEAD = 'attribute float rock; varying float vRock; varying vec3 vN2;', VERT = 'vRock = rock; vN2 = normal;';
 
 export class Land {
   constructor(M, tier) {
-    this.M = M; landColors(M); this.group = new THREE.Group(); const u = { uSnow: { value: 168 } };
+    this.M = M; landColors(M); this.group = new THREE.Group(); const g = this.ground = new THREE.DataTexture(M.col, N, N); g.magFilter = THREE.LinearFilter; g.minFilter = THREE.LinearMipmapLinearFilter; g.generateMipmaps = true; g.anisotropy = 4; g.needsUpdate = true;
+    // colour and rock are read per pixel, so distant, coarser ground keeps the same clean edges as near ground
+    const u = { uSnow: { value: 168 }, uGround: { value: g } };
     const mat = this.mat = new THREE.MeshLambertMaterial({ vertexColors: true }); mat.userData.uniforms = u;
-    atmos(mat, { vertHead: VHEAD, vert: VERT, fragHead: 'varying float vRock; varying vec3 vN2; uniform float uSnow;', frag: GROUND_FRAG, norm: BUMP('1.0') });
+    atmos(mat, { vertHead: VHEAD, vert: VERT, fragHead: 'varying float vRock; varying vec3 vN2; uniform float uSnow; uniform sampler2D uGround; vec4 gG;', frag: GROUND_FRAG, norm: BUMP('1.0') });
     // three grids share every chunk's points; skirts hide the joins between them
     const C = 40, S = C + 1, mk = st => { const t = []; const id = (i, j) => j * S + i; for (let j = 0; j < C; j += st) for (let i = 0; i < C; i += st) t.push(id(i, j), id(i, j + st), id(i + st, j), id(i + st, j), id(i, j + st), id(i + st, j + st));
       const rim = []; for (let i = 0; i <= C; i++) rim.push([id(i, 0), S * S + i], [id(i, C), S * S + S + i], [id(0, i), S * S + 2 * S + i], [id(C, i), S * S + 3 * S + i]);
@@ -85,13 +87,15 @@ export class Land {
       const v = j * S + i, x = (i - R) * F, z = (j - R) * F, r = Math.hypot(x, z), q = Math.max(Math.abs(x), Math.abs(z)); let y;
       const ex = clamp(x, -HALF, HALF), ez = clamp(z, -HALF, HALF), eh = M.ground(ex, ez), d = Math.hypot(x - ex, z - ez);
       const pk = 40 + 720 * smooth(980, 2500, r) * ridge(x * .00085 + 3, z * .00085 + 8, 6) + 150 * ridge(x * .0021, z * .0021, 4) + 120 * smooth(2600, 3900, r);
-      y = lerp(eh, pk, smooth(0, 420, d)); if (q < HALF) y = -80; 
+      // a gap in the eastern range, so the sun can come up through it on Sunday
+      const gx = x - PLACES.pass.x, gz = z - PLACES.pass.z, ga = (Math.atan2(gz, gx) - .165) / .17, gap = 1 - .93 * Math.exp(-ga * ga * ga * ga) * (gx > 0 ? smooth(500, 1100, gx) : 0);
+      y = lerp(eh, pk * gap, smooth(0, 420, d)); if (q < HALF) y = -80; 
       pos[v * 3] = x; pos[v * 3 + 1] = y; pos[v * 3 + 2] = z; const f = smooth(230, 120, y); rk[v] = 255 * (1 - f * .9); const c = [.13, .15, .075]; for (let k = 0; k < 3; k++) col[v * 3 + k] = 255 * Math.sqrt(c[k]);
       if (i < R * 2 && j < R * 2) { const inside = Math.max(Math.abs(x + F / 2), Math.abs(z + F / 2)) < HALF; if (!inside) idx.push(v, v + S, v + 1, v + 1, v + S, v + S + 1); }
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3, true)); g.setAttribute('rock', new THREE.BufferAttribute(rk, 1, true)); g.setIndex(idx); g.computeVertexNormals();
-    const m = new THREE.MeshLambertMaterial({ vertexColors: true }); m.userData.uniforms = { uSnow: { value: 300 } };
-    atmos(m, { vertHead: VHEAD, vert: VERT, fragHead: 'varying float vRock; varying vec3 vN2; uniform float uSnow;', frag: GROUND_FRAG, norm: BUMP('1.5') }); const o = new THREE.Mesh(g, m); o.layers.enable(1); this.group.add(o);
+    const m = new THREE.MeshLambertMaterial({ vertexColors: true }); m.userData.uniforms = { uSnow: { value: 300 }, uGround: u.uGround };
+    atmos(m, { vertHead: VHEAD, vert: VERT, fragHead: 'varying float vRock; varying vec3 vN2; uniform float uSnow; uniform sampler2D uGround; vec4 gG;', frag: GROUND_FRAG, norm: BUMP('1.5') }); const o = new THREE.Mesh(g, m); o.layers.enable(1); this.group.add(o);
   }
   update(c) { for (const m of this.chunks) { const d = Math.max(Math.abs(c.x - m.userData.cx), Math.abs(c.z - m.userData.cz)) - 80; m.geometry = m.userData.geo[d < 60 * this.lod ? 0 : d < 260 * this.lod ? 1 : 2]; } }
 }

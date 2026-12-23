@@ -69,13 +69,13 @@ export class Engine {
     this.fade = damp(this.fade, this.fadeGoal, 5, dt); if (Math.abs(this.fade - this.fadeGoal) < .004) this.fade = this.fadeGoal; const o = this.post.out.uniforms; o.uFade.value = this.fade; o.uE.value = sky.exposure; o.uLine.value = van.drawn ? 1 : 0; o.uT.value = this.t % 10; o.uFlash.value = Math.max(0, o.uFlash.value - dt * 2.2);
     this.r.info.reset(); if (this.tier.reflect && !this.noReflect && !this.studio.on) this.water.reflect(this.r, this.scene, cam, this.W, this.H); this.post.render(this.scene, cam); this.governor(dt);
   }
-  // keep it smooth: trade pixels for frames, a step at a time
+  // keep it smooth: trade pixels for frames, a step at a time. A covered window ticks about once a second; that says nothing about speed
   governor(dt) {
-    if (document.hidden || this.t < 4 || this.hold) return; this.ms = damp(this.ms || 16, dt * 1000, 1.2, dt); this.since = (this.since || 0) + dt; if (this.since < 2.2) return;
+    if (document.hidden || this.t < 4 || this.hold || this.hold2) return; this.ms = damp(this.ms || 16, dt * 1000, 1.2, dt); this.since = (this.since || 0) + dt; if (this.since < 2.2) return;
     if (this.ms > 25 && this.scale > .5) { this.scale = Math.max(.5, this.scale * (this.ms > 40 ? .72 : .86)); this.since = 0; this.resize(); if (this.scale < .75 && !this.noReflect) this.noReflect = true; }
     else if (this.ms < 13 && this.scale < 1 && (this.ups || 0) < 3) { this.ups = (this.ups || 0) + 1; this.scale = Math.min(1, this.scale * 1.15); this.since = -4; this.resize(); }
   }
-  start() { let last = performance.now(); const loop = n => { if (this.dead) return; requestAnimationFrame(loop); const dt = (n - last) / 1000; last = n; if (!document.hidden) this.frame(dt); }; requestAnimationFrame(loop); }
+  start() { let last = performance.now(); const loop = n => { if (this.dead) return; requestAnimationFrame(loop); const dt = (n - last) / 1000; last = n; if (!document.hidden) { this.hold2 = dt > .6 && last > 0 ? 3 : Math.max(0, (this.hold2 || 0) - 1); this.frame(dt); } }; requestAnimationFrame(loop); }
   // a real photo of what the camera sees
   photo(w = 960, h = 640, q = .86) {
     const { r, post, cam } = this, old = { asp: cam.aspect, view: this.offset }; if (!this.shotT || this.shotT.width !== w || this.shotT.height !== h) { this.shotT?.dispose(); this.shotT = new THREE.WebGLRenderTarget(w, h); } cam.clearViewOffset(); cam.aspect = w / h; cam.fov = this.pose.fov; cam.updateProjectionMatrix(); post.size(w, h); post.out.uniforms.uFade.value = 0; post.out.uniforms.uFlash.value = 0; post.render(this.scene, cam, this.shotT);
