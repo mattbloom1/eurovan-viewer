@@ -32,7 +32,7 @@ export class Van {
   }
   constructor(van, pics, canvas, tier) {
     this.root = new THREE.Group(); this.body = new THREE.Group(); this.root.add(this.body); // body = everything that leans; wheels stay on the ground
-    const X = van.userData; this.n = {}; this.pivots = X.pivots; this.moves = X.moves; this.roof = X.roof; this.look = { ...OUTSIDE, ...X.look }; this.pics = pics; this.canvas = canvas; this.tier = tier; this.sweep = { value: 9 }; this.sweepV = { value: 9 };
+    const X = van.userData; this.n = {}; this.pivots = X.pivots; this.moves = X.moves; this.roof = X.roof; this.look = { ...OUTSIDE, ...X.look }; this.look.canvas.c = '#504e4b'; this.look.canvasd.c = '#413f3c'; /* a touch warm, so blue sky does not turn the grey cloth navy */ this.pics = pics; this.canvas = canvas; this.tier = tier; this.sweep = { value: 9 }; this.sweepV = { value: 9 };
     this.k = { paintA: { value: new THREE.Color() }, paintB: { value: new THREE.Color() }, s0: { value: new THREE.Color() }, s1: { value: new THREE.Color() }, s2: { value: new THREE.Color() }, mode: { value: 0 }, dust: { value: 0 }, lift: Object.fromEntries(Object.keys(PIECES).map(p => [p, { value: 0 }])), inv: { value: new THREE.Matrix4() }, sweep: this.sweep, sweepV: this.sweepV, wet: { value: 0 } };
     this.piece = {}; for (const p in PIECES) this.body.add(this.piece[p] = new THREE.Group());
     for (const o of [...van.children]) { this.n[o.name] = o; const p = Object.keys(PIECES).find(k => PIECES[k].n.test(o.name)); (/^(Wheel|Upright)/.test(o.name) ? this.root : p ? this.piece[p] : this.body).add(o); }
