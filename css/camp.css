@@ -82,7 +82,7 @@
 .faces { display: flex; flex: none; } .faces img { width: 54px; height: 54px; margin-right: -8px; }
 
 /* ---- printed pages ---------------------------------------------------------------------------------------------- */
-#menu.form { --stock: #f3f4f0; background: var(--stock); color: var(--k); border-radius: 0; width: min(900px, calc(100vw - 32px)); font: 400 15px/1.4 var(--ar); animation: none; word-spacing: .05em; }
+#menu.form { --stock: #f3f4f0; background: var(--stock); color: var(--k); border-radius: 0; outline: 0; width: min(900px, calc(100vw - 32px)); font: 400 15px/1.4 var(--ar); animation: none; word-spacing: .05em; }
 #menu.form::backdrop { background: rgba(12, 14, 15, .55); }
 #menu.form > :is(.row, footer) { position: sticky; bottom: 0; z-index: 1; background: var(--stock); border-top: 1px solid var(--k); }
 #menu.form h2, .form h3 { font-family: var(--np); letter-spacing: -.005em; }

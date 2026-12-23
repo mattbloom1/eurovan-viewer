@@ -25,7 +25,7 @@ export class Game {
   async begin({ kit = 'weekend', hard = 0, resume = false, seed } = {}) {
     const E = this.E; this.camp ??= new Camp(E); this.was = { ref: E.noReflect, fire: [...E.props.fireOn] }
     this.run = resume && this.kept ? Run.unpack(this.kept, this.save) : new Run(kit, { seed: seed ?? (Math.random() * 1e9 | 0), hard, save: this.save })
-    this.keys = {}; this.want = {}; this.stick = this.mouse = null; this.paused = false; E.on(this.tick); E.keepLens = true; if (E.tier.name !== 'high') E.noReflect = true
+    this.keys = {}; this.want = {}; this.stick = this.mouse = null; this.paused = false; E.on(this.tick); E.keepLens = true
     if (this.run.stage === 'cards' || (this.run.stage === 'map' && this.run.night > 1)) await this.arrive(true); else { if (this.run.stage === 'map') this.run.go(0); await this.arrive() }
   }
   leave() {
@@ -42,7 +42,7 @@ export class Game {
     const [x, z] = S.out(0, 1); this.focus.set(x, S.base, z); E.focus = this.focus; E.trample = [x, z, 7]; E.sky.lift = .7; E.focusL = { x: 0, z: 1.5 }
     this.h = quiet ? DAWN : DUSK; E.hour = this.h % 24; E.hourGoal = null; this.eye.x = 0; this.eye.z = 1.5; this.eye.d = 0; this.slow = 0; this.halt = 0; this.acc = 0; this.held = null; this.sel = null; this.bot = this.auto ? new Bot(N, this.auto) : null
     if (quiet) { E.setShot(this.look([8.5, 2.4, 10], [0, 1.3, 0], 34), 0); this.stage = run.stage; if (run.stage === 'cards') this.ui.dawn(run); else this.ui.map(run); return }
-    place(N); this.ways(); this.stage = 'setup'; this.kept = run.pack(); this.store(); E.setShot(this.look([7.2, 1.7, 9.4], [.3, 1.35, 0], 34), 0); this.ui.arrive(run, N); this.sound.scene('setup'); this.lookT = 1.7
+    place(N); this.ways(); this.stage = 'setup'; this.stageT = 0; this.kept = run.pack(); this.store(); E.setShot(this.look([7.2, 1.7, 9.4], [.3, 1.35, 0], 34), 0); this.ui.arrive(run, N); this.sound.scene('setup'); this.lookT = 1.7
   }
   parkVan() { const { E, S } = this, v = E.van, [x, z] = S.out(0, 0), a = S.yaw + PI / 2 - this.vanYaw; E.park(x, z, a); v.setPieces(null); v.explode(0); v.bedMode('day'); for (const p of ['Door_L', 'Door_R', 'Tailgate', 'Seat']) v.set(p, 0); v.set('PopTop', 1); v.set('Slider', 1); v.snap(); v.steer = 0; v.lamps.head = 0; v.lamps.brake = 0; v.lamps.led = 1 }
   burn(k) { if (abs(k - (this.fireAt ?? -1)) < .01) return; this.fireAt = k; const { S, E } = this, f = S.fire, [x, z] = S.out(f.x, f.z), p = E.props.fires[this.fireI]; if (S.own) E.props.setFire(this.fireI, p[0], p[1], p[2], k); else E.props.setFire(this.fireI, x, S.h(f.x, f.z) + .12, z, k) }
@@ -109,6 +109,7 @@ export class Game {
   }
   frame(dt) {
     const { E, N, S, camp } = this; if (!S) return; const still = this.paused; this.stageT = (this.stageT || 0) + dt; let run = 0
+    if (E.tier.name !== 'high') E.noReflect = this.stage === 'night' || this.stage === 'light' || (this.stage === 'setup' && this.stageT > 5) // the lake only mirrors while there is time to look at it
     if (this.stage === 'light') { this.flame = min(1, this.stageT / 1.1); if (this.stageT > 1.5) { this.stage = 'night'; this.stageT = 0; this.acc = 0; this.want = {} } }
     if (this.stage === 'night' && !still) {
       let k = 1; if (this.halt > 0) { this.halt -= dt; k = .06 } if (this.slow > 0) { this.slow -= dt; k *= .32 } run = dt * k; this.acc = min(this.acc + run, STEP * 5)

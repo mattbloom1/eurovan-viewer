@@ -155,7 +155,7 @@ export class CampUI {
   pause() {
     const g = this.g; if (g.paused || this.blocked() || !g.playing()) return; g.paused = true; g.keys = {}; g.stick = g.mouse = null; const t = touchy(), k = (a, b) => el('p', {}, el('b', {}, a), el('span', {}, b)), S = this.app.sound, word = () => S.on ? 'Sound is on' : 'Sound is off'
     const snd = btn('or', word(), () => { press($('#sound'), S.toggle()); snd.textContent = word() })
-    this.open('rest', () => this.resume(), title('Paused'), el('div', { className: 'keys' }, k(t ? 'Drag' : 'WASD', 'Run. The pan swings on its own.'), k(t ? 'Dash' : 'Space', 'Dash. Small ones get knocked over.'), k(t ? 'Horn' : 'E', 'Horn. Shoves everything near the van.'), k(t ? 'High beams' : 'F', 'High beams. Stops whatever is in front of the van.'), k(t ? 'Yellow tags' : 'R', t ? 'Tap one to spend caps on that gear.' : 'Spend caps on the closest gear, or click its yellow tag.')),
+    this.open('rest', () => this.resume(), title('Paused'), el('div', { className: 'keys' }, k(t ? 'Drag' : 'WASD', 'Run. The pan swings on its own.'), k(t ? 'Dash' : 'Space', t ? 'Knocks small critters over.' : 'Dash. Knocks small critters over.'), k(t ? 'Horn' : 'E', t ? 'Shoves everything near the van.' : 'Horn. Shoves everything near the van.'), k(t ? 'High beams' : 'F', t ? 'Stop whatever is in front of the van.' : 'High beams. Stop whatever is in front of the van.'), k(t ? 'Yellow tags' : 'R', t ? 'Tap one to spend caps on that gear.' : 'Spend caps on the closest gear, or click its yellow tag.')),
       this.packed(g.run), el('div', { className: 'row' }, btn('do', 'Keep playing', () => this.resume()), snd, btn('or', 'Leave camp', () => this.app.go('home'))))
   }
   resume() { this.close(); this.g.paused = false }
