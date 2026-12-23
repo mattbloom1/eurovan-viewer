@@ -16,9 +16,9 @@ export const CRITTERS = {
   bear:      { name: 'Bear', many: 'Bears', nerve: 300, speed: 1.6, r: .85, w: 8, cost: 15, caps: 7 },
 }
 export const BOSSES = {
-  lid:   { name: 'Lid', line: 'Raccoon. Brought a trash can lid.', nerve: 520, speed: 2.0, r: .75, w: 6, caps: 30 },
-  honk:  { name: 'Gander', line: 'Lead goose. Bites.', nerve: 470, speed: 3.0, r: .6, w: 5, caps: 30 },
-  moose: { name: 'Bull moose', line: 'Thinks the van is another moose.', nerve: 1150, speed: 2.0, r: 1.05, w: 12, caps: 40 },
+  lid:   { name: 'Lid', line: 'Raccoon. Brought a trash can lid.', nerve: 700, speed: 2.0, r: .75, w: 6, caps: 30 },
+  honk:  { name: 'Gander', line: 'Lead goose. Bites.', nerve: 570, speed: 3.0, r: .6, w: 5, caps: 30 },
+  moose: { name: 'Bull moose', line: 'Thinks the van is another moose.', nerve: 1450, speed: 2.0, r: 1.05, w: 12, caps: 40 },
   naps:  { name: 'Bear 12', line: 'Tagged twice. Knows what a cooler is.', nerve: 2300, speed: 1.75, r: 1.15, w: 14, caps: 60 },
 }
 
