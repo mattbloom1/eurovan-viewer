@@ -20,7 +20,7 @@ npx serve .
 
 ## The model
 
-`assets/van.glb` (desktop) and `assets/van-lite.glb` (phones) are made from the Blender file in the model repository, by the scripts in `Blender/_agents/v51_photo_match/web/`.
+`assets/van.glb` (desktop), `assets/van-lite.glb` (phones), `assets/canvas.bin` (the pop top cloth in ten positions) and `assets/tex` (timber, cloth and plastic surfaces) are made from the scripts in `Blender/_agents/v54_remodel/web/`.
 
 ## Checks
 
