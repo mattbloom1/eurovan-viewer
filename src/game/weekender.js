@@ -8,7 +8,7 @@ import { U } from '../world/sky.js';
 const V3 = THREE.Vector3, KEY = 'ev-weekender-1';
 export const THINGS = {
   bed: { name: 'The bed', line: 'Slats, two cushions and a duvet. Somewhere to sleep.' }, lights: { name: 'The lights', line: 'Warm strips along both walls.' }, kitchen: { name: 'The kitchen', line: 'A small sink, with the water cans under it.' }, fridge: { name: 'The fridge', line: 'Cold milk, two days from a shop.' },
-  power: { name: 'The power', line: 'One big battery that runs everything else.' }, heat: { name: 'The heater', line: 'Runs on diesel. The nights up here are cold.' }, storage: { name: 'The cupboards', line: 'Overhead lockers and a tall closet.' }, desk: { name: 'The desk', line: 'Turn the passenger seat around and it is an office.' },
+  power: { name: 'The power', line: 'One big battery that runs everything else.' }, heat: { name: 'The heater', line: 'It burns the van\u2019s own gas. The nights up here are cold.' }, storage: { name: 'The closets', line: 'Three doors, with room for jackets, shoes and rope.' }, desk: { name: 'The desk', line: 'Turn the passenger seat around and it is an office.' },
 };
 const SAT = { kitchen: 'barn', heat: 'springs', power: 'mill', storage: 'cabin', desk: 'overlook', fridge: 'store' };
 export class Weekender {

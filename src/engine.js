@@ -11,9 +11,9 @@ import { Props } from './world/props.js';
 import { Van, LINES } from './van/van.js';
 
 export const TIERS = {
-  high: { name: 'high', shadow: 2048, trees: 1, near: 85, nearMax: 420, shrubs: 500, grass: 42000, grassR: 42, reflect: .5, msaa: 4, lod: 1, ratio: 2, van: 'van.glb' },
-  mid: { name: 'mid', shadow: 2048, trees: 1, near: 60, nearMax: 260, shrubs: 300, grass: 20000, grassR: 32, reflect: .35, msaa: 4, lod: .8, ratio: 1.5, van: 'van.glb' },
-  phone: { name: 'phone', shadow: 1024, trees: .7, near: 42, nearMax: 130, shrubs: 120, grass: 9000, grassR: 22, reflect: 0, msaa: 2, lod: .5, ratio: 2, van: 'van-lite.glb' },
+  high: { name: 'high', shadow: 2048, trees: 1, near: 85, nearMax: 420, shrubs: 500, grass: 42000, grassR: 42, reflect: .5, msaa: 4, lod: 1, ratio: 2, van: 'van.glb', canvas: 'canvas.bin' },
+  mid: { name: 'mid', shadow: 2048, trees: 1, near: 60, nearMax: 260, shrubs: 300, grass: 20000, grassR: 32, reflect: .35, msaa: 4, lod: .8, ratio: 1.5, van: 'van.glb', canvas: 'canvas.bin' },
+  phone: { name: 'phone', shadow: 1024, trees: .7, near: 42, nearMax: 130, shrubs: 120, grass: 9000, grassR: 22, reflect: 0, msaa: 2, lod: .5, ratio: 2, van: 'van-lite.glb', canvas: 'canvas.bin' },
 };
 export function pickTier() {
   const q = new URLSearchParams(location.search).get('q'); if (TIERS[q]) return TIERS[q];
@@ -31,7 +31,7 @@ export class Engine {
   }
   async build(onStep, url, data) {
     const step = async (k, t) => { onStep?.(k, t); await breathe(); }, S = this.scene, T = this.tier, r = this.r;
-    let got = 0; const load = Van.load(url + T.van, (a, b) => { got = b ? a / b : Math.min(1, a / 3.2e6); onStep?.(null, null, got); }, data);
+    let got = 0; const load = Van.load(url, T, (a, b) => { got = b ? a / b : Math.min(1, a / (T.name === 'phone' ? 4e6 : 8e6)); onStep?.(null, null, got); }, data);
     await step(.05, 'Raising the mountains'); this.M = buildMap(); await step(.2, 'Hanging the sky'); this.sky = new Sky(S, r, T); this.land = new Land(this.M, T); S.add(this.land.group);
     await step(.35, 'Planting aspens'); this.plants = new Plants(this.M, r, T); S.add(this.plants.group); await step(.55, 'Letting the grass grow'); this.grass = new Grass(this.land, T); S.add(this.grass.mesh);
     await step(.62, 'Filling the lake'); this.water = new Water(this.M, this.land, T); S.add(this.water.group); this.props = new Props(this.M, T); S.add(this.props.group); this.post = new Post(r, T); this.studio = new Studio(this);
