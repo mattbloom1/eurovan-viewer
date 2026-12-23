@@ -81,7 +81,7 @@ export class Sparks {
   }
 }
 
-// marks on the ground. SHAPES: 0 light pool, 1 range ring, 2 shock ring, 3 paw, 4 splat, 5 strip (a charge), 6 fan (high beams), 7 dashed ring, 8 disc (danger), 9 soft dark, 10 star pip
+// marks on the ground. SHAPES: 0 light pool, 1 range ring, 2 shock ring, 3 paw, 4 splat, 5 strip (a charge), 6 fan (high beams), 7 dashed ring, 8 disc (danger), 9 soft dark, 10 star pip, 11 pan swoosh
 export class Marks {
   constructor(parent, cap) {
     this.cap = cap; this.list = []; const [g, o] = quad(cap, ['mP', 'mC', 'mE']); this.g = g; this.o = o; this.n = 0
@@ -93,6 +93,7 @@ export class Marks {
         else if (k == 4) { float n = texture2D(uNoise, vec2(atan(q.y, q.x) * .32, vE.w * 3.)).r; a = smoothstep(.03, -.03, d - .45 - .55 * n * n * 1.6); } else if (k == 5) { float e = max(abs(q.x), abs(q.y)); float s = fract(q.x * vE.w - uTime * 1.8 + abs(q.y) * .5); a = smoothstep(1., .9, abs(q.y)) * smoothstep(1., .92, abs(q.x)) * (.28 + .4 * step(.5, s) + .4 * smoothstep(.84, .92, abs(q.y))); }
         else if (k == 6) { vec2 p = vec2(q.x * .5 + .5, q.y * vE.w); float r = p.x, t = abs(atan(p.y, max(p.x, .001))); a = smoothstep(vE.w * 1.02, vE.w * .55, tan(t)) * smoothstep(1., .55, length(p)) * smoothstep(0., .04, r) * (1.4 - r); } else if (k == 7) a = smoothstep(1., 1. - w, d) * smoothstep(.92 - w, .93, d) * step(.45, fract(atan(q.y, q.x) * 3.82 + uTime * .25));
         else if (k == 8) a = smoothstep(1., 1. - w, d) * (.16 + .5 * smoothstep(.90 - w, .95, d) + .4 * smoothstep(.03, 0., abs(d - vE.w))); else if (k == 9) a = smoothstep(1., .25, d);
+        else if (k == 11) { float t = abs(atan(q.y, q.x)) / vE.w; a = smoothstep(1., .96, d) * smoothstep(.45, .95, d) * smoothstep(1., .3, t); }
         else { float t = atan(q.x, -q.y); a = smoothstep(.10, 0., d - mix(.42, .95, pow(abs(cos(t * 2.5)), 3.))); }
         if (a < .004) discard; gl_FragColor = vec4(vC.rgb * a, a * vC.a); }` })
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5; parent.add(this.mesh)
