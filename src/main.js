@@ -25,6 +25,8 @@ app.go = async (mode, first) => {
     const v = E.van; if (mode === 'home') { orbit.look(HOME, first); v.set('PopTop', 1); v.set('Slider', 1); v.lamps.led = 1; v.lamps.head = 0; E.hourGoal = HOUR; E.hourK = 2.4; } if (mode === 'explore') { orbit.look({ yaw: -.78, pitch: .16, d: innerWidth < 761 ? 9.4 : 9.7, t: [0, innerWidth < 761 ? 1.1 : 1.32, 0], fov: 32 }, first); if (was === 'build') { v.set('PopTop', 1); v.set('Slider', 1); E.hourGoal = HOUR; } explore.enter(); } if (mode === 'build') build.enter();
   } finally { app.busy = false; }
 };
+// closing the trip sheet: back to the front page, whether or not a trip was running
+app.home = () => { if (app.mode === 'play') return app.go('home'); mark('home'); };
 app.drive = async opt => { const { E, game, orbit } = app; app.busy = true; try { orbit.on = false; app.sound.start(); E.fadeGoal = 1; await wait(620); app.mode = 'play'; body.dataset.mode = 'play'; E.offsetGoal = null; E.offset = null; E.shot = null; await game.begin(opt); E.fade = 1; E.fadeGoal = 0; } finally { app.busy = false; } };
 const mark = m => { for (const b of $$('#top nav button')) if (b.dataset.go === m) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); };
 

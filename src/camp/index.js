@@ -29,7 +29,7 @@ export class Game {
     if (this.run.stage === 'cards' || (this.run.stage === 'map' && this.run.night > 1)) await this.arrive(true); else { if (this.run.stage === 'map') this.run.go(0); await this.arrive() }
   }
   leave() {
-    const E = this.E; E.off(this.tick); this.stage = ''; this.camp?.show(false); E.trample = null; E.sky.lift = 0; E.sky.hour = -1; E.keepLens = false; E.noReflect = this.was?.ref; E.focus = null; E.focusL = null; E.shake = 0; U.uVan.value.w = 0; this.S = null; this.N = null; this.sound.stop(); this.ui.clear()
+    const E = this.E; E.off(this.tick); this.stage = ''; this.camp?.show(false); E.trample = null; E.sky.lift = 0; E.sky.hour = -1; E.keepLens = false; E.noReflect = this.was?.ref; E.focus = null; E.focusL = null; E.shake = 0; E.shot = null; U.uVan.value.w = 0; this.S = null; this.N = null; this.sound.stop(); this.ui.clear()
     const F = E.props; F.setFire(F.fires.length - 1, 0, -60, 0, 0); this.was?.fire.forEach((k, i) => { if (i < F.fires.length - 1) { const p = F.fires[i]; F.setFire(i, p[0], p[1], p[2], 1) } F.fireOn[i] = k })
   }
   // drive to the next place: a quiet look around (map) or set up camp
