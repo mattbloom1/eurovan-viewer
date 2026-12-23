@@ -71,7 +71,7 @@ export class Run {
   }
   deal(kind, n) {
     if (kind === 'food') { return [{ kind: 'food', n: 5 }, ...this.deal('snack', 1), ...this.deal('tune', 1)].slice(0, 3) }
-    if (kind === 'shop') { const c = [...this.deal('gear', 2), ...this.deal('snack', 2), ...this.deal('tune', 1), { kind: 'food', n: 2 }]; for (const q of c) q.price = q.kind === 'food' ? 10 : q.kind === 'snack' ? 22 : q.kind === 'gear' ? (q.up ? 26 : 24) : 28; return c }
+    if (kind === 'shop') { const c = [...this.deal('gear', 2), ...this.deal('snack', 2), ...this.deal('tune', 1), { kind: 'food', n: 2 }]; for (const q of c) q.price = q.kind === 'food' ? 10 : q.kind === 'snack' ? 22 : q.kind === 'gear' ? (q.up ? 6 + q.up * 10 : 24) : 28; return c }
     let pool = []
     if (kind === 'gear') pool = this.shuffle([...this.open.gear]).map(id => { const g = this.gear.find(g => g.id === id); return g ? { kind, id, up: g.lv + 1 } : { kind, id } }).filter(c => (!c.up || c.up <= TOP) && (c.up || this.gear.length < SLOTS)).sort((a, b) => (a.up ? .4 : 0) - (b.up ? .4 : 0) + (this.rnd() - .5) * .5)
     if (kind === 'snack') pool = this.shuffle([...this.open.snacks]).filter(id => !this.special.includes(id) && !(id === 'cake' && this.cake)).map(id => ({ kind, id }))

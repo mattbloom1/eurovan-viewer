@@ -7,10 +7,10 @@ concurrency: { group: "camp-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   camp:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 12
     strategy:
       fail-fast: false
-      matrix: { width: [1440, 390], scene: [first, pages, 3.0.1, 4.overlook.3.dirtbag, 5.camp2.4.cook, 7.0.2.skibum] }
+      matrix: { width: [1200, 390], scene: [first, pages, 3.0.1, 4.overlook.3.dirtbag, 5.camp2.4.cook, 7.0.2.skibum] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
