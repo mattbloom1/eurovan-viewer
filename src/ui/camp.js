@@ -232,14 +232,14 @@ export class CampUI {
     this.signT = g.lookT > 0 ? 2 : (this.signT || 0) - dt; const set = g.stage === 'setup' && this.signT <= 0 /* the camera is over the camp by then */, night = g.stage === 'night' || g.stage === 'light', nx = N.plan[N.next]?.wave; let P = null
     if (set) P = N.trails.map((_, i) => N.pushes.reduce((o, p) => { for (const k in p[i]) o[k] = (o[k] || 0) + p[i][k]; return o }, {})); else if (night) { if (nx !== undefined) { this.push = nx; this.pushT = 2.6 } else this.pushT = (this.pushT || 0) - dt; if (this.pushT > 0) P = N.pushes[this.push] }
     const { w, h } = g.E, t = touchy(), top = 122 + (this.tip.classList.contains('on') && w < 760 ? 74 : 0) + (this.foe.hidden ? 0 : 20), sheet = set ? this.set.offsetHeight + 26 : 0, L = []
-    const at = this.wayAt, full = at ? [[at[0] - 24, at[1] - 24, at[0] + 24, at[1] + 24]] : []; if (set) for (const G of N.gear) { const p = g.project(G.x, g.camp.h(G.x, G.z) + .5, G.z); full.push([p.x - 30, p.y - 78, p.x + 30, p.y + 30]) }
+    const at = this.wayAt, full = [[w - 110, 0, w, 54]]; if (at) full.push([at[0] - 24, at[1] - 24, at[0] + 24, at[1] + 24]); if (set) for (const G of N.gear) { const p = g.project(G.x, g.camp.h(G.x, G.z) + .5, G.z); full.push([p.x - 30, p.y - 78, p.x + 30, p.y + 30]) }
     this.signs.forEach((s, i) => {
       const who = P && P[i] && Object.entries(P[i]).sort((a, b) => !!BOSSES[b[0]] - !!BOSSES[a[0]] || b[1] - a[1]).slice(0, 3), on = !!who?.length && !g.held; s.e.classList.toggle('on', on); if (!on) return
       const X = N.exits[i], p = g.project(X.x, g.camp.h(X.x, X.z), X.z), key = who.join(); if (key !== s.key) { s.key = key; s.e.replaceChildren(...who.map(([id, n]) => el('span', {}, this.img(id), BOSSES[id] ? '' : String(n)))); s.w = s.e.offsetWidth; s.h = s.e.offsetHeight }
       const hw = s.w / 2 + 4, left = p.x < w / 2; if (p.off) { p.x = w - p.x; p.y = h * 2 }
-      s.x = Math.min(w - hw, Math.max(hw, p.x)); s.e.classList.toggle('left', left); L.push(s)
+      s.x = Math.min(w - hw - (t && !set && h < 480 ? 190 : 0) /* a phone on its side has buttons all the way up that edge */, Math.max(hw, p.x)); s.e.classList.toggle('left', left); L.push(s)
       // as near its trail as it can get without sitting on your gear, a price, the way home or another sign
-      const lo = top + s.h / 2 - 21, hi = h - (sheet || (t && s.x > w - 190 - hw ? 330 : 80)) - s.h / 2 + 21, want = Math.min(hi, Math.max(lo, p.y)), free = y => !full.some(([a, b, c, d]) => s.x + s.w / 2 > a && s.x - s.w / 2 < c && y + s.h / 2 > b && y - s.h / 2 < d)
+      const lo = top + s.h / 2 - 21, hi = h - (sheet || (t && s.x > w - 189 - hw ? 330 : 80)) - s.h / 2 + 21, want = Math.min(hi, Math.max(lo, p.y)), free = y => !full.some(([a, b, c, d]) => s.x + s.w / 2 > a && s.x - s.w / 2 < c && y + s.h / 2 > b && y - s.h / 2 < d)
       s.y = want; for (let k = 8; !free(s.y) && k < h; k += 8) { const y = [want + k, want - k].find(y => y >= lo && y <= hi && free(y)); if (y) { s.y = y; break } }
       full.push([s.x - s.w / 2 - 4, s.y - s.h / 2 - 4, s.x + s.w / 2 + 4, s.y + s.h / 2 + 4])
     })
