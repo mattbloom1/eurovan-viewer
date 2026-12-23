@@ -52,6 +52,7 @@ export class CampUI {
     const pad = el('div', { className: 'acts' }, this.cell, this.acts.beams, this.acts.horn, this.acts.dash)
     this.halt = html('button', 'halt', ICON.pause); this.halt.setAttribute('aria-label', 'Pause'); this.halt.addEventListener('click', () => this.pause())
     this.nub = html('div', 'nub', '<i></i>'); this.tip = html('div', 'tip', ''); this.tip.setAttribute('role', 'status')
+    for (const f of ["700 20px 'National Park'", '400 16px Archivo']) document.fonts.load(f).catch(() => {}) // so the first sheet opens in its own type
     this.layer = el('div', { className: 'layer' }); this.edges = Array.from({ length: 6 }, () => { const e = html('div', 'edge', '<svg viewBox="0 0 24 24"><path d="M4 3l16 9-16 9z"/></svg>'); this.layer.append(e); return e })
     this.way = html('div', 'edge way', `${ICON.cooler}<svg class="to" viewBox="0 0 24 24"><path d="M6 5l12 7-12 7z"/></svg>`); this.layer.append(this.way)
     this.set = html('div', 'pitch', ''); this.big = html('div', 'title', '<h2></h2><p></p>')
