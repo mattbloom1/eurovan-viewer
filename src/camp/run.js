@@ -32,6 +32,9 @@ export class Run {
     this.bosses = [this.rnd() < .5 ? 'lid' : 'honk', 'moose', 'naps']
     this.stops = this.choices()
   }
+  // a trip as plain data and back, for the save
+  pack() { const o = { ...this, open: 0, rnd: 0 }; delete o.open; delete o.rnd; return JSON.parse(JSON.stringify(o)) }
+  static unpack(o, save) { const r = new Run(o.kit, { seed: o.seed, hard: o.hard, save }); Object.assign(r, JSON.parse(JSON.stringify(o))); for (const g of r.gear) r.open.gear.add(g.id); r.rnd = rand(o.seed * 7919 + 13 + o.night * 977 + (o.picks || 0)); return r }
   bossFor(n) { return n === 3 ? this.bosses[0] : n === 5 ? this.bosses[1] : n === 7 ? this.bosses[2] : '' }
   shuffle(a) { a = [...a]; for (let i = a.length; i-- > 1;) { const j = floor(this.rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
   // two or three places to go next, each with its crowd, its twist and what you find there in the morning

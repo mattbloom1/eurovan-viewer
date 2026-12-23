@@ -4,7 +4,7 @@ import { SITES } from './data.js'
 const { cos, sin, hypot, atan2, PI, min, max, floor, round } = Math
 const TAU = PI * 2, R = 24
 // at: middle of camp. yaw: how far the view is turned from north. fire: a ring that is already there, in local meters. first: where the first trail would rather be
-const SPOTS = {
+export const SPOTS = {
   camp1: { at: [-61, 209], yaw: 0, fire: [-5, -1] }, camp2: { at: [454.9, -251.1], yaw: 3.0141, fire: [4.4, 3.4], first: .5 },
   store: { at: [398, 462] }, barn: { at: [-576, 58], first: .1 }, springs: { at: [-314, 436], first: .45 }, mill: { at: [96, 476] }, overlook: { at: [716, 250], first: .95 }, cabin: { at: [-560, -260], first: .4 }, pass: { at: [-146, -748] },
 }

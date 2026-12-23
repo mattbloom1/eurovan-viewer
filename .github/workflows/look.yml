@@ -6,6 +6,7 @@ permissions: { contents: read }
 concurrency: { group: "look-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   look:
+    if: ${{ !contains(github.event.head_commit.message, '[camp]') }} # small game changes get the quick look in camp.yml
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -23,7 +24,7 @@ jobs:
   # the newest pictures, one commit, on a branch of their own
   keep:
     needs: look
-    if: always()
+    if: ${{ always() && needs.look.result != 'skipped' }}
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
