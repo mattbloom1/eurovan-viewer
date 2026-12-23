@@ -226,7 +226,7 @@ export class CampUI {
     if (k !== b._k) { b._k = k; b.style.setProperty('--full', Math.max(0, k)); b.classList.toggle('can', k >= 1) }
   }
   // the chip bag shows up when everything in this push has walked in, and what it pays drops while you wait
-  chips(N, g) { const n = g.stage === 'night' ? N.bribe : 0; if (n === this.bagN) return; if (!!n !== !!this.bagN) this.bag.classList.toggle('on', !!n); this.bagN = n; if (n) this.bag.querySelector('em').textContent = n }
+  chips(N, g) { const n = g.stage === 'night' ? N.bribe : 0; if (n === this.bagN) return; if (!!n !== !!this.bagN) this.bag.classList.toggle('on', !!n); this.bagN = n; if (n) this.bag.querySelector('em').textContent = '+' + n }
   // signs at the ends of the trails: who is about to walk in, and how many. Setting up, they count the whole night
   who(N, g, dt) {
     const set = g.stage === 'setup' && !(g.lookT > 0), night = g.stage === 'night' || g.stage === 'light', nx = N.plan[N.next]?.wave; let P = null

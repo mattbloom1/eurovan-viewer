@@ -1,7 +1,7 @@
 // Makes assets/van-camp.bin, the van as the game draws it: parked with the roof up and the slider open, seen from
 // above and from a good way off. The full van is some 300 separate meshes, which was most of a phone's time in every frame.
 // Here they are folded into a dozen, nothing the game's camera can't see is kept, and the rest is thinned to within a few millimetres.
-// Run it again whenever assets/van.glb, assets/canvas.bin or src/van/looks.js change (tests/budget.mjs says so if it is forgotten):
+// Run it again whenever assets/van.glb, assets/canvas.bin or src/van/looks.js change (tests/camp.mjs says so if it is forgotten):
 //   npm install --no-save meshoptimizer sharp && node tools/campvan.mjs
 import fs from 'node:fs'
 import { register } from 'node:module'

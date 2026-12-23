@@ -52,7 +52,7 @@
 /* the chip bag */
 #camp .bag { display: flex; align-items: center; gap: 7px; height: 46px; padding: 0 12px 0 4px; background: #f3f4f0; color: var(--k); font: 700 16px/1 var(--np); visibility: hidden; } #camp .bag.on { visibility: visible; }
 #camp .bag .sn { width: 44px; height: 44px; } #camp .bag > svg { width: 42px; height: 42px; } #camp .bag b { display: flex; align-items: center; gap: 4px; font: 800 21px/1 var(--np); } #camp .bag b svg { width: 19px; } #camp .bag em { font-style: normal; min-width: 1.1em; text-align: left; } #camp .bag kbd { font: 700 14px/1 var(--np); padding: 6px 8px; background: var(--k); color: #fff; border-radius: 3px; }
-#camp .cell { display: flex; align-items: center; gap: 9px; margin-right: auto; font: 700 18px/1 var(--np); }
+#camp .cell { white-space: nowrap; display: flex; align-items: center; gap: 9px; margin-right: auto; font: 700 18px/1 var(--np); }
 #camp .cell div { display: flex; gap: 2px; padding: 3px; background: var(--k); }
 #camp .cell i { width: 11px; height: 17px; background: #40464a; } #camp .cell i.on { background: #a7d23f; }
 #camp .cell.low i.on { background: #ffb02e; } #camp .cell.flat { color: #ff7a5e; }
@@ -165,7 +165,7 @@
 }
 @media (pointer: coarse) {
   #camp .acts { left: auto; right: max(18px, env(safe-area-inset-right)); bottom: max(26px, calc(env(safe-area-inset-bottom) + 14px)); display: grid; grid-template: 'bag bag' 'cell cell' 'b h' 'n d' / 64px 82px; gap: 12px; place-items: center; }
-  #camp.setup .acts { bottom: auto; top: calc(max(10px, env(safe-area-inset-top)) + 54px); grid-template: "cell"; }
+  #camp.setup .acts { bottom: auto; top: calc(max(10px, env(safe-area-inset-top)) + 54px); grid-template: "cell"; } #camp.setup .acts > :not(.cell) { display: none; }
   #camp .act { width: 64px; height: 64px; border-radius: 50%; justify-content: center; background: rgba(23, 25, 27, .6); border: 2px solid #fff; overflow: hidden; } #camp .act :is(kbd, span) { display: none; } #camp .act svg { display: block; position: relative; width: 28px; }
   #camp .act i { inset: auto 0 0; width: 100%; height: calc((1 - var(--cd)) * 100%); background: rgba(255, 255, 255, .35); } #camp .act.wait { border-color: rgba(255, 255, 255, .4); }
   #camp .act[data-k=dash] { grid-area: d; width: 82px; height: 82px; } #camp .act[data-k=horn] { grid-area: h; } #camp .act[data-k=beams] { grid-area: n; }
