@@ -154,7 +154,7 @@ export class Camp {
       if (c.stun > 0 && !(c.ice > 0)) for (let i = 0; i < 3; i++) { const a = t * 5 + i * TAU / 3; this.star(c.x + cos(a) * (c.r + .12), y + c.r * 2.2 + .35, c.z + sin(a) * (c.r + .12), .12, dt) }
       if (fear && v > 2 && random() < dt * 9) this.sparks.add({ x: c.x, y: y0 + .1, z: c.z, vy: .5, s: .18, g: .5, c: DUST, a: .35, k: PUFF, t: .5 })
       if (c.st === 'nap' && random() < dt * 1.6) this.pop.push({ say: 'z', x: c.x, y: y + 1.8, z: c.z, k: 'soft' })
-      if (c.st === 'aim' && c.dx !== undefined && (c.id === 'elk' || c.id === 'moose' || c.id === 'naps')) { const len = 11, q = c01(c.t / c.aimT); this.marks.put(c.x + c.dx * len / 2, y0 + .08, c.z + c.dz * len / 2, len / 2, 5, [1.6, .20 + .5 * q, .10], .55, atan2(c.dz, c.dx), c.r * 1.05, 6) }
+      if (c.st === 'aim' && c.dx !== undefined && (c.id === 'elk' || c.id === 'moose' || c.id === 'naps')) { const len = 11, q = c01(c.t / c.aimT); this.marks.put(c.x + c.dx * len / 2, y0 + .08, c.z + c.dz * len / 2, len / 2, 5, [1.15, .16 + .3 * q, .07], .6, atan2(c.dz, c.dx), c.r * 1.05, 6) }
       if (c.boss && c.lid !== undefined && c.lid) this.troupes.garbagelid.put(c.x + cos(D.yaw) * 1.05, y + .75 + .04 * sin(D.g), c.z + sin(D.yaw) * 1.05, PI / 2 - D.yaw, 1.15, null, null, null, 0)
     }
   }

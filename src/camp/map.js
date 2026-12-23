@@ -1,9 +1,11 @@
 // The guidebook map: contours, water and roads, printed in brown, blue and black. Everything is worked out dot by dot from the ground itself.
+import { HALF } from '../world/map.js'
 const { abs, min, max, hypot, floor, round } = Math, STEP = 10, INK = [24, 26, 28], BROWN = [176, 134, 92], BLUE = [58, 122, 160], clamp = x => min(1, max(0, x))
 // o: { been: [[x, z]] places slept so far, last one is here; pins: [{ n, at, name }] }
 export function topo(cv, M, o) {
-  const w = cv.width, h = cv.height, x = cv.getContext('2d'), all = [...o.been.slice(-1), ...o.pins.map(p => p.at)], X = all.map(a => a[0]), Z = all.map(a => a[1]), cx = (min(...X) + max(...X)) / 2, cz = (min(...Z) + max(...Z)) / 2
-  const span = min(1650, max(620, (max(...X) - min(...X)) * 1.6, (max(...Z) - min(...Z)) * 1.6 * w / h)), k = w / span, U = v => w / 2 + (v - cx) * k, V = v => h / 2 + (v - cz) * k
+  const w = cv.width, h = cv.height, x = cv.getContext('2d'), all = [...o.been.slice(-1), ...o.pins.map(p => p.at)], X = all.map(a => a[0]), Z = all.map(a => a[1]), span = min(1650, max(620, (max(...X) - min(...X)) * 1.6, (max(...Z) - min(...Z)) * 1.6 * w / h)), k = w / span
+  // the sheet stops where the survey does, or the contours run off in straight lines
+  const mid = (A, half) => { const m = (min(...A) + max(...A)) / 2, r = max(0, HALF - half - 6); return min(r, max(-r, m)) }, cx = mid(X, span / 2), cz = mid(Z, span / 2 * h / w), U = v => w / 2 + (v - cx) * k, V = v => h / 2 + (v - cz) * k
   const C = 5, gw = floor(w / C) + 3, gh = floor(h / C) + 3, H = new Float32Array(gw * gh); for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) H[j * gw + i] = M.ground(cx + ((i - 1) * C - w / 2) / k, cz + ((j - 1) * C - h / 2) / k)
   const im = x.createImageData(w, h), D = im.data; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const fx = i / C + 1, fy = j / C + 1, a = floor(fx), b = floor(fy), u = fx - a, v = fy - b, q = b * gw + a, h0 = H[q], h1 = H[q + 1], h2 = H[q + gw], h3 = H[q + gw + 1], z = (h0 * (1 - u) + h1 * u) * (1 - v) + (h2 * (1 - u) + h3 * u) * v, gx = ((h1 - h0) * (1 - v) + (h3 - h2) * v) / C, gy = ((h2 - h0) * (1 - u) + (h3 - h1) * u) / C, g = max(.004, hypot(gx, gy))
