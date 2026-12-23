@@ -719,9 +719,9 @@ export class Night {
     this.critters = L.filter(c => c.st !== 'gone')
     this.stepBlasts(dt)
     for (let i = this.clouds.length; i--;) { const q = this.clouds[i]; q.t -= dt; if (q.t <= 0) this.clouds.splice(i, 1) }
-    const h = this.hero, fly = (d, g) => { if (d.y > 0 || d.vy > 0) { d.x += d.vx * dt; d.z += d.vz * dt; d.y += d.vy * dt; d.vy -= 14 * dt; if (d.y <= 0) { d.y = 0; d.vy = d.vy < -3 ? -d.vy * .35 : 0; d.vx *= .5; d.vz *= .5 } } d.t += dt }
-    for (let i = this.drops.length; i--;) { const d = this.drops[i]; fly(d); { const e = hypot(d.x, d.z - 1), m = EDGE - 2; if (e > m) { d.x *= m / e; d.z = 1 + (d.z - 1) * m / e } } if (d.t > .25 && h.down <= 0 && hypot(d.x - h.x, d.z - h.z) < HERO.pick) { this.drops.splice(i, 1); this.ev('pickup', { k: d.k, x: d.x, z: d.z }); this.back(d.k) } }
-    for (let i = this.coins.length; i--;) { const d = this.coins[i]; fly(d); const dx = h.x - d.x, dz = h.z - d.z, l = hypot(dx, dz); if (d.t > (d.home ? .55 : .35) && (d.home || l < HERO.magnet + this.p.magnet)) { const q = min(l, dt * (d.home ? 9 + 14 * d.t : max(4, 14 - l * 2))); d.x += dx / l * q; d.z += dz / l * q; if (l < .5) { this.coins.splice(i, 1); this.caps++; this.ev('cap', { x: d.x, z: d.z }) } } }
+    const h = this.hero, fly = (d, g) => { if (d.y > 0 || d.vy > 0) { d.x += d.vx * dt; d.z += d.vz * dt; d.y += d.vy * dt; d.vy -= 14 * dt; if (d.y <= 0) { d.y = 0; d.vy = d.vy < -3 ? -d.vy * .35 : 0; d.vx *= .5; d.vz *= .5 } } d.t += dt }, near = d => { const e = hypot(d.x, d.z - 1), m = EDGE - 2; if (e > m) { d.x *= m / e; d.z = 1 + (d.z - 1) * m / e } } // nothing lands where you can't walk
+    for (let i = this.drops.length; i--;) { const d = this.drops[i]; fly(d); near(d); if (d.t > .25 && h.down <= 0 && hypot(d.x - h.x, d.z - h.z) < HERO.pick) { this.drops.splice(i, 1); this.ev('pickup', { k: d.k, x: d.x, z: d.z }); this.back(d.k) } }
+    for (let i = this.coins.length; i--;) { const d = this.coins[i]; fly(d); near(d); const dx = h.x - d.x, dz = h.z - d.z, l = hypot(dx, dz); if (d.t > (d.home ? .55 : .35) && (d.home || l < HERO.magnet + this.p.magnet)) { const q = min(l, dt * (d.home ? 9 + 14 * d.t : max(4, 14 - l * 2))); d.x += dx / l * q; d.z += dz / l * q; if (l < .5) { this.coins.splice(i, 1); this.caps++; this.ev('cap', { x: d.x, z: d.z }) } } }
     if (this.food <= 0 && !this.drops.length && !this.critters.some(c => c.carry.length) && !this.gear.some(g => g.carry)) {
       if (this.ate) { this.over = 'lost'; this.ev('lost') }
     }

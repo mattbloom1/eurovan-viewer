@@ -5,13 +5,30 @@ on:
 permissions: { contents: read }
 concurrency: { group: "look-${{ github.ref }}", cancel-in-progress: true }
 jobs:
+  # quick to say no, so it goes first: every frame while you move around the van
+  flash:
+    if: ${{ !contains(github.event.head_commit.message, '[camp]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: { include: [{ browser: webkit, width: 390 }, { browser: chromium, width: 390 }, { browser: webkit, width: 1440 }] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-save --no-package-lock playwright@latest && npx playwright install --with-deps ${{ matrix.browser }}
+      - run: node tests/look.mjs ${{ matrix.browser }} ${{ matrix.width }} flash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "${{ matrix.browser }}-${{ matrix.width }}-flash", path: shots }
   look:
     if: ${{ !contains(github.event.head_commit.message, '[camp]') }} # small game changes get the quick look in camp.yml
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: { browser: [chromium, webkit], width: [1440, 768, 390, 375], part: [van, inside, build, game], exclude: [{ width: 768, part: inside }], include: [{ browser: webkit, width: 390, part: flash }, { browser: chromium, width: 390, part: flash }, { browser: webkit, width: 1440, part: flash }] }
+      matrix: { browser: [chromium, webkit], width: [1440, 768, 390, 375], part: [van, inside, build, game], exclude: [{ width: 768, part: inside }] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,7 +40,7 @@ jobs:
         with: { name: "${{ matrix.browser }}-${{ matrix.width }}-${{ matrix.part }}", path: shots }
   # the newest pictures, one commit, on a branch of their own
   keep:
-    needs: look
+    needs: [flash, look]
     if: ${{ always() && needs.look.result != 'skipped' }}
     runs-on: ubuntu-latest
     permissions: { contents: write }
