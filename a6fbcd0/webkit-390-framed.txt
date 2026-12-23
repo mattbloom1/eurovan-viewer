@@ -1,0 +1,7 @@
+webkit 390 framed: clean
+  loaded 0.9s
+  ready 6.0s
+  tier phone
+  software frames a second 0.6
+  framed the plate is 294 by 150, from 16% to 43% of the way down
+  done 986.1s

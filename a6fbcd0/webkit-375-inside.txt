@@ -1,0 +1,9 @@
+webkit 375 inside: clean
+  loaded 2.7s
+  ready 8.3s
+  tier phone
+  software frames a second 0.6
+  marks in the middle: drawer water fridge desk closet1 closet2 power
+  marks at the back: drawer water fridge desk Seat
+  marks at the front: horn
+  done 722.9s

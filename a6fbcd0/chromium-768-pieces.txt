@@ -1,0 +1,6 @@
+chromium 768 pieces: clean
+  loaded 0.4s
+  ready 3.1s
+  tier mid
+  software frames a second 0.3
+  done 952.0s

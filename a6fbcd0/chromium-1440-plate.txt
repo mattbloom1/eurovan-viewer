@@ -1,0 +1,12 @@
+chromium 1440 plate: clean
+  loaded 0.4s
+  ready 3.9s
+  tier mid
+  software frames a second 0.1
+  pressed the plate is 600 by 306, from 29% to 63% of the way down
+  marks from above the back: PopTop
+  from the back the plate is 578 by 323, from 30% to 66% of the way down
+  ready 2224.1s
+  tier mid
+  software frames a second 0.2
+  done 2584.4s

@@ -1,0 +1,6 @@
+webkit 390 pieces: clean
+  loaded 2.2s
+  ready 6.7s
+  tier phone
+  software frames a second 0.7
+  done 480.8s

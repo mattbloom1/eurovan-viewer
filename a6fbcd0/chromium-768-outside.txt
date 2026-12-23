@@ -1,0 +1,8 @@
+chromium 768 outside: clean
+  loaded 0.5s
+  ready 3.6s
+  tier mid
+  software frames a second 0.3
+  marks outside: PopTop Door_R Slider lamps wheels in plate
+  54 files fetched
+  done 1429.4s

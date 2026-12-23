@@ -1,0 +1,8 @@
+webkit 1440 flash: clean
+  loaded 1.1s
+  ready 7.4s
+  tier mid
+  software frames a second 0.3
+  55 frames while dragging and 20 holding still, 0 empty, ended at yaw 2.77
+  furthest from its neighbours: 0.13 of 255 holding still, 10.20 dragging: [[107.5,0.51,1440],[95.7,1.08,1440],[88.2,1.7,1440],[101,2.27,1440],[118.4,2.73,1440]]
+  done 801.5s

@@ -1,0 +1,12 @@
+chromium 375 plate: clean
+  loaded 0.4s
+  ready 2.4s
+  tier phone
+  software frames a second 1.1
+  pressed the plate is 308 by 157, from 18% to 41% of the way down
+  marks from above the back: PopTop
+  from the back the plate is 297 by 166, from 18% to 43% of the way down
+  ready 460.4s
+  tier phone
+  software frames a second 0.7
+  done 539.9s

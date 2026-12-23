@@ -1,0 +1,12 @@
+chromium 768 plate: clean
+  loaded 0.5s
+  ready 3.2s
+  tier mid
+  software frames a second 0.4
+  pressed the plate is 631 by 322, from 14% to 45% of the way down
+  marks from above the back: PopTop
+  from the back the plate is 609 by 340, from 15% to 48% of the way down
+  ready 1498.6s
+  tier mid
+  software frames a second 0.4
+  done 1725.7s

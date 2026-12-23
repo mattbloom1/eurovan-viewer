@@ -1,0 +1,6 @@
+webkit 1440 pieces: clean
+  loaded 5.9s
+  ready 10.7s
+  tier mid
+  software frames a second 0.5
+  done 1076.1s

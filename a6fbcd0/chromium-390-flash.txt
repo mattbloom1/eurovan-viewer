@@ -1,0 +1,8 @@
+chromium 390 flash: clean
+  loaded 0.4s
+  ready 2.3s
+  tier phone
+  software frames a second 0.8
+  166 frames while dragging and 22 holding still, 0 empty, ended at yaw 0.76
+  furthest from its neighbours: 0.19 of 255 holding still, 2.73 dragging: [[119.8,-0.73,390],[119.3,-0.73,390],[119.2,-0.73,390],[113.7,-0.65,390],[113.4,-0.61,390]]
+  done 401.9s

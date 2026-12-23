@@ -1,0 +1,6 @@
+chromium 390 pieces: clean
+  loaded 0.2s
+  ready 1.7s
+  tier phone
+  software frames a second 1.0
+  done 435.8s

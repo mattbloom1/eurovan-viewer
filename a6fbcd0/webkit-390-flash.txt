@@ -1,0 +1,8 @@
+webkit 390 flash: clean
+  loaded 2.1s
+  ready 7.2s
+  tier phone
+  software frames a second 0.6
+  51 frames while dragging and 20 holding still, 0 empty, ended at yaw 0.77
+  furthest from its neighbours: 0.23 of 255 holding still, 2.63 dragging: [[121.7,0.43,390],[123,0.61,390],[120.3,0.78,390],[112.4,0.88,390],[106.4,0.9,390]]
+  done 373.3s

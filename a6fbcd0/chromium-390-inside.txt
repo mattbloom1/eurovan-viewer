@@ -1,0 +1,9 @@
+chromium 390 inside: clean
+  loaded 0.5s
+  ready 2.5s
+  tier phone
+  software frames a second 0.7
+  marks in the middle: drawer water fridge desk closet1 power
+  marks at the back: drawer water fridge desk Seat
+  marks at the front: horn
+  done 715.3s

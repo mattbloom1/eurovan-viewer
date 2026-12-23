@@ -1,0 +1,12 @@
+webkit 768 plate: clean
+  loaded 4.5s
+  ready 10.1s
+  tier mid
+  software frames a second 0.4
+  pressed the plate is 631 by 322, from 14% to 45% of the way down
+  marks from above the back: PopTop
+  from the back the plate is 610 by 340, from 15% to 48% of the way down
+  ready 1067.3s
+  tier mid
+  software frames a second 0.5
+  done 1289.3s
