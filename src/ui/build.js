@@ -19,8 +19,8 @@ export class Build {
   pick(k) {
     if (k && this.bare) this.empty(false); this.cur = k; for (const [n, b] of Object.entries(this.b)) press(b, n === k); this.text(k); const o = this.app.orbit, narrow = innerWidth < 761; if (k) { this.b[k].scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); const p = PARTS[k][3], h = this.van.float(k, null); this.app.sound.play('get'); this.at = h.c.clone().add(new Vector3(...PIECES[k].off).multiplyScalar(.85)); o.look({ yaw: p.yaw, pitch: p.pitch, d: p.d * 1.14 * this.fit() ** .6, t: this.at.toArray() }); } else o.look(this.rest());
   }
-  fit() { return innerWidth < 761 ? 1 : clamp(1.75 / (innerWidth / innerHeight), 1, 1.6); } // squarer windows step back
-  rest() { const n = innerWidth < 761; return { yaw: -.95, pitch: .34, d: n ? 11.4 : 8.6 * this.fit(), t: n ? [0, 1.5, -1] : [0, 1.15, -.2] }; }
+  fit() { return innerWidth < 761 ? 1 : clamp(1.75 / (innerWidth / innerHeight), 1, 2.4); } // squarer windows step back
+  rest() { const n = innerWidth < 761; return { yaw: -.95, pitch: .34, d: n ? 11.4 * clamp(.57 * innerHeight / innerWidth, 1, 1.3) : 8.6 * this.fit(), t: n ? [0, 1.5, -1] : [0, 1.15, -.2] }; }
   empty(on) { this.bare = on; press(this.e, on); this.e.textContent = on ? 'Put it all back' : 'Show it empty'; if (on && this.cur) { this.cur = null; for (const b of Object.values(this.b)) press(b, false); this.app.orbit.look(this.rest()); } this.goal = on ? 0 : +this.r.value; if (!on) this.van.setPieces(null); this.text(this.cur); }
   enter() {
     const { E, orbit } = this.app, v = this.van; this.on = true; this.bare = false; this.cur = null; for (const b of Object.values(this.b)) press(b, false); this.k = 0; this.goal = 1; this.r.value = 1; press(this.e, false); this.e.textContent = 'Show it empty'; this.text(null); for (const p of ['Door_L', 'Door_R', 'Slider', 'Tailgate', 'PopTop', 'Seat']) v.set(p, 0); this.lens = E.offset; orbit.lim.d = [2.4, 14]; orbit.look(this.rest());

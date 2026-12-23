@@ -94,7 +94,7 @@ export class Orbit {
     const up = e => { if (!P.has(e.pointerId)) return; P.delete(e.pointerId); pinch = 0; if (!P.size) el.classList.remove('grab'); if (this.on && moved < 8 && e.type === 'pointerup') this.tap?.(e.clientX, e.clientY); }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     el.addEventListener('wheel', e => { if (!this.on) return; e.preventDefault(); this.idle = 0; this.zoom(Math.exp(clamp(e.deltaY, -120, 120) * .0016)); }, { passive: false });
   }
-  zoom(k) { if (this.seat) { this.seat.fov = clamp(this.seat.fov * k, 34, 82); return; } this.goal.d = clamp(this.goal.d * k, ...this.lim.d); }
+  zoom(k) { if (this.seat) { this.seat.fov = clamp(this.seat.fov * k, 34, 82); return; } this.goal.d = clamp(this.goal.d * k, this.lim.d[0], Math.max(this.lim.d[1], this.goal.d)); }
   look(o, now) { const g = this.goal; if (o.yaw !== undefined) { g.yaw = this.now.yaw + wrap(o.yaw - this.now.yaw); } if (o.pitch !== undefined) g.pitch = o.pitch; if (o.d) g.d = o.d; if (o.t) g.t.set(...o.t); if (o.fov) this.fov = o.fov; if (now) { this.now.yaw = g.yaw; this.now.pitch = g.pitch; this.now.d = g.d; this.now.t.copy(g.t); } }
   // sit somewhere inside: eye in the van's own frame, yaw 0 looks out of the windscreen
   sit(s) { this.seat = s ? { eye: new V3(...s.eye), y: s.yaw, gy: s.yaw, p: s.pitch, gp: s.pitch, fov: s.fov } : null; }
