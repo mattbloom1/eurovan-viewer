@@ -11,7 +11,7 @@ jobs:
     timeout-minutes: 25
     strategy:
       fail-fast: false
-      matrix: { browser: [chromium, webkit], width: [1440, 768, 390, 375], part: [van, game] }
+      matrix: { browser: [chromium, webkit], width: [1440, 768, 390, 375], part: [van, build, game] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
