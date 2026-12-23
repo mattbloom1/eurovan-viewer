@@ -13,11 +13,17 @@ export function topo(cv, M, o) {
   } x.putImageData(im, 0, 0)
   x.lineCap = x.lineJoin = 'round'; const css = c => `rgb(${c})`, trace = R => { x.beginPath(); for (let i = 0; i < R.n; i += 2) x[i ? 'lineTo' : 'moveTo'](U(R.x[i]), V(R.z[i])) }
   for (const R of M.roads) { trace(R); const main = R.id === 'loop'; x.strokeStyle = css(INK); x.lineWidth = main ? 7 : 3; if (!main) x.setLineDash([12, 7]); x.stroke(); x.setLineDash([]); if (main) { x.strokeStyle = '#fff'; x.lineWidth = 3.6; x.stroke() } }
-  const pin = (u, v) => [min(w - 40, max(40, u)), min(h - 40, max(40, v))]
+  // the page crops the sheet to its own shape, so names stay inside what shows
+  const box = cv.getBoundingClientRect?.(), f = box?.width ? max(box.width / w, box.height / h) : 1, vw = box?.width ? box.width / f : w, vh = box?.width ? box.height / f : h, view = [(w - vw) / 2 + 14, (w + vw) / 2 - 14, (h - vh) / 2 + 14, (h + vh) / 2 - 14]
+  const pin = (u, v) => [min(view[1] - 26, max(view[0] + 26, u)), min(view[3] - 26, max(view[2] + 26, v))]
   if (o.been.length > 1) { x.strokeStyle = '#c4271f'; x.lineWidth = 3; x.setLineDash([2, 9]); x.beginPath(); o.been.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](U(p[0]), V(p[1]))); x.stroke(); x.setLineDash([]) }
   o.been.forEach((p, i) => { const here = i === o.been.length - 1, s = here ? 17 : 10, u = U(p[0]), v = V(p[1]); x.beginPath(); x.moveTo(u, v - s); x.lineTo(u + s, v + s * .7); x.lineTo(u - s, v + s * .7); x.closePath(); x.lineWidth = 5; x.strokeStyle = '#fff'; x.stroke(); x.fillStyle = '#c4271f'; x.fill() })
-  for (const p of o.pins) {
-    const [u, v] = pin(U(p.at[0]), V(p.at[1])), left = u > w * .68; x.beginPath(); x.arc(u, v, 21, 0, 7); x.lineWidth = 6; x.strokeStyle = '#fff'; x.stroke(); x.fillStyle = css(INK); x.fill()
-    x.font = '700 27px "National Park", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText(p.n, u, v + 1); x.textAlign = left ? 'right' : 'left'; x.font = '700 26px "National Park", sans-serif'; x.lineWidth = 7; x.strokeStyle = '#fff'; const tx = u + (left ? -31 : 31); x.strokeText(p.name, tx, v + 1); x.fillStyle = css(INK); x.fillText(p.name, tx, v + 1)
-  }
+  // each name goes on whichever side of its number is clearest
+  const spots = o.pins.map(p => pin(U(p.at[0]), V(p.at[1]))), here = o.been.at(-1), full = [...spots, ...(here ? [[U(here[0]), V(here[1])]] : [])].map(([u, v]) => [u - 24, v - 24, u + 24, v + 24]), over = (a, b) => max(0, min(a[2], b[2]) - max(a[0], b[0])) * max(0, min(a[3], b[3]) - max(a[1], b[1]))
+  x.font = '700 28px "National Park", sans-serif'; x.textBaseline = 'middle'
+  o.pins.forEach((p, i) => {
+    const [u, v] = spots[i], t = x.measureText(p.name).width, sides = [[u + 31, v + 1], [u - 31 - t, v + 1], [u - t / 2, v - 40], [u - t / 2, v + 42]].map(([a, b], n) => { const B = [a, b - 17, a + t, b + 17], out = max(0, view[0] - a) + max(0, a + t - view[1]) + max(0, view[2] - B[1]) + max(0, B[3] - view[3]); return { a, b, B, bad: n + out * 60 + full.reduce((q, f) => q + over(B, f), 0) } }).sort((a, b) => a.bad - b.bad)[0]
+    full.push(sides.B); x.beginPath(); x.arc(u, v, 21, 0, 7); x.lineWidth = 6; x.strokeStyle = '#fff'; x.stroke(); x.fillStyle = css(INK); x.fill()
+    x.textAlign = 'center'; x.fillStyle = '#fff'; x.fillText(p.n, u, v + 1); x.textAlign = 'left'; x.lineWidth = 7; x.strokeText(p.name, sides.a, sides.b); x.fillStyle = css(INK); x.fillText(p.name, sides.a, sides.b)
+  })
 }

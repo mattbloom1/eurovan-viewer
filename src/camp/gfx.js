@@ -95,6 +95,12 @@ export class Marks {
         else if (k == 6) { vec2 p = vec2(q.x * .5 + .5, q.y * vE.w); float r = p.x, t = abs(atan(p.y, max(p.x, .001))); a = smoothstep(vE.w * 1.02, vE.w * .55, tan(t)) * smoothstep(1., .55, length(p)) * smoothstep(0., .04, r) * (1.4 - r); } else if (k == 7) a = smoothstep(1., 1. - w, d) * smoothstep(.92 - w, .93, d) * step(.45, fract(atan(q.y, q.x) * 3.82 + uTime * .25));
         else if (k == 8) a = smoothstep(1., 1. - w, d) * (.16 + .5 * smoothstep(.90 - w, .95, d) + .4 * smoothstep(.03, 0., abs(d - vE.w))); else if (k == 9) a = smoothstep(1., .25, d);
         else if (k == 11) { float t = abs(atan(q.y, q.x)) / vE.w; a = smoothstep(1., .96, d) * smoothstep(.45, .95, d) * smoothstep(1., .3, t); }
+        else if (k == 12) { // ground that people keep camping on: packed bare in the middle, gravel and scuffs, all of it only ever darker
+          vec2 p = q * vE.z + vE.w * 7.; float n1 = texture2D(uNoise, p * .021).r, n2 = texture2D(uNoise, p * .083 + .3).g, n3 = texture2D(uNoise, p * .31).b, n4 = texture2D(uNoise, p * vec2(.9, .74)).r, rim = smoothstep(1., .5, d + (n1 - .5) * .7);
+          a = rim * (smoothstep(.42, .66, n2 * .65 + n1 * .35) * .42 + smoothstep(.56, .70, n3) * .22 + smoothstep(.69, .74, n4) * .55) + smoothstep(.03, 0., abs(d + (n1 - .5) * .5 - .78)) * .16; }
+        else if (k == 13) { // where the van backed in
+          float X = (q.x * .5 + .5), c = q.y * vE.z - X * X * 2.3, s = abs(c) - .8, m = q.x * 6.; float wide = smoothstep(.17, .13, abs(s)), lug = smoothstep(.35, .5, abs(fract(m * 3.1 + abs(s) * 5. * sign(s)) - .5)), n = texture2D(uNoise, vec2(m, c) * .11).r;
+          a = wide * (.45 + .55 * lug) * smoothstep(0., .12, X) * smoothstep(1., .55, X) * smoothstep(.25, .6, n); }
         else a = smoothstep(1.05, .8, abs(q.x)) * smoothstep(1.02, .94, abs(q.y));
         if (a < .004) discard; gl_FragColor = vec4(vC.rgb * a, a * vC.a); }` })
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5; parent.add(this.mesh)

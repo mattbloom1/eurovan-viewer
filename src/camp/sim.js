@@ -7,7 +7,7 @@ const { hypot, min, max, PI, cos, sin, atan2, abs, floor, sqrt } = Math
 const TAU = PI * 2, clamp = (v, a, b) => v < a ? a : v > b ? b : v
 const turn = (a, b) => { let d = (b - a) % TAU; return d > PI ? d - TAU : d < -PI ? d + TAU : d }
 
-export const TUNE = { b0: 50, b1: 30, b2: 3.5, h1: .2, h2: .03, run: 1.5, open: .7, nerve: 2, load: [1, 1.6, 1.1, 1.5, 1.3, 1.4, .85], bear: .7 }
+export const TUNE = { b0: 50, b1: 30, b2: 3.5, h1: .2, h2: .03, run: 1.5, open: .7, nerve: 2, load: [1.35, 1.6, 1.1, 1.5, 1.3, 1.4, .85], bear: .7 }
 export const EDGE = 17, COOLER = { x: 0, z: 3.1 }
 const CELL = .8, G = 46, HALF = CELL * G / 2
 

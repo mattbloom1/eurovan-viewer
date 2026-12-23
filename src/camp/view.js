@@ -43,7 +43,7 @@ export class Camp {
   // everything that every night needs, then the critters of this one
   async load(ids) {
     const T = (id, d, cap, o) => { this.troupes[id] ??= new Troupe(d, cap, this.root, o) }, S = !this.lite
-    if (!this.kit) { this.kit = true; for (const id of GEARS) T(id, thing(id), 9, { ghosts: false }); T('cooler', thing('cooler'), 1, { ghosts: false }); for (const id of PLAIN) T(id, thing(id), 40, { shadow: S, ghosts: false }); T('special', thing('special'), 24, { shadow: false, ghosts: false }); T('cap', thing('cap'), 90, { shadow: false, ghosts: false }); T('pan', thing('pan'), 1, {}); T('garbagelid', thing('garbagelid'), 2, { ghosts: false }); T('rocket', thing('rocket'), 8, { shadow: false, ghosts: false }); T('puff', thing('puff'), 40, { shadow: false, ghosts: false }); T('blob', thing('blob'), 12, { shadow: false, ghosts: false }); T('logs', thing('logs'), 1, { ghosts: false }); T('web', thing('web'), 9, { ghosts: false }); T('ski', thing('ski'), 12, { ghosts: false }) }
+    if (!this.kit) { this.kit = true; for (const id of GEARS) T(id, thing(id), 9, { ghosts: false }); T('cooler', thing('cooler'), 1, { ghosts: false }); for (const id of PLAIN) T(id, thing(id), 40, { shadow: S, ghosts: false }); T('special', thing('special'), 24, { shadow: false, ghosts: false }); T('cap', thing('cap'), 90, { shadow: false, ghosts: false }); T('pan', thing('pan'), 1, {}); T('garbagelid', thing('garbagelid'), 2, { ghosts: false }); T('rocket', thing('rocket'), 8, { shadow: false, ghosts: false }); T('puff', thing('puff'), 40, { shadow: false, ghosts: false }); T('blob', thing('blob'), 12, { shadow: false, ghosts: false }); T('logs', thing('logs'), 1, { ghosts: false }); for (const id of ['flame', 'flame2']) T(id, thing(id), 7, { shadow: false, ghosts: false }); T('web', thing('web'), 9, { ghosts: false }); T('ski', thing('ski'), 12, { ghosts: false }) }
     const want = ['hero.body', 'hero.head', 'hero.arm', 'hero.leg', 'dog', ...ids]; await Promise.all(want.map(async id => { if (this.troupes[id]) return; const d = await this.clay.get(id), L = LOOK[id]; T(id, d, L ? L.cap : id === 'dog' ? 8 : 2, {}) }))
   }
   at(S) { this.S = S; this.root.position.set(S.ox, 0, S.oz); this.root.rotation.y = S.yaw; this.root.updateMatrixWorld(true); this.sparks.list.length = this.marks.list.length = this.bolts.list.length = 0; this.look = {}; this.rain = 0; this.dogs = {}
@@ -57,10 +57,17 @@ export class Camp {
     if (!this.S) return; this.t += dt; const T = this.troupes, t = this.t, mk = this.marks; for (const k in T) T[k].begin(); mk.begin()
     const S = this.S, eye = this.E.cam.position; this.cam = S.into(eye.x, eye.z); this.camY = eye.y; this.yaw = N.vanYaw; const f = S.fire, fl = 1 + .10 * sin(t * 11) + .07 * sin(t * 17.3 + 1), lit = o.fire ?? 1, night = U.uNight.value; this.lit = lit
     // light the fire throws on the ground and on fur
-    this.glow(0, f.x, this.h(f.x, f.z) + .7, f.z, 11, FIRE, lit * fl * 1.15); mk.put(f.x, this.h(f.x, f.z) + .03, f.z, 6.4, 0, [.85 * fl * lit * night, .30 * fl * lit * night, .07 * fl * lit * night]); if (!S.own) T.logs?.put(f.x, this.h(f.x, f.z), f.z, .4, 1, null, [0, 0, 0, lit])
+    this.glow(0, f.x, this.h(f.x, f.z) + .7, f.z, 11, FIRE, lit * fl * 1.15); mk.put(f.x, this.h(f.x, f.z) + .03, f.z, 6.4, 0, [.62 * fl * lit * night, .20 * fl * lit * night, .045 * fl * lit * night]); if (!S.own) T.logs?.put(f.x, this.h(f.x, f.z), f.z, .4, 1, null, [0, 0, 0, max(.12, lit)])
+    if (lit > .02) this.fire(f, t, min(1.5, lit), night)
+    mk.put(0, this.h(0, 0) + .012, 1.5, 11, 12, [0, 0, 0], .5, 0, 11, S.id.length * .37); { const y = N.vanYaw, X = 7.6 * cos(y), Z = -7.6 * sin(y); mk.put(X, this.h(X, Z) + .015, Z, 6, 13, [0, 0, 0], .5, -y, 3.2) }
     this.cooler(N, dt, o); this.food(N, dt); this.gearIn(N, dt, o); this.critters(N, dt); this.you(N, dt, o); this.air(N, dt, o); if (N.twist === 'rain') this.drizzle(dt); if (N.twist === 'powder') this.flurry(dt); this.extras(N, dt)
     if (!N.critters.some(c => c.boss && c.st !== 'gone')) K.uGc.value[6].set(0, 0, 0); this.flash.k = damp(this.flash.k, 0, 9, dt); const q = this.flash; this.glow(5, q.x, q.y, q.z, q.r, q.c, q.k)
     for (const k in T) T[k].end(); mk.end(dt); this.sparks.update(dt); this.bolts.update(dt)
+  }
+  // tongues of flame, each on its own beat, leaning together when the wind moves
+  fire(f, t, k, night) {
+    const T = this.troupes, y = this.h(f.x, f.z) + .1, wind = .12 * sin(t * .9) + .08 * sin(t * 2.3), g = [0, 0, 0, .55 + .45 * night]
+    for (let i = 0; i < 6; i++) { const a = i * 1.047 + .3, r = i ? .17 : 0, b = .72 + .2 * sin(t * (6.1 + i * .7) + i * 2.1) + .16 * sin(t * (10.7 + i * 1.3) + i), s = (i ? .82 : 1.12) * k; T.flame?.put(f.x + cos(a) * r, y, f.z + sin(a) * r, a + t * .6, s, null, g, null, wind + .16 * sin(a), wind - .16 * cos(a), s * b); if (i < 4) T.flame2?.put(f.x + cos(a) * r * .8 + .02, y + .02, f.z + sin(a) * r * .8 + .06, a - t, s * .92, null, g, null, wind, wind, s * b * .95) }
   }
   lightUp(x, y, z, r, c, k) { Object.assign(this.flash, { x, y, z, r, c, k }) }
   ground(x, z, r, a = .5) { this.marks.put(x, this.h(x, z) + .02, z, r, 9, [0, 0, 0], a) }
