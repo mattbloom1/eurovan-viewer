@@ -99,7 +99,7 @@ export class Night {
   // ---- who comes, and when ---------------------------------------------------------------------------------------
   schedule() {
     const { n, rnd } = this, moon = this.twist === 'moon', list = this.plan = []
-    let budget = (TUNE.b0 + TUNE.b1 * (n - 1) + TUNE.b2 * (n - 1) ** 2) * (1 + .16 * this.hard) * (moon ? 1.3 : 1) * (this.o.rough ? 1.25 : 1) * (this.o.boss ? .75 : 1.2) * (TUNE.load[n - 1] ?? 1)
+    let budget = (TUNE.b0 + TUNE.b1 * (n - 1) + TUNE.b2 * (n - 1) ** 2) * (1 + .16 * this.hard) * (moon ? 1.3 : 1) * (this.o.rough ? 1.25 : 1) * (this.o.boss ? .85 : 1.35) * (TUNE.load[n - 1] ?? 1)
     this.capK = min(1, (22 + 8 * n) / (budget * .36)) * (moon ? 1.3 : 1)
     this.nerve = TUNE.nerve * (1 + TUNE.h1 * (n - 1) + TUNE.h2 * (n - 1) ** 2) * (1 + .1 * this.hard)
     const likes = this.o.likes || ['raccoon', 'chipmunk'], share = [.24, .33, .43], start = [2.5, 32, 64], len = [18, 20, 24]
@@ -125,12 +125,16 @@ export class Night {
     list.sort((a, b) => a.t - b.t); this.next = 0; this.length = list[list.length - 1].t
     // one night in two somebody else's raccoon cuts through with a sack of caps, and there is always junk lying around worth hitting
     if (n > 1 && rnd() < .6) { list.push({ t: 14 + rnd() * 40, sack: 1, trail: floor(rnd() * this.trails.length) }); list.sort((a, b) => a.t - b.t) }
-    const junk = n === 1 ? ['tank'] : ['tank', ['bowl', 'beach', 'tank'][floor(rnd() * 3)]]; if (this.o.boss) junk.push('bowl', 'tank')
+    const junk = n === 1 ? ['tank', 'tank'] : ['tank', 'tank', ['bowl', 'beach', 'tank'][floor(rnd() * 3)]]; if (this.o.boss) junk.push('bowl', 'tank')
     for (const k of junk) this.toy(k)
+  }
+  // a spot next to the way in from a trail, so what lies there is in the thick of it
+  beside(trail, far, off) {
+    let { x, z } = this.exits[trail], a = 0, b = 0; for (let i = 0; i < 140 && hypot(x - COOLER.x, z - COOLER.z) > far; i++) { [a, b] = this.way(this.toFood, x, z); x += a * .4; z += b * .4 } return [x - b * off, z + a * off]
   }
   // something to bat around: a propane tank, a bowling ball, a beach ball
   toy(k) {
-    let x = 0, z = 0; for (let i = 0; i < 40; i++) { const a = this.rnd() * TAU, d = 4.5 + this.rnd() * 4.5; x = cos(a) * d; z = 2 + sin(a) * d; if (this.vanDist(x, z) > 1 && hypot(x - this.fire.x, z - this.fire.z) > 2 && this.solids.every(([sx, sz, r]) => hypot(x - sx, z - sz) > r + .9) && this.gear.every(g => hypot(g.x - x, g.z - z) > 1.3) && this.toys.every(g => hypot(g.x - x, g.z - z) > 2)) break }
+    let x = 0, z = 0; for (let i = 0; i < 40; i++) { const far = 3.6 + this.rnd() * 4.4, side = this.rnd() < .5 ? -1 : 1; [x, z] = this.beside((this.toys.length + (i / 10 | 0)) % this.trails.length, far, side * (.5 + this.rnd() * 1.1)); if (this.vanDist(x, z) > 1 && hypot(x - this.fire.x, z - this.fire.z) > 2 && this.solids.every(([sx, sz, r]) => hypot(x - sx, z - sz) > r + .9) && this.gear.every(g => hypot(g.x - x, g.z - z) > 1.3) && this.toys.every(g => hypot(g.x - x, g.z - z) > 2)) break }
     const T = { tank: [.34, 1.2], bowl: [.26, 1.3], beach: [.46, .5] }[k], q = { toy: k, uid: this.id++, C: {}, x, z, y: 0, r: T[0], w: T[1], a: this.rnd() * TAU, air: null, t: 0 }; this.toys.push(q); return q
   }
   spawn(id, trail, more = {}) {
@@ -701,7 +705,7 @@ export class Night {
   step(dt, input = {}) {
     if (this.over) return
     this.t += dt; const busy = this.critters.some(c => this.live(c)), nx = this.plan[this.next]
-    if (!busy && nx && nx.t > this.clock + 1.2 && !this.drops.length) this.clock += dt * 5; else if (!(this.critters.length > 48)) this.clock += dt
+    if (!busy && nx && nx.t > this.clock + 1.2 && !this.drops.length) this.clock += dt * 9; else if (!(this.critters.length > 48)) this.clock += dt
     while (this.next < this.plan.length && this.plan[this.next].t <= this.clock) { const s = this.plan[this.next++]; if (s.wave !== undefined) { this.wave = s.wave; this.ev('wave', { n: s.wave }) } else if (s.sack) this.spawn('raccoon', s.trail, { sack: 5, side: this.rnd() < .5 ? -1 : 1, nerve: 60 * this.nerve, speed: 5 }); else this.spawn(s.boss || s.id, s.trail, s.near ? { near: 1 } : {}) }
     if (input.horn) this.horn()
     this.hornCd -= dt; if (this.beam > 0) { this.beam -= dt; for (const c of this.critters) if (this.live(c) && !this.lit.has(c.uid) && !c.C.fly && this.inBeam(c)) { this.lit.add(c.uid); this.stun(c, (c.id === 'elk' || c.id === 'moose' ? 3.6 : VAN.beamStun) * (1 + this.p.beamStun)); this.drop(c) } }

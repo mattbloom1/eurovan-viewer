@@ -114,7 +114,7 @@ export class Game {
   drain() {
     const { N, camp } = this, list = N.events.splice(0); for (const v of list) {
       camp.event(v, N); this.sound.event(v, N); this.ui.event(v, N); if (BUZZ[v.e] && matchMedia('(pointer: coarse)').matches) navigator.vibrate?.(BUZZ[v.e])
-      if (v.e === 'swing' && v.any) this.halt = max(this.halt, .02 + .05 * v.k + (v.just ? .03 : 0)); if (v.e === 'parry') { this.halt = .11; this.slow = max(this.slow, .25) } if (v.e === 'boom') this.halt = max(this.halt, .05); if (v.e === 'chain' && v.n >= 5) this.slow = max(this.slow, v.n % 5 ? 0 : .16); if (v.e === 'bossdown') { this.slow = 1.5; this.halt = .12 } if (v.e === 'down') this.halt = .09; if (v.e === 'dawn') this.slow = .8
+      if (v.e === 'swing' && v.any) this.halt = max(this.halt, .02 + .05 * v.k + (v.just ? .03 : 0)); if (v.e === 'swing' && v.any > 2 && v.k > .5) this.slow = max(this.slow, .22); if (v.e === 'parry') { this.halt = .11; this.slow = max(this.slow, .25) } if (v.e === 'boom') this.halt = max(this.halt, .05); if (v.e === 'chain' && v.n >= 5) this.slow = max(this.slow, v.n % 5 ? 0 : .16); if (v.e === 'bossdown') { this.slow = 1.5; this.halt = .12 } if (v.e === 'down') this.halt = .09; if (v.e === 'dawn') this.slow = .8
       if (v.e === 'boss') this.ui.meet(v.c.id)
     }
   }
@@ -145,7 +145,7 @@ export class Game {
     const { E, N, S, eye } = this, asp = E.w / E.h, tall = clamp((1.15 - asp) / .55, 0, 1), h = N.hero, set = this.stage === 'setup' || this.stage === 'light', end = this.stage === 'after' || this.stage === 'cards' || this.stage === 'map' || this.stage === 'end'
     const W = h.wind > 0, lk = W && !set ? min(1, h.wind / N.full1) : 0, L = this.lead ??= { x: 0, z: 0, t: 0 }; if (W) { L.t = .75; L.x = cos(h.aim); L.z = sin(h.aim) } else if (dt && !still(this)) L.t -= dt; const lead = !set && L.t > 0 ? 1.2 + 1.5 * tall : 0
     const kx = set ? 0 : .5 + .44 * tall, kz = set ? 0 : .42 + .42 * tall, D = (20.5 + 4.2 * tall) * (1 + .05 * lk) * (set ? 1.04 + .3 * tall : end ? .72 + .2 * tall : 1), P = end ? .5 : .87 - .05 * tall, fov = 34 + 9 * tall
-    const tx = end ? 0 : h.x * kx + (set ? 0 : h.vx * .2 + L.x * lead), tz = end ? .8 : 1.1 + (h.z - 1.1) * kz + (set ? 0 : h.vz * .15 + L.z * lead * .8) + (set ? .6 + 2.4 * tall : end ? 0 : 1.5 * tall), k = still(this) ? 0 : dt
+    const tx = end ? 0 : h.x * kx + (set ? 0 : h.vx * .34 + L.x * lead), tz = end ? .8 : 1.1 + (h.z - 1.1) * kz + (set ? 0 : h.vz * .15 + L.z * lead * .8) + (set ? .6 + 2.4 * tall : end ? 0 : 1.5 * tall), k = still(this) ? 0 : dt
     eye.d = eye.d ? damp(eye.d, D, 1.4, k) : D; eye.p = eye.p && !this.fast ? damp(eye.p, P, 1.4, k) : P; eye.x = damp(eye.x, tx, 3.4, k); eye.z = damp(eye.z, tz, 3.4, k); eye.y = damp(eye.y ?? 0, S.h(eye.x, eye.z) - S.base, 3, k)
     this.E.focusL.x = eye.x; this.E.focusL.z = eye.z; this.put(q, [eye.x, eye.y + .8 + sin(eye.p) * eye.d, eye.z + cos(eye.p) * eye.d], [eye.x, eye.y + .8, eye.z], fov)
   }
