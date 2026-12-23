@@ -1,0 +1,9 @@
+webkit 768 pieces: clean
+  loaded 2.4s
+  ready 31.3s
+  tier mid
+  software frames a second 0.4
+  into Pieces: 64 frames, 2791 ms each, longest 5897 ms at frame 7, swapped at 13; programs 81 to 81; sheet corner 244,240,231 and settled corner 244,240,231
+  out of Pieces: 39 frames, 5272 ms each, longest 6081 ms at frame 13, swapped at 13; programs 81 to 81; sheet corner 244,240,231 and settled corner 90,118,164
+  from Inside into Pieces: 51 frames, 2684 ms each, longest 5167 ms at frame 14, swapped at 14; programs 81 to 81; sheet corner 244,240,231 and settled corner 244,240,231
+  done 1350.6s

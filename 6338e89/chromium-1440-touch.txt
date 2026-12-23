@@ -1,0 +1,11 @@
+chromium 1440 touch: clean
+  loaded 0.4s
+  ready 8.3s
+  tier mid
+  software frames a second 0.2
+  marks outside: PopTop Door_R Slider lamps wheels in plate
+  fire from yaw -0.8
+  marks by the fire: PopTop Door_R Slider lamps wheels in plate fire
+  lake from yaw -0.8
+  lake pressed at 420,256
+  done 2086.8s

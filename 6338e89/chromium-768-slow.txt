@@ -1,0 +1,7 @@
+chromium 768 slow: clean
+  loaded 0.3s
+  ready 6.1s
+  tier mid
+  software frames a second 0.4
+  slow first visit: 51 frames, first with the sheet at 1.00
+  done 451.8s

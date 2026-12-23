@@ -1,0 +1,10 @@
+webkit 375 seats: clean
+  loaded 4.8s
+  ready 21.4s
+  tier phone
+  software frames a second 0.7
+  marks in the middle: tap drawer water fridge desk closet1 closet2 power
+  marks at the sink: tap drawer water fridge desk closet1 power
+  marks at the front: radio hazard horn
+  sound: running, the radio says 92.9
+  done 401.0s

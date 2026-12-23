@@ -1,0 +1,9 @@
+chromium 1440 pieces: clean
+  loaded 0.5s
+  ready 6.9s
+  tier mid
+  software frames a second 0.3
+  into Pieces: 66 frames, 3492 ms each, longest 51974 ms at frame 1, swapped at 13; programs 81 to 81; sheet corner 245,240,232 and settled corner 244,240,231
+  out of Pieces: 41 frames, 4778 ms each, longest 17395 ms at frame 1, swapped at 13; programs 81 to 81; sheet corner 244,240,231 and settled corner 62,77,77
+  from Inside into Pieces: 52 frames, 3591 ms each, longest 36404 ms at frame 1, swapped at 13; programs 81 to 81; sheet corner 244,240,231 and settled corner 244,240,231
+  done 1955.4s

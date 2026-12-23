@@ -1,0 +1,7 @@
+webkit 768 slow: clean
+  loaded 6.7s
+  ready 41.8s
+  tier mid
+  software frames a second 0.3
+  slow first visit: 42 frames, first with the sheet at 1.00
+  done 534.3s

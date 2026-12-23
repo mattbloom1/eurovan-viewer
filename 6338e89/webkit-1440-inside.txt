@@ -1,0 +1,9 @@
+webkit 1440 inside: clean
+  loaded 7.3s
+  ready 27.9s
+  tier mid
+  software frames a second 0.5
+  marks in the middle: tap drawer water fridge desk closet1 closet2 closet3 power
+  marks at the back: radio hazard drawer water fridge desk Seat
+  marks at the front: radio hazard horn
+  done 1168.5s

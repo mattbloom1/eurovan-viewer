@@ -1,0 +1,10 @@
+chromium 390 seats: clean
+  loaded 0.4s
+  ready 6.5s
+  tier phone
+  software frames a second 0.6
+  marks in the middle: tap drawer water fridge desk closet1 power
+  marks at the sink: tap drawer water fridge desk closet1 power
+  marks at the front: radio hazard horn
+  sound: running, the radio says 92.9
+  done 936.9s

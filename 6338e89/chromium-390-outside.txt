@@ -1,0 +1,8 @@
+chromium 390 outside: clean
+  loaded 0.5s
+  ready 7.3s
+  tier phone
+  software frames a second 0.8
+  marks outside: PopTop Door_R Slider lamps wheels in plate fire
+  56 files fetched
+  done 862.1s

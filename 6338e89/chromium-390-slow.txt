@@ -1,0 +1,7 @@
+chromium 390 slow: clean
+  loaded 0.4s
+  ready 5.0s
+  tier phone
+  software frames a second 0.8
+  slow first visit: 44 frames, first with the sheet at 1.00
+  done 182.7s

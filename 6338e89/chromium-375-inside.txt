@@ -1,0 +1,9 @@
+chromium 375 inside: clean
+  loaded 0.3s
+  ready 5.7s
+  tier phone
+  software frames a second 0.9
+  marks in the middle: tap drawer water fridge desk closet1 closet2 power
+  marks at the back: radio hazard drawer water fridge desk Seat
+  marks at the front: radio hazard horn
+  done 825.8s

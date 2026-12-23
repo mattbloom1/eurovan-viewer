@@ -1,0 +1,6 @@
+webkit 1440 parts: clean
+  loaded 2.9s
+  ready 26.6s
+  tier mid
+  software frames a second 0.4
+  done 880.4s

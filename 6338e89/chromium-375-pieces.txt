@@ -1,0 +1,9 @@
+chromium 375 pieces: clean
+  loaded 0.3s
+  ready 4.9s
+  tier phone
+  software frames a second 0.8
+  into Pieces: 70 frames, 813 ms each, longest 7738 ms at frame 1, swapped at 17; programs 81 to 81; sheet corner 244,240,232 and settled corner 244,240,231
+  out of Pieces: 43 frames, 1023 ms each, longest 4624 ms at frame 1, swapped at 15; programs 81 to 81; sheet corner 244,240,231 and settled corner 79,113,169
+  from Inside into Pieces: 55 frames, 834 ms each, longest 6127 ms at frame 1, swapped at 16; programs 81 to 81; sheet corner 244,240,232 and settled corner 244,239,231
+  done 396.5s

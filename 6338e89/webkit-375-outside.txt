@@ -1,0 +1,8 @@
+webkit 375 outside: clean
+  loaded 6.9s
+  ready 23.8s
+  tier phone
+  software frames a second 0.7
+  marks outside: PopTop Door_R Slider lamps wheels in plate fire
+  56 files fetched
+  done 789.9s

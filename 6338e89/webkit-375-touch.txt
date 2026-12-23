@@ -1,0 +1,11 @@
+webkit 375 touch: clean
+  loaded 1.9s
+  ready 21.8s
+  tier phone
+  software frames a second 0.5
+  marks outside: PopTop Door_R Slider lamps wheels in plate fire
+  fire from yaw -0.8
+  marks by the fire: PopTop Door_R Slider lamps wheels in plate
+  lake from yaw -0.8
+  lake pressed at 250,292
+  done 722.2s
