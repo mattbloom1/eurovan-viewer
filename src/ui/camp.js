@@ -146,7 +146,7 @@ export class CampUI {
     this.open(won ? 'ending won' : 'ending', null, title(won ? 'Seven nights' : `Out on night ${run.night}`, won ? `Home with ${run.plain + run.special.length} snacks in the cooler.` : `${SITES[run.stop.site].name}. The cooler is empty.`),
       el('div', { className: 'tally' }, row('Nights', won ? NIGHTS : run.night - 1), row('Scared off', t.scared), row('Snacks taken back', t.saved), row('Big ones', t.bosses), best && row('Best gear', GEAR[best[0]].name)),
       fresh.length > 0 && el('section', {}, el('h4', {}, fresh.length > 1 ? 'New stickers' : 'New sticker'), el('div', { className: 'stickers new' }, ...fresh.map(q => this.sticker(q, true, this.opens(q))))),
-      el('div', { className: 'row' }, btn('do', 'Go again', () => this.again()), btn('or', 'Pack something else', () => { this.g.leave(); this.start() }), btn('or', 'Leave', () => this.app.go('home'))))
+      el('div', { className: 'row' }, btn('do', 'Go again', () => this.again()), btn('or', 'Change kit', () => { this.g.leave(); this.start() }), btn('or', 'Leave', () => this.app.go('home'))))
   }
   opens(q) { const o = [...q.gear.map(g => GEAR[g].name), ...q.snacks.map(s => SNACKS[s].name)]; if (q.kit) o.push(`The ${KITS[q.kit].name.toLowerCase()} kit`); if (q.hard) o.push('A harder trip'); const last = o.pop(); return (o.length ? o.map((x, i) => i ? low(x) : x).join(', ') + ' and ' + low(last) : last) }
   async again() { const g = this.g; this.close(); g.leave(); await this.app.drive({ kit: g.save.kit || 'weekend', hard: g.save.lvl || 0 }) }
