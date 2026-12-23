@@ -125,7 +125,7 @@ export class Game {
     if (this.stage === 'night' && !still) {
       let k = 1; if (this.halt > 0) { this.halt -= dt; k = .06 } if (this.slow > 0) { this.slow -= dt; k *= .32 }
       // the world holds its breath while you take aim, as long as there is somebody to aim at
-      const w = N.hero.wind, by = w > 0 && w < N.full1 + .3 && N.critters.some(c => N.live(c) && c.y < 2.2 && hypot(c.x - N.hero.x, c.z - N.hero.z) < 5); this.focus = damp(this.focus || 0, by ? 1 : 0, by ? 16 : 30, dt); k *= 1 - .45 * this.focus; run = dt * k; this.acc = min(this.acc + run, STEP * 5)
+      const w = N.hero.wind, by = w > 0 && w < N.full1 + .3 && N.critters.some(c => N.live(c) && c.y < 2.2 && hypot(c.x - N.hero.x, c.z - N.hero.z) < 5); this.calm = damp(this.calm || 0, by ? 1 : 0, by ? 16 : 30, dt); k *= 1 - .45 * this.calm; run = dt * k; this.acc = min(this.acc + run, STEP * 5)
       while (this.acc >= STEP) { this.acc -= STEP; N.step(STEP, this.input()); if (N.over) break } this.drain(); if (N.over) this.over()
     } else if (N && this.stage === 'after') this.slow = 0
     // the night goes by in the sky
