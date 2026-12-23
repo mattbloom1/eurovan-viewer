@@ -3,6 +3,7 @@ on:
   push: { branches-ignore: [shots] }
   workflow_dispatch:
 permissions: { contents: read }
+concurrency: { group: "look-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   look:
     runs-on: ubuntu-latest
