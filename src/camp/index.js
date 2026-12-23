@@ -61,9 +61,9 @@ export class Game {
   async go(i) { const { E, run } = this; if (this.busy) return; this.busy = true; run.go(i); this.sound.play('drive'); E.fadeGoal = 1; await wait(.7); this.ui.close(); await this.arrive(); E.fade = 1; E.fadeGoal = 0; this.busy = false }
   // ---- what you press
   key(e, down) {
-    if (e.metaKey || e.ctrlKey || e.altKey) return; const c = e.code
-    if (this.ui.blocked()) { if (down && (c === 'Escape' || c === 'KeyP') && this.paused) { e.preventDefault(); this.ui.resume() } return }
-    if (DIRS[c]) { this.keys[c] = down; e.preventDefault(); return } if (!down) { this.keys[c] = false; return } if (e.repeat) return
+    const c = e.code; if (!down) { this.keys[c] = false; return } if (e.metaKey || e.ctrlKey || e.altKey) return
+    if (this.ui.blocked()) { if ((c === 'Escape' || c === 'KeyP') && this.paused) { e.preventDefault(); this.ui.resume() } return }
+    if (DIRS[c]) { this.keys[c] = true; e.preventDefault(); return } if (e.repeat) return
     if (ACTS[c] && this.stage === 'night') { this.want[ACTS[c]] = true; e.preventDefault() } else if (c === 'Escape' || c === 'KeyP') { e.preventDefault(); this.ui.pause() }
     else if (c === 'KeyR') this.best(); else if (this.stage === 'setup') { if (c === 'Enter' || c === 'Space') { e.preventDefault(); this.light() } if (c === 'KeyT') this.turn() }
   }
