@@ -4,7 +4,7 @@ import { Bot, pickCard } from '../src/camp/bot.js'
 import { KITS } from '../src/camp/data.js'
 import { rand, TUNE } from '../src/camp/sim.js'
 const trips = +process.argv[2] || 60, only = Object.keys(KITS).find(k => process.argv.includes(k)), DT = 1 / 30
-for (const a of process.argv) { const m = a.match(/^(b0|b1|b2|h1|h2|run|open|nerve)=(.+)/); if (m) TUNE[m[1]] = +m[2] }
+for (const a of process.argv) { const m = a.match(/^(b0|b1|b2|h1|h2|run|open|nerve|bear)=(.+)/); if (m) TUNE[m[1]] = +m[2]; const l = a.match(/^load=(.+)/); if (l) TUNE.load = l[1].split(',').map(Number) }
 const all = blank(); all.got = STICKERS.map(s => s.id); const full = !process.argv.includes('new')
 const med = a => a.length ? [...a].sort((x, y) => x - y)[a.length >> 1] : 0
 const who = [['stands still', 0], ['first timer', .3], ['getting it', .6], ['good', 1]], pickOne = process.argv.find(a => a.startsWith('k='))
@@ -15,7 +15,7 @@ for (const [name, k] of pickOne ? [who[+pickOne.slice(2)]] : who) {
     while (run.stage !== 'lost' && run.stage !== 'won') {
       run.go(Math.floor(r() * run.stops.length)); const N = place(run.make({ solids: [[-7, 5, .4], [6, 8, .4], [8, -3, .4]] })), b = new Bot(N, k); let bt = 0
       while (!N.over && N.t < 420) { N.step(DT, b.input(DT)); N.events.length = 0; if (N.critters.some(c => c.boss && N.live(c))) bt += DT }
-      if (!N.over) { stuck++; N.over = 'lost'; if (process.argv.includes('why')) console.log('stuck', run.night, N.critters.map(c => c.id + ':' + c.st + ':' + c.x.toFixed(1) + ',' + c.z.toFixed(1) + (c.air ? 'air' : ''))) }
+      if (!N.over) { stuck++; N.over = 'lost'; if (process.argv.includes('why')) console.log('stuck', run.night, N.critters.map(c => c.id + ':' + c.st + ':' + c.x.toFixed(1) + ',' + c.z.toFixed(1) + (c.air ? 'air' : '') + ' ' + JSON.stringify({ v: [c.vx, c.vz], w: N.way(N.toFood, c.x, c.z), lost: c.lost, stun: c.stun, t: c.t, trail: c.trail, sp: c.speed, ch: c.chill, ice: c.ice, slow: c.slowT, food: N.food, home: c.home }))) }
       total += N.t; len.push(N.t); left[run.night].push(N.food); pow[run.night].push(N.power / N.full * 100); if (run.stop.boss && bt) (bossT[run.stop.boss] ??= []).push(bt); sm.push(N.stats.smores); caps[run.night].push(N.caps); tr[run.night].push(N.stats)
       run.finish(N); let g = 0; while (run.stage === 'cards' && g++ < 9) { const i = pickCard(run, r); if (!run.take(i) || (run.cards?.[0]?.price && g > 2)) { run.bonus = run.bonus || false; if (run.stage === 'cards') run.next() } }
     }

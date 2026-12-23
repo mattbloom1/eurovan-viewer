@@ -7,7 +7,7 @@ const { hypot, min, max, PI, cos, sin, atan2, abs, floor, sqrt } = Math
 const TAU = PI * 2, clamp = (v, a, b) => v < a ? a : v > b ? b : v
 const turn = (a, b) => { let d = (b - a) % TAU; return d > PI ? d - TAU : d < -PI ? d + TAU : d }
 
-export const TUNE = { b0: 50, b1: 30, b2: 3.5, h1: .2, h2: .03, run: 1.5, open: .7, nerve: 2 }
+export const TUNE = { b0: 50, b1: 30, b2: 3.5, h1: .2, h2: .03, run: 1.5, open: .7, nerve: 2, load: [1, 1.6, 1.1, 1.5, 1.3, 1.4, .85], bear: .7 }
 export const EDGE = 17, COOLER = { x: 0, z: 3.1 }
 const CELL = .8, G = 46, HALF = CELL * G / 2
 
@@ -98,7 +98,7 @@ export class Night {
   // ---- who comes, and when ---------------------------------------------------------------------------------------
   schedule() {
     const { n, rnd } = this, moon = this.twist === 'moon', list = this.plan = []
-    let budget = (TUNE.b0 + TUNE.b1 * (n - 1) + TUNE.b2 * (n - 1) ** 2) * (1 + .16 * this.hard) * (moon ? 1.3 : 1) * (this.o.rough ? 1.25 : 1) * (this.o.boss ? .75 : 1.2)
+    let budget = (TUNE.b0 + TUNE.b1 * (n - 1) + TUNE.b2 * (n - 1) ** 2) * (1 + .16 * this.hard) * (moon ? 1.3 : 1) * (this.o.rough ? 1.25 : 1) * (this.o.boss ? .75 : 1.2) * (TUNE.load[n - 1] ?? 1)
     this.capK = min(1, (22 + 8 * n) / (budget * .36)) * (moon ? 1.3 : 1)
     this.nerve = TUNE.nerve * (1 + TUNE.h1 * (n - 1) + TUNE.h2 * (n - 1) ** 2) * (1 + .1 * this.hard)
     const likes = this.o.likes || ['raccoon', 'chipmunk'], share = [.24, .33, .43], start = [2.5, 32, 64], len = [18, 20, 24]
@@ -125,7 +125,7 @@ export class Night {
   }
   spawn(id, trail, more = {}) {
     const boss = BOSSES[id], C = boss || CRITTERS[id], e = this.exits[trail % this.exits.length], a = this.rnd() * TAU, r = this.rnd() * 1.2
-    const nv = C.nerve * (boss ? (1 + .14 * this.hard) * (this.o.night >= 7 ? 1 : 1) : this.nerve)
+    const nv = C.nerve * (boss ? (1 + .14 * this.hard) * (id === 'naps' ? TUNE.bear : 1) : this.nerve)
     const c = { id, uid: this.id++, C, boss: !!boss, x: e.x + cos(a) * r, z: e.z + sin(a) * r, y: C.fly || 0, vx: 0, vz: 0, kx: 0, kz: 0, a: atan2(-e.z, -e.x), nerve: nv, full: nv, r: C.r, w: C.w,
       st: 'come', t: 0, stun: 0, wet: this.twist === 'rain' ? 1e9 : 0, sticky: 0, stickyK: 0, burn: 0, burnT: 0, carry: [], hot: 0, trail, gait: this.rnd() * 9, speed: C.speed * (.92 + this.rnd() * .16) * (this.twist === 'hungry' ? 1.18 : 1) * (boss ? 1 : 1 + .025 * (this.n - 1)), n: 0, ...more }
     this.stats.came++; this.critters.push(c); this.ev(boss ? 'boss' : 'spawn', { c }); return c
@@ -541,7 +541,7 @@ export class Night {
     const d = hypot(c.x - COOLER.x, c.z - COOLER.z); c.swipe = (c.swipe ?? 3) - dt
     if (hypot(h.x - c.x, h.z - c.z) < 2.1 && c.swipe <= 0) { c.swipe = 3.6; c.st = 'swat'; c.t = 0; this.ev('swat', { c, x: c.x, z: c.z }) }
     if (c.st === 'swat') { c.vx = c.vz = 0; if (c.t > .55) { if (hypot(h.x - c.x, h.z - c.z) < 2.5) this.knock(.9, c.x, c.z, 'swat'); c.st = 'come' } return }
-    if (d < 1.9) this.eat(c, dt, 2.1); else { const [dx, dz] = this.way(this.toFood, c.x, c.z); this.move(c, dx, dz, c.speed, dt) }
+    if (d < 1.9) this.eat(c, dt, 2.7); else { const [dx, dz] = this.way(this.toFood, c.x, c.z); this.move(c, dx, dz, c.speed, dt) }
   }
   stepBlasts(dt) {
     for (let i = this.blasts.length; i--;) {
@@ -589,7 +589,7 @@ export class Night {
     this.stepBlasts(dt)
     for (let i = this.clouds.length; i--;) { const q = this.clouds[i]; q.t -= dt; if (q.t <= 0) this.clouds.splice(i, 1) }
     const h = this.hero, fly = (d, g) => { if (d.y > 0 || d.vy > 0) { d.x += d.vx * dt; d.z += d.vz * dt; d.y += d.vy * dt; d.vy -= 14 * dt; if (d.y <= 0) { d.y = 0; d.vy = d.vy < -3 ? -d.vy * .35 : 0; d.vx *= .5; d.vz *= .5 } } d.t += dt }
-    for (let i = this.drops.length; i--;) { const d = this.drops[i]; fly(d); if (d.t > .25 && h.down <= 0 && hypot(d.x - h.x, d.z - h.z) < HERO.pick) { this.drops.splice(i, 1); this.ev('pickup', { k: d.k, x: d.x, z: d.z }); this.back(d.k) } }
+    for (let i = this.drops.length; i--;) { const d = this.drops[i]; fly(d); { const e = hypot(d.x, d.z - 1), m = EDGE - 2; if (e > m) { d.x *= m / e; d.z = 1 + (d.z - 1) * m / e } } if (d.t > .25 && h.down <= 0 && hypot(d.x - h.x, d.z - h.z) < HERO.pick) { this.drops.splice(i, 1); this.ev('pickup', { k: d.k, x: d.x, z: d.z }); this.back(d.k) } }
     for (let i = this.coins.length; i--;) { const d = this.coins[i]; fly(d); const dx = h.x - d.x, dz = h.z - d.z, l = hypot(dx, dz); if (d.t > .35 && l < HERO.magnet + this.p.magnet) { d.x += dx / l * dt * (14 - l * 2); d.z += dz / l * dt * (14 - l * 2); if (l < .5) { this.coins.splice(i, 1); this.caps++; this.ev('cap', { x: d.x, z: d.z }) } } }
     if (this.food <= 0 && !this.drops.length && !this.critters.some(c => c.carry.length) && !this.gear.some(g => g.carry)) {
       if (this.ate) { this.over = 'lost'; this.ev('lost') }
