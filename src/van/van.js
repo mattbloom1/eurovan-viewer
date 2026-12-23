@@ -44,6 +44,7 @@ export class Van {
     for (const o of kids) { this.n[o.name] = o; (/^(Wheel|Upright)/.test(o.name) ? this.root : this.body).add(o); }
     this.lib = LIB(); this.mats = {}; this.shell = []; this.emit = { led: 0, dash: 0, disp: 0 };
     for (const [name, o] of Object.entries(this.n)) { const sh = SHELL.includes(name); o.traverse(m => { if (!m.isMesh) return; m.castShadow = !/^VW_(Glass|Lens|Fog|Bulb)/.test(m.material.name); m.receiveShadow = true; m.layers.enable(1); m.userData.mat = m.material.name; m.userData.part = name; m.material = this.material(m.material.name, sh, /^B_/.test(name)); if (sh) this.shell.push(m); }); }
+    this.n.B_desk.traverse(m => { if (m.userData.mat === 'BO_Stainless') this.catches = m; }); if (this.catches) this.n.B_kitchen.attach(this.catches); // the desk leaf hooks into the kitchen's face, so its catches move with the kitchen
     for (const w of ['FL', 'FR', 'RL', 'RR']) this.n['Wheel_' + w].rotation.order = 'YXZ';
     this.box = new THREE.Box3(new THREE.Vector3(-.92, .1, -2.4), new THREE.Vector3(.92, 1.94, 2.38));
     this.open = { Door_L: 0, Door_R: 0, Slider: 0, Tailgate: 0, PopTop: 0, Seat: 0 }; this.goal = { ...this.open }; this.dur = { Door_L: .9, Door_R: .9, Slider: 1.5, Tailgate: 1.3, PopTop: 2.4, Seat: 1.6 }; this.steer = 0; this.spin = 0; this.fly = {};

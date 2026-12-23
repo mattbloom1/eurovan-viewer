@@ -53,6 +53,7 @@ export class Engine {
   on(f) { this.listeners.push(f); }
   off(f) { const i = this.listeners.indexOf(f); if (i >= 0) this.listeners.splice(i, 1); }
   frame(dt) {
+    U.uVan.value.w = 0;
     dt = Math.min(dt, .1); const { cam, pose, sky, van, M } = this; this.t = (this.t || 0) + dt; U.uTime.value += dt;
     this._dt = dt; for (const f of [...this.listeners]) f(dt);
     if (this.hourGoal !== null) { let d = this.hourGoal - this.hour; this.hour = Math.abs(d) < .004 ? this.hourGoal : this.hour + d * (1 - Math.exp(-(this.hourK || 1.6) * dt)); }

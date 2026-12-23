@@ -25,7 +25,7 @@ const KEYS = [
 export const U = {
   uTime: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: C('#fff') }, uZen: { value: C('#fff') }, uHor: { value: C('#fff') },
   uHaze: { value: C('#fff') }, uGlow: { value: C('#fff') }, uFog: { value: new THREE.Vector3(.00052, .012, 2) }, uStars: { value: 0 }, uMoon: { value: new THREE.Vector3(0, 1, 0) }, uNight: { value: 0 },
-  uNoise: { value: null }, uWind: { value: 1 }, uMist: { value: new THREE.Vector4(0, 0, 0, 0) }, uMistCol: { value: C('#d8d2c8') }, uClouds: { value: .5 },
+  uNoise: { value: null }, uWind: { value: 1 }, uMist: { value: new THREE.Vector4(0, 0, 0, 0) }, uMistCol: { value: C('#d8d2c8') }, uClouds: { value: .5 }, uVan: { value: new THREE.Vector4() }, // uVan: where the chase camera looks, w 1 while it follows
 };
 
 // tileable noise: r,g smooth at two scales, b fine grain, a ridges
