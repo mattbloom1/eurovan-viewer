@@ -26,7 +26,7 @@ export class Game {
     const E = this.E; this.camp ??= new Camp(E); this.was = { ref: E.noReflect, fire: [...E.props.fireOn] }
     this.run = resume && this.kept ? Run.unpack(this.kept, this.save) : new Run(kit, { seed: seed ?? (Math.random() * 1e9 | 0), hard, save: this.save })
     this.keys = {}; this.want = {}; this.stick = this.mouse = null; this.paused = false; E.on(this.tick); E.keepLens = true; if (E.tier.name !== 'high') E.noReflect = true
-    if (this.run.stage === 'cards' || (this.run.stage === 'map' && this.run.night > 1)) await this.arrive(true) else { if (this.run.stage === 'map') this.run.go(0); await this.arrive() }
+    if (this.run.stage === 'cards' || (this.run.stage === 'map' && this.run.night > 1)) await this.arrive(true); else { if (this.run.stage === 'map') this.run.go(0); await this.arrive() }
   }
   leave() {
     const E = this.E; E.off(this.tick); this.stage = ''; this.camp?.show(false); E.trample = null; E.keepLens = false; E.noReflect = this.was?.ref; E.focus = null; E.focusL = null; E.shake = 0; U.uVan.value.w = 0; this.S = null; this.N = null; this.sound.stop(); this.ui.clear()

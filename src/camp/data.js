@@ -84,8 +84,8 @@ export const TUNES = {
 export const KITS = {
   weekend:  { name: 'The weekender', say: 'Marshmallows and string lights. A bit of everything.', gear: ['mallow', 'lights'], snacks: [], food: 9, caps: 0 },
   cook:     { name: 'The camp cook', say: 'A stove and ghost pepper jerky. Everything is a kitchen.', gear: ['stove'], snacks: ['jerky'], food: 9, caps: 6 },
-  electric: { name: 'The gadget person', say: 'Speaker, power station and a lot of cables.', gear: ['speaker', 'power'], snacks: [], food: 8, caps: 0 },
-  dogs:     { name: 'The dog person', say: 'You and Biscuit against the forest.', gear: ['dog'], snacks: ['coldbrew'], food: 8, caps: 10 },
+  electric: { name: 'The gadget person', say: 'Speaker, power station and a lot of cables.', gear: ['speaker', 'power'], snacks: [], food: 9, caps: 12 },
+  dogs:     { name: 'The dog person', say: 'You and Biscuit against the forest.', gear: ['dog'], snacks: ['coldbrew'], food: 7, caps: 0 },
 }
 
 // The places. trails: directions critters come from, in turns of a circle seen from above (0 is screen right, .25 is toward you).
