@@ -143,6 +143,8 @@ export class CampUI {
         el('p', { className: 'gets' }, R ? el('b', {}, R.name) : el('b', {}, 'End of the road'), s.rough ? ', take two' : '')), el('div', { className: 'faces' }, ...who.map(id => this.img(id))))
     }
     this.open(one ? 'atlas one' : 'atlas', null, el('div', { className: 'plate' }, cv), el('div', { className: 'side' }, title(`Night ${n}`, n === NIGHTS ? 'The last one. Bear 12 lives up here.' : run.stops[0].boss ? 'Something big at all of these.' : '', this.purse(run)), ...run.stops.map(entry)))
+    // printed at the shape of the space it hangs in, so no stop is cropped off the sheet
+    const box = cv.parentNode.getBoundingClientRect(), f = box.width < 500 ? 2.2 : 1.75; cv.width = Math.round(box.width * f); cv.height = Math.round(box.height * f)
     const draw = () => topo(cv, this.app.E.M, { been, pins: run.stops.map((s, i) => ({ n: i + 1, at: at(s.site), name: SITES[s.site].name })) }); draw(); document.fonts.ready.then(draw)
   }
   end(run, fresh, save) {

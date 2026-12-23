@@ -15,8 +15,7 @@ export function topo(cv, M, o) {
   } x.putImageData(im, 0, 0)
   x.lineCap = x.lineJoin = 'round'; const css = c => `rgb(${c})`, trace = R => { x.beginPath(); for (let i = 0; i < R.n; i += 2) x[i ? 'lineTo' : 'moveTo'](U(R.x[i]), V(R.z[i])) }
   for (const R of M.roads) { trace(R); const main = R.id === 'loop'; x.strokeStyle = css(INK); x.lineWidth = main ? 7 : 3; if (!main) x.setLineDash([12, 7]); x.stroke(); x.setLineDash([]); if (main) { x.strokeStyle = '#fff'; x.lineWidth = 3.6; x.stroke() } }
-  // the page crops the sheet to its own shape, so names stay inside what shows
-  const box = cv.getBoundingClientRect?.(), f = box?.width ? max(box.width / w, box.height / h) : 1, vw = box?.width ? box.width / f : w, vh = box?.width ? box.height / f : h, view = [(w - vw) / 2 + 14, (w + vw) / 2 - 14, (h - vh) / 2 + 14, (h + vh) / 2 - 14]
+  const view = [14, w - 14, 14, h - 14]
   const pin = (u, v) => [min(view[1] - 26, max(view[0] + 26, u)), min(view[3] - 26, max(view[2] + 26, v))]
   if (o.been.length > 1) { x.strokeStyle = '#c4271f'; x.lineWidth = 3; x.setLineDash([2, 9]); x.beginPath(); o.been.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](U(p[0]), V(p[1]))); x.stroke(); x.setLineDash([]) }
   o.been.forEach((p, i) => { const here = i === o.been.length - 1, s = here ? 17 : 10, u = U(p[0]), v = V(p[1]); x.beginPath(); x.moveTo(u, v - s); x.lineTo(u + s, v + s * .7); x.lineTo(u - s, v + s * .7); x.closePath(); x.lineWidth = 5; x.strokeStyle = '#fff'; x.stroke(); x.fillStyle = '#c4271f'; x.fill() })

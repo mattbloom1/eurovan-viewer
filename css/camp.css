@@ -172,6 +172,7 @@
   .keys p { grid-template-columns: 96px 1fr; font-size: 15px; }
 }
 @media (max-height: 800px) and (min-width: 761px) { .trip header { padding: 16px 26px 13px; } .trip h2 { font-size: 76px; } .kit { min-height: 158px; } .kit .pics :is(img, .sn) { width: 66px; height: 66px; } .kit .pics .sn { width: 50px; height: 50px; } .trip section > h4 { padding: 10px 26px 9px; } .trip .row { padding: 13px 26px; } }
+@media (min-width: 761px) and (max-width: 1000px) and (orientation: portrait) { #menu.atlas { grid-template-columns: 1fr; } .plate { height: 40dvh; border-right: 0; border-bottom: 1px solid var(--k); } .atlas > .side { min-height: 0; } }
 @media (max-height: 520px) and (orientation: landscape) { #camp .title h2 { font-size: 42px; } #camp .pitch > * { padding: 7px 12px; font-size: 13px; } #camp .pitch > * + * { min-height: 56px; } #camp.setup .acts { bottom: 82px; } #camp .foe { top: 46px; } #menu.atlas > .side { min-height: 0; } 
   /* a phone on its side: the heading shares a line with its note, and pictures sit beside the words */
   #menu.form { max-height: calc(100dvh - 16px); } .form header { padding: 12px 22px 10px; align-items: center; } .form h2, .atlas h2 { font-size: 32px; } .form header p { margin-top: 3px; font-size: 14.5px; } .purse b { font-size: 24px; } .purse svg { width: 20px; } #menu.form > .row { padding: 9px 22px; } .form footer { padding: 7px 22px; } .do { min-height: 44px; }
