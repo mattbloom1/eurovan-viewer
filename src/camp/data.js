@@ -26,7 +26,7 @@ export const BOSSES = {
 export const GEAR = {
   lights:  { name: 'String lights', tag: 'Zap', e: 1, use: .55, range: [4.2, 4.6, 5], dmg: [11, 16, 23], cd: [1.15, 1.05, .9], chain: [2, 3, 5], say: 'Zaps two at a time. Double if they are wet.' },
   mallow:  { name: 'Marshmallow slingshot', tag: 'Sticky', range: [7.5, 8.2, 9], dmg: [8, 12, 17], cd: [1.05, .9, .72], sticky: [2.6, 3, 3.6], air: 1, say: 'Long range. Sticks them in place, and sticky burns.' },
-  press:   { name: 'French press', tag: 'Wet', min: 3, range: [11, 12, 13], dmg: [17, 26, 38], cd: [3, 2.7, 2.3], splash: [1.7, 2, 2.4], say: 'Lobs hot coffee into a group and soaks them.' },
+  press:   { name: 'French press', tag: 'Wet', min: 3, range: [11, 12, 13], dmg: [20, 30, 44], cd: [2.9, 2.6, 2.2], splash: [1.7, 2, 2.4], say: 'Lobs hot coffee into a group and soaks them.' },
   stove:   { name: 'Two-burner stove', tag: 'Fire', range: [3, 3.4, 3.8], dmg: [4.5, 6.5, 9.5], cd: [.25, .25, .25], burn: [4, 6, 9], say: 'Short range. Burns whatever walks past.' },
   speaker: { name: 'Speaker', tag: 'Push', e: 1, use: 1.1, range: [3.6, 4.1, 4.7], dmg: [6, 9, 14], cd: [2.4, 2.2, 1.9], push: [5, 6, 7.2], say: 'Shoves everything back.' },
   shower:  { name: 'Solar shower', tag: 'Wet', range: [3.6, 4.1, 4.7], dmg: [1.6, 2.6, 4], cd: [.25, .25, .25], slow: [.3, .36, .42], say: 'Soaks and slows anything close.' },
@@ -35,11 +35,11 @@ export const GEAR = {
   power:   { name: 'Power station', tag: 'Boost', range: [3.4, 3.9, 4.4], boost: [.22, .32, .45], store: [30, 45, 65], cd: [1, 1, 1], dmg: [0, 0, 0], say: 'More battery, and gear next to it works faster.' },
   candles: { name: 'Roman candles', tag: 'Blast', range: [15, 16, 17], dmg: [46, 66, 95], cd: [8.5, 7.5, 6.2], splash: [2.6, 3, 3.4], stun: .9, air: 1, say: 'One big shot every eight seconds. Not legal here.' },
   pad:     { name: 'Crash pad', tag: 'Bounce', range: [.95, 1.1, 1.25], dmg: [9, 14, 21], cd: [1.5, 1.2, .9], fling: [7.5, 8.5, 10], leap: [24, 36, 54], say: 'They bounce off it. Dash onto it and you land hard.' },
-  line:    { name: 'Slackline', tag: 'Trip', range: [1.7, 2.1, 2.6], dmg: [13, 19, 28], cd: [.35, .28, .2], stun: [.9, 1.1, 1.4], say: 'Trips anything that crosses it. Live if it touches string lights.' },
+  line:    { name: 'Slackline', tag: 'Trip', range: [1.7, 2.1, 2.6], dmg: [15, 22, 32], cd: [.35, .28, .2], stun: [1, 1.2, 1.5], say: 'Trips anything that crosses it. Live if it touches string lights.' },
   skis:    { name: 'Rock skis', tag: 'Pierce', range: [9, 10, 11.5], dmg: [21, 31, 45], cd: [2.5, 2.2, 1.8], air: 1, say: 'Goes straight through a whole line of them.' },
   snow:    { name: 'Snow gun', tag: 'Cold', e: 1, use: .3, range: [3.7, 4.2, 4.9], dmg: [1.2, 1.9, 3], cd: [.25, .25, .25], chill: [.13, .17, .22], say: 'Freezes them solid, faster if wet. Then hit them.' },
   pig:     { name: 'Haul bag', tag: 'Wreck', range: [2.2, 2.5, 2.9], dmg: [17, 25, 37], cd: [.05, .05, .05], spin: [2.7, 3.1, 3.6], fling: [7, 8, 9.5], say: 'Ninety pounds on a rope, swinging.' },
-  dog:     { name: 'Biscuit', tag: 'Good dog', range: [9, 11, 13], dmg: [9, 13, 19], cd: [.9, .8, .7], speed: [4.4, 5, 5.7], stun: .45, say: 'Stops thieves and brings snacks back.' },
+  dog:     { name: 'Biscuit', tag: 'Good dog', range: [8, 9.5, 11], dmg: [7, 10, 15], cd: [1.2, 1.1, 1], speed: [4, 4.5, 5.1], stun: .4, say: 'Stops thieves and brings snacks back. Eats every third one.' },
 }
 export const COST = [14, 30, 62], TOP = 4   // caps to reach level 2, 3 and 4
 for (const G of Object.values(GEAR)) for (const k in G) if (Array.isArray(G[k]) && G[k].length === 3) { const [, b, c] = G[k]; G[k].push(k === 'chain' || k === 'hold' ? c + 2 : b ? +(k === 'range' ? c * 1.06 : c * c / b).toFixed(2) : c) }
@@ -87,7 +87,7 @@ export const TUNES = {
   boots:   { name: 'Approach shoes', say: 'You run 12% faster and pick up caps from further away.', mod: { speed: .12, magnet: 1.2 } },
   latch:   { name: 'Cooler latch', say: 'The lid takes thieves twice as long.', mod: { latch: 1 } },
   mat:     { name: 'Welcome mat', say: 'They stop to wipe their feet by the cooler.', mod: { mat: .4 } },
-  wax:     { name: 'Ski wax', say: 'Your dash goes half again as far.', mod: { dashFar: .5 } },
+  wax:     { name: 'Ski wax', say: 'Your dash goes half again as far and hits three times as hard.', mod: { dashFar: .5, dashHit: 2 } },
   helmet:  { name: 'Helmet', say: 'The first two knockdowns each night do nothing.', mod: { helmet: 2 } },
   chalk:   { name: 'Chalk', say: 'Every third swing leaves a cloud. In it, they lose the cooler.', mod: { chalk: 1 } },
   tools:   { name: 'Duct tape', say: 'Upgrades cost a third less.', mod: { cheap: .33 } },

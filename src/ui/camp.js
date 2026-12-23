@@ -106,6 +106,7 @@ export class CampUI {
     if (quiet) return
     if (v.e === 'dark') this.queue.push({ a: 'Battery is dead', b: 'Nothing with a plug works until it charges.', t: 4 })
     if (v.e === 'nope') { this.cell.classList.remove('no'); void this.cell.offsetWidth; this.cell.classList.add('no') }
+    if (v.e === 'ate' && !this.fed) { this.fed = 1; this.queue.push({ a: 'Biscuit ate that one', b: 'Every third one goes in the dog. Get there first.', t: 3.4 }) }
     if (v.e === 'cake') this.say('Down to the cake', 'That was the last of the food.', 2600)
     if (v.e === 'escaped' && v.k !== 'plain' && SNACKS[v.k]) this.queue.unshift({ sn: v.k, a: `They got the ${SNACKS[v.k].name.toLowerCase()}`, b: 'What it did for you is gone too.', t: 3.4 })
   }

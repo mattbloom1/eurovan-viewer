@@ -36,7 +36,7 @@ export class Night {
   }
 
   perks() {
-    const p = { speed: 0, panBurn: 0, spin: 0, smore: 0, sick: 0, beans: 0, chain: 0, dashCd: 0, pop: 0, fire: 0, wet: 0, splash: 0, dawn: 0, tooth: 0, cheese: 0, panSticky: 0, rate: 0, stun: 0, caps: 0, cards: 0, cake: 0, pan: 0, chili: 0, hornCheap: 0, hornStun: 0, nose: 0, charge: 0, regen: 0, beamWide: 0, beamStun: 0, hornR: 0, hornPush: 0, hornDmg: 0, reach: 0, magnet: 0, latch: 0, mat: 0, cheap: 0, desperate: 0, heft: 0, scraps: 0, slush: 0, dashFar: 0, helmet: 0, chalk: 0 }
+    const p = { speed: 0, panBurn: 0, spin: 0, smore: 0, sick: 0, beans: 0, chain: 0, dashCd: 0, pop: 0, fire: 0, wet: 0, splash: 0, dawn: 0, tooth: 0, cheese: 0, panSticky: 0, rate: 0, stun: 0, caps: 0, cards: 0, cake: 0, pan: 0, chili: 0, hornCheap: 0, hornStun: 0, nose: 0, charge: 0, regen: 0, beamWide: 0, beamStun: 0, hornR: 0, hornPush: 0, hornDmg: 0, reach: 0, magnet: 0, latch: 0, mat: 0, cheap: 0, desperate: 0, heft: 0, scraps: 0, slush: 0, dashFar: 0, dashHit: 0, helmet: 0, chalk: 0 }
     for (const s of this.special) for (const [k, v] of Object.entries(SNACKS[s].mod)) p[k] += v
     for (const s of this.tunes) for (const [k, v] of Object.entries(TUNES[s].mod)) p[k] += v
     this.p = p
@@ -214,7 +214,7 @@ export class Night {
     if (h.down > 0) { h.down -= dt; h.x += h.vx * dt; h.z += h.vz * dt; h.vx *= 1 - 6 * dt; h.vz *= 1 - 6 * dt }
     else if (h.dash > 0) {
       h.dash -= dt; const v = HERO.dash * (1 + p.dashFar) / HERO.dashT; h.x += h.dx * v * dt; h.z += h.dz * v * dt; h.vx = h.dx * sp; h.vz = h.dz * sp
-      this.around(h.x, h.z, 1.05, c => { if (h.struck.has(c.uid)) return; h.struck.add(c.uid); this.drop(c); this.hit(c, HERO.dashDmg * (1 + p.pan), { x: h.x - h.dx * .5, z: h.z - h.dz * .5, launch: 6.5, src: 'dash', knock: 2, big: 1 }); if (c.w > 1.5) this.stun(c, .35); else c.stun = max(c.stun, .3) })
+      this.around(h.x, h.z, 1.05, c => { if (h.struck.has(c.uid)) return; h.struck.add(c.uid); this.drop(c); this.hit(c, HERO.dashDmg * (1 + p.dashHit) * (1 + p.pan), { x: h.x - h.dx * .5, z: h.z - h.dz * .5, launch: 6.5, src: 'dash', knock: 2, big: 1 }); if (c.w > 1.5) this.stun(c, .35); else c.stun = max(c.stun, .3) })
       for (const g of this.gear) if (g.id === 'pad' && this.works(g) && hypot(g.x - h.x, g.z - h.z) < GEAR.pad.range[g.lv - 1] + .1) {
         const d = 5.2; let x = h.x + h.dx * d, z = h.z + h.dz * d; const e = hypot(x, z - 1), m = EDGE - 2; if (e > m) { x *= m / e; z = 1 + (z - 1) * m / e } const to = { x, z }; this.push(to, HERO.r + .1)
         h.dash = 0; h.leap = { x: h.x, z: h.z, dx: to.x - h.x, dz: to.z - h.z, t: 0, T: .55, dmg: GEAR.pad.leap[g.lv - 1] * (1 + .055 * (this.n - 1)) }; g.fired = .3; this.ev('leap', { x: h.x, z: h.z }); break
@@ -358,7 +358,7 @@ export class Night {
   }
   stepDog(g, D, L, dt) {
     const p = this.p, sp = D.speed[L] * (1 + p.speed * .5); g.bark -= dt; let tx = g.x, tz = g.z, goal = null
-    if (g.carry) { tx = COOLER.x; tz = COOLER.z; if (hypot(g.px - tx, g.pz - tz) < 1) { this.back(g.carry); g.carry = null } }
+    if (g.carry) { tx = COOLER.x; tz = COOLER.z; if (hypot(g.px - tx, g.pz - tz) < 1) { if (g.carry === 'plain' && (g.ate = (g.ate || 0) + 1) % 3 === 0) { this.stats.stolen++; this.ev('ate', { x: g.px, z: g.pz }) } else this.back(g.carry); g.carry = null } }
     else {
       let bd = 1e9; for (const d of this.drops) { const m = hypot(d.x - g.px, d.z - g.pz) + (hypot(d.x - this.hero.x, d.z - this.hero.z) < 2.5 ? 50 : 0); if (m < bd && hypot(d.x - g.x, d.z - g.z) < D.range[L] + 3) { bd = m; goal = d } }
       let foe = null, fd = 1e9; for (const c of this.critters) if (this.live(c) && !c.air && c.y < 1 && c.id !== 'porcupine') { const m = hypot(c.x - g.px, c.z - g.pz) - (c.carry.length ? 14 : 0); if (m < fd && hypot(c.x - g.x, c.z - g.z) < D.range[L]) { fd = m; foe = c } }

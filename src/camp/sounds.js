@@ -52,6 +52,7 @@ export class CampSound {
       case 'steal': if (this.gate('steal', .15)) { T(740, t, .1, .12, 'square', s.fx, .8); T(560, t + .11, .1, .12, 'square', s.fx, .8); T(400, t + .22, .22, .12, 'square', s.fx, .7) } break
       case 'escaped': T(330, t, .5, .16, 'triangle', this.far, .5); T(311, t + .04, .5, .1, 'triangle', this.far, .5); break
       case 'pickup': [0, 5, 9].forEach((n, i) => T(hz(76 + n), t + i * .05, .2, .08, 'triangle')); break
+      case 'ate': for (let i = 0; i < 4; i++) H(t + i * .13, .06, .3, 900 + i % 2 * 500, 1.4); break
       case 'back': T(hz(81), t, .16, .07, 'triangle'); break
       case 'cap': if (this.gate('cap', .035)) { this.caps = t - (this.capT || 0) < .5 ? min(12, (this.caps || 0) + 1) : 0; this.capT = t; T(1300 * 2 ** (this.caps / 12), t, .13, .035, 'triangle'); T(2600 * 2 ** (this.caps / 12), t + .02, .1, .02) } break
       case 'tooth': T(2100, t, .05, .15, 'square'); break
