@@ -209,7 +209,7 @@ export class CampUI {
       const near = this.pops.filter(p => Math.hypot(p.x - v.x, p.z - v.z) < 2.4 && p.t < .6); if (near.some(p => p.say === v.say)) continue
       if (this.pops.length > 5) this.pops.shift().e.remove(); const e = el('p', { className: `pop ${v.k}` }, v.say); this.layer.append(e); this.pops.push({ ...v, y: v.y + near.length * .9, e, t: 0 })
     }
-    this.pops = this.pops.filter(p => { p.t += dt; const T = p.k.startsWith('paid') ? 1.3 : .9; if (p.t > T) { p.e.remove(); return false } const q = g.project(p.x, p.y + Math.min(p.t, .2) * 2, p.z), s = 1 + Math.max(0, .12 - p.t) * 5, m = p.k.startsWith('paid') ? 110 : 30, x = Math.min(g.E.w - m, Math.max(m, q.x)), y = Math.min(g.E.h - 60, Math.max(120, q.y)); p.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%) scale(${s.toFixed(2)})`; p.e.style.opacity = p.t > T - .15 ? (T - p.t) / .15 : 1; return true })
+    this.pops = this.pops.filter(p => { p.t += dt; const T = p.k.startsWith('paid') ? 1.3 : .9; if (p.t > T) { p.e.remove(); return false } const q = g.project(p.x, p.y + Math.min(p.t, .2) * 2, p.z), s = 1 + Math.max(0, .12 - p.t) * 5, m = p.k.startsWith('paid') ? 118 : 48, foot = this.root.classList.contains('night') && touchy() ? 260 : 60, x = Math.min(g.E.w - m, Math.max(m, q.x)), y = Math.min(g.E.h - (x > g.E.w - 250 ? foot : 60), Math.max(120, q.y)); p.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%) scale(${s.toFixed(2)})`; p.e.style.opacity = p.t > T - .15 ? (T - p.t) / .15 : 1; return true })
   }
   // snacks on their way out of the picture, and the way back to the cooler
   arrows(N, g) {
