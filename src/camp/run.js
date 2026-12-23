@@ -62,7 +62,7 @@ export class Run {
   finish(N) {
     this.plain = N.plain; this.special = [...N.special]; this.caps = N.caps; this.gear = N.gear.map(g => ({ id: g.id, lv: g.lv }))
     const t = this.tally, s = N.stats; for (const k of ['smores', 'bowled', 'scared', 'stolen', 'saved']) t[k] += s[k]; for (const k in s.dealt) t.dealt[k] = (t.dealt[k] || 0) + s.dealt[k]
-    if (N.over === 'lost') { this.stage = 'lost'; return }
+    this.last = { scared: s.scared, lost: s.lost, clean: s.clean, dealt: { ...s.dealt } }; if (N.over === 'lost') { this.stage = 'lost'; return }
     if (N.power > N.full * .8) t.watts = 1
     if (this.stop.boss) t.bosses++
     if (this.night >= NIGHTS) { this.stage = 'won'; return }

@@ -118,7 +118,7 @@ export class Camp {
       if (g.id === 'stove' && g.fired > 0 && !o.setup) for (let i = 0; i < 2; i++) { const w = g.a + rnd(.3), v = rnd(3.5, 6.5); this.sparks.add({ x: g.x + cos(g.a) * .4, y: y + .75, z: g.z + sin(g.a) * .4, vx: cos(w) * v, vz: sin(w) * v, vy: rnd(.6), s: .16, g: .7, d: 2.4, c: [2.4, .85, .18], k: PUFF, t: .42 }); this.lightUp(g.x + cos(g.a), y + .8, g.z + sin(g.a), 4.5, FIRE, .8) }
     }
     if (o.ring) { const g = o.ring, G = GEAR[g.id], bad = o.bad, y = this.h(g.x, g.z) + .09; this.marks.put(g.x, y, g.z, G.range[g.lv - 1], 1, bad ? [1.5, .22, .1] : [.75, .62, .34], .12); if (G.min) this.marks.put(g.x, y, g.z, G.min, 7, [.8, .4, .2]) }
-    for (const p of o.paths || []) p.forEach(([x, z, a], i) => { if (i % 2) return; const w = .5 + .5 * sin(t * 3 - i * .35); this.marks.put(x + sin(i) * .14, this.h(x, z) + .06, z, .19, 3, [1.1 * w + .25, .85 * w + .2, .4 * w + .1], .25, a || 0) })
+    for (const p of o.paths || []) p.forEach(([x, z, a], i) => { if (i % 2) return; const q = o.ring, far = q && hypot(x - q.x, z - q.z) > GEAR[q.id].range[q.lv - 1], w = far ? -.05 : q ? 1.35 : .5 + .5 * sin(t * 3 - i * .35); this.marks.put(x + sin(i) * .14, this.h(x, z) + .06, z, .19, 3, [1.1 * w + .25, .85 * w + .2, .4 * w + .1], .25, a || 0) })
   }
   // two trestles and the line between them, which hums and dips when somebody walks into it
   slack(g, N, dt, o) {
@@ -219,6 +219,7 @@ export class Camp {
       case 'dash': this.burst(v.x, y + .2, v.z, 7, { v: 2, up: .4, p: { c: DUST, a: .5, k: PUFF, s: .2, g: .7, w: .3 } }); break
       case 'beans': this.burst(v.x, y + .5, v.z, 9, { v: 5, up: .5, p: { c: [.5, .5, .2], a: .3, k: PUFF, s: .3, g: 1, w: 0 } }); break
       case 'down': this.hurt = 1; this.E.shake = max(this.E.shake, .9); this.burst(v.x, y + .8, v.z, 10, { v: 5, up: 2, p: { c: CREAM, s: .1 } }); if (v.why === 'quills') this.burst(v.x, y + .8, v.z, 10, { v: 5, up: 2, p: { c: [.8, .7, .5], a: 1, k: STREAK, s: .03, l: 7, t: .5 } }); break
+      case 'rustle': say('Here they come', 'gold', 2.4); this.burst(v.x, y + 1.2, v.z, 16, { v: 4, up: 3, p: { c: [2, 1.2, .3], s: .07, k: BALL, f: y + .04, t: 1 } }); break
       case 'horn': for (let i = 0; i < 3; i++) m.add({ x: 0, y: this.h(0, 0) + .1 + i * .01, z: .6, r: .5 + i * 1.2, g: v.r * 2.1, k: 2, c: [1.3 - i * .3, 1 - i * .2, .4], t: .42 }); this.E.shake = max(this.E.shake, .5); break
       case 'zap': { const p = v.pts.map(q => Array.isArray(q) ? [q[0], this.h(q[0], q[2] ?? q[1]) + (q.length > 2 ? q[1] : .5), q[2] ?? q[1]] : [q.x, this.h(q.x, q.z) + (q.y ?? .5), q.z]); this.bolts.zap(p, [1.6, 2.2, 3.4], .13, .24); for (const q of p.slice(1)) this.burst(q[0], q[1], q[2], 4, { v: 4, up: 1.5, p: { c: ZAP, s: .06, t: .3 } }); const q = p[1] || p[0]; this.lightUp(q[0], q[1] + .5, q[2], 6, ZAP, 1.5); break }
       case 'splat': this.burst(v.x, y + .5, v.z, 6, { v: 3, up: 1, p: { c: [.95, .88, .85], a: 1, k: BALL, s: .07, f: y + .04, t: .8 } }); break

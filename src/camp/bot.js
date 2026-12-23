@@ -4,9 +4,9 @@ import { COOLER } from './sim.js'
 import { GEAR } from './data.js'
 const { hypot, cos, sin, PI, abs } = Math
 export class Bot {
-  constructor(N, skill = .6) { this.N = N; this.k = skill; this.t = 0; this.out = { x: 0, z: 0 }; this.r = N.rnd }
+  constructor(N, skill = .6, bags = 0) { this.N = N; this.bags = bags; this.k = skill; this.t = 0; this.out = { x: 0, z: 0 }; this.r = N.rnd }
   input(dt) {
-    this.out.dash = this.out.horn = this.out.beams = false; this.t -= dt; if (this.t > 0) return this.out
+    this.out.dash = this.out.horn = this.out.beams = this.out.rustle = false; this.t -= dt; if (this.t > 0) return this.out
     const N = this.N, h = N.hero, k = this.k; this.t = .34 - .26 * k
     if (k < .1) return this.out   // stands still
     if (this.lag > 0) { this.lag--; return this.out } if (this.r() < .3 * (1 - k)) { this.lag = Math.ceil(3 * (1 - k)); if (this.r() < .5) this.out.x = this.out.z = 0; return this.out }   // looks at the wrong thing for a moment
@@ -31,6 +31,7 @@ export class Bot {
     // round the van rather than into it
     if (N.vanDist(h.x + dx * .7, h.z + dz * .7) < .35 && l > 1.5) { const s = (h.x * cos(N.vanYaw) + h.z * sin(N.vanYaw)) < 0 ? -1 : 1; dx = cos(N.vanYaw) * s; dz = sin(N.vanYaw) * s }
     out.x = dx; out.z = dz
+    if (this.bags && N.early > 3 && live.length <= (this.bags > 1 ? 99 : 6)) out.rustle = true   // 1: when camp is nearly quiet, 2: every time
     const thieves = live.filter(c => c.carry.length), near = live.filter(c => hypot(c.x, c.z - 1.5) < 6 && c.id !== 'moth')
     if (foe && l > 2.2 && l < 5.2 && h.dashCd <= 0 && this.r() < k * .9) { out.dash = true; out.x = (tx - h.x) / l; out.z = (tz - h.z) / l }
     if (k > .3 && N.hornCd <= 0 && N.power > 25 && !N.dark && (thieves.filter(c => hypot(c.x, c.z - 1.5) < 7).length >= 2 || near.length >= 5 || live.some(c => c.st === 'nap')) && this.r() < k) out.horn = true

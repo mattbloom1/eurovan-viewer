@@ -76,6 +76,26 @@ export const SNACKS = {
   eggs:     { name: 'Hard-boiled eggs', say: 'Skunks do not bother you or your gear.', mod: { nose: 1 } },
 }
 
+// What goes with what. A card says so when you already own the other half; the last few are the ones that fight each other.
+export const PAIRS = [
+  [['press', 'shower'], ['lights'], 'Zaps hit wet ones twice as hard.'],
+  [['press', 'shower'], ['snow'], 'Wet ones freeze twice as fast.'],
+  [['mallow', 'syrup'], ['stove', 'jerky', 'chili', 'candles'], 'Sticky plus fire makes a s’more, and it bursts.'],
+  [['line'], ['lights'], 'Set them close together and the line is live.'],
+  [['snow'], ['skis', 'pig', 'pad'], 'Frozen ones shatter when it hits them.'],
+  [['power'], ['lights', 'speaker', 'snow'], 'It works faster next to the power station.'],
+  [['pad'], ['gels', 'wax'], 'Dash onto the pad and you land on them.'],
+  [['crackers'], ['mallow', 'syrup'], 'Bigger s’mores.'],
+  [['pickles'], ['lights'], 'Zaps jump to 2 more.'],
+  [['hotsauce'], ['stove', 'jerky', 'candles'], 'Twice the burn.'],
+  [['seltzer'], ['press', 'shower'], 'Wet lasts twice as long.'],
+  [['popcorn', 'burrito'], ['chair', 'pad', 'pig'], 'It throws them. This makes the landing worse.'],
+  [['slush', 'icecream'], ['snow'], 'Frozen lasts longer or bursts wider.'],
+  [['beans'], ['gels', 'wax'], 'More out of every dash.'],
+  [['iron', 'ramen', 'skillet'], ['jerky', 'syrup', 'partymix'], 'More out of every swing.'],
+  [['shower', 'press'], ['stove', 'jerky'], 'Water puts your fire out.', 1],
+]
+
 // Things bolted to the van or worn. They cannot be stolen.
 export const TUNES = {
   battery: { name: 'Bigger battery', say: '45 more charge every night.', mod: { charge: 45 } },

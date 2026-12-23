@@ -38,6 +38,7 @@ export class CampSound {
       case 'snap': T(700, t, .05, .16, 'square', s.fx, .4); H(t, .07, .2, 1600, 1); break
       case 'dash': H(t, .18, .16, 900, 1.1); break
       case 'beans': T(95, t, .3, .16, 'sawtooth', s.fx, .75); break
+      case 'rustle': for (let i = 0; i < 11; i++) H(t + i * .045 + r(0, .03), .03, r(.08, .2), r(3000, 6500), 1.6);[0, 4, 7].forEach((n, i) => T(hz(81 + n), t + .5 + i * .05, .16, .04, 'triangle')); break
       case 'horn': for (const f of N.p?.hornDmg ? [233, 277, 349, 415] : [392, 494]) T(f, t, .5, .085, 'sawtooth'); break
       case 'beams': T(1200, t, .05, .12, 'square', s.fx, .5); T(240, t + .02, .5, .05, 'sawtooth', s.fx, 1.5); break
       case 'nope': if (this.gate('nope', .3)) { T(170, t, .08, .1, 'square'); T(130, t + .09, .12, .1, 'square') } break
