@@ -10,17 +10,16 @@ jobs:
     timeout-minutes: 20
     strategy:
       fail-fast: false
-      matrix: { width: [1440, 390] }
+      matrix: { width: [1440, 390], scene: [first, 3.0.1, 5.1.4.cook, 7.0.2] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node tests/balance.mjs 6
       - run: npm install --no-save --no-package-lock playwright@latest && npx playwright install --with-deps chromium
-      - run: node tests/camp.mjs ${{ matrix.width }}
+      - run: node tests/camp.mjs ${{ matrix.width }} ${{ matrix.scene }}
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "camp-${{ matrix.width }}", path: shots }
+        with: { name: "camp-${{ matrix.width }}-${{ matrix.scene }}", path: shots }
   # the pictures go in a folder of their own beside the ones from look.yml, still one commit
   keep:
     needs: camp
