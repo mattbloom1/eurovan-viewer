@@ -114,7 +114,7 @@ export class Game {
   drain() {
     const { N, camp } = this, list = N.events.splice(0); for (const v of list) {
       camp.event(v, N); this.sound.event(v, N); this.ui.event(v, N); if (BUZZ[v.e] && matchMedia('(pointer: coarse)').matches) navigator.vibrate?.(BUZZ[v.e])
-      if (v.e === 'swing' && v.any) this.halt = max(this.halt, .02 + .05 * v.k + (v.just ? .03 : 0)); if (v.e === 'swing' && v.any > 2 && v.k > .5) this.slow = max(this.slow, .22); if (v.e === 'parry') { this.halt = .11; this.slow = max(this.slow, .25) } if (v.e === 'boom') this.halt = max(this.halt, .05); if (v.e === 'chain' && v.n >= 5) this.slow = max(this.slow, v.n % 5 ? 0 : .16); if (v.e === 'bossdown') { this.slow = 1.5; this.halt = .12 } if (v.e === 'down') this.halt = .09; if (v.e === 'dawn') this.slow = .8
+      if (v.e === 'swing' && v.any) this.halt = max(this.halt, .02 + .05 * v.k + (v.just ? .03 : 0)); if (v.e === 'swing' && v.any > 2 && v.k > .5) this.slow = max(this.slow, .22); if (v.e === 'parry') { this.halt = .11; this.slow = max(this.slow, .25) } if (v.e === 'boom') { this.halt = max(this.halt, v.kind === 'tank' ? .09 : .05); if (v.kind === 'tank') this.slow = max(this.slow, .35) } if (v.e === 'chain' && v.n >= 5) this.slow = max(this.slow, v.n % 5 ? 0 : .16); if (v.e === 'bossdown') { this.slow = 1.5; this.halt = .12 } if (v.e === 'down') this.halt = .09; if (v.e === 'dawn') this.slow = .8
       if (v.e === 'boss') this.ui.meet(v.c.id)
     }
   }

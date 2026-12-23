@@ -543,7 +543,7 @@ export class Night {
     if (this.live(c)) { c.stun = max(c.stun, .8); this.hit(c, 4, { src: 'fall' }) }
   }
   homer(c) { this.stats.out++; this.link(c.air.run, c.x, c.z, c); if (this.live(c)) this.scare(c, {}); this.ev('homer', { x: c.x, z: c.z, c }); c.air = null; c.st = 'gone' }
-  burst(c) { const i = this.toys.indexOf(c); if (i < 0) return; this.toys.splice(i, 1); this.boom(c.x, c.z, 3.3, 45 + 16 * this.n, { src: 'tank', kind: 'tank', run: c.air?.run, throw: 14, stun: .8 }) }
+  burst(c) { const i = this.toys.indexOf(c); if (i < 0) return; this.toys.splice(i, 1); this.boom(c.x, c.z, 4, 45 + 16 * this.n, { src: 'tank', kind: 'tank', run: c.air?.run, throw: 14, stun: .8 }) }
   // a flying one meets a standing one
   bowl(c, q, a, v) {
     a.hit.add(q.uid); this.stats.bowled++; this.link(a.run, q.x, q.z, q); let nx = q.x - c.x, nz = q.z - c.z; const l = hypot(nx, nz) || 1, toy = c.toy; nx /= l; nz /= l

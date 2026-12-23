@@ -73,7 +73,7 @@ export const ICON = {
   cooler: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3.500h20V9H2z" fill="#d23a28"/><path d="M3 10.500h18V21H3z" fill="currentColor"/></svg>',
   dash: line('M3 5l7 7-7 7M12 5l7 7-7 7'),
   horn: line('M3 9v6h4l7 5V4L7 9zM18 8v8M22 5v14'),
-  pan: '<svg viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M8.6 1.5a7.3 7.3 0 1 0 4 13.4l1.5 1.5-.5.6 4.7 5a2.6 2.6 0 0 0 3.8-3.6l-5-4.8-.6.4-1.6-1.5A7.3 7.3 0 0 0 8.6 1.5zM6.500 4.700c1.500-.800 2.700.300 4 .400 1.800.200 2.700 1.700 2 3.200-.500 1.100.100 2.100-.900 3.200-1.100 1.200-2.500.300-3.900.600-1.800.400-3.500-.700-3.400-2.500.100-1.100.700-1.600.700-2.700 0-1 .600-1.700 1.500-2.200zM20 19.600a.9.9 0 1 0 .100 1.800.9.9 0 0 0-.100-1.800z"/><circle fill="currentColor" cx="8.300" cy="8.500" r="1.900"/></svg>',
+  pan: '<svg viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M13.500 13.500l7.800 7.800"/><path fill="currentColor" fill-rule="evenodd" d="M8.600 1a7.600 7.600 0 1 0 0 15.200 7.600 7.600 0 0 0 0-15.200zM6.300 4.400c1.500-.900 2.900.300 4.300.400 1.900.200 2.900 1.800 2.100 3.400-.500 1.200.100 2.200-.900 3.400-1.200 1.300-2.700.300-4.200.600-1.900.400-3.700-.700-3.600-2.600.100-1.200.700-1.700.700-2.900 0-1.100.600-1.800 1.600-2.300z"/><circle fill="currentColor" cx="8.300" cy="8.400" r="1.900"/></svg>',
   pause: line('M8 4v16M16 4v16'),
   x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 3.500C9 9 14 15.500 20.500 21.500M20 2.500C14.500 8 9 14.500 3 20.500" fill="none" stroke="currentColor" stroke-width="3.200" stroke-linecap="round"/></svg>',
 }

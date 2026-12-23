@@ -47,7 +47,7 @@ export class CampSound {
       case 'spill': for (let i = 0; i < 6; i++) T(r(1500, 3200), t + i * .035, .1, .035, 'triangle'); break
       case 'spark': H(t, .08, .2, 5000, 1.6); T(1500, t, .1, .06, 'sawtooth', s.fx, .3); break
       case 'smore': if (this.gate('boom', .09)) { T(130, t, .32, .28, 'sine', s.fx, .3); H(t, .3, .22, 900, .5);[0, 4, 7].forEach((n, i) => T(hz(74 + n), t + i * .03, .2, .035, 'triangle')) } break
-      case 'boom': if (this.gate('boom', .09)) { T(105, t, .5, .5, 'sine', s.fx, .3); H(t, .55, .3, 420, .4, 'lowpass') } break
+      case 'boom': if (this.gate('boom', .09)) { T(105, t, .5, .5, 'sine', s.fx, .3); H(t, .55, .3, 420, .4, 'lowpass'); if (v.kind === 'tank') { T(62, t, 1.1, .55, 'sine', s.fx, .28); H(t, 1.3, .3, 240, .4, 'lowpass'); T(1480, t + .01, .7, .05, 'triangle', s.fx, .92) } } break
       case 'zap': if (this.gate('zap', .08)) { H(t, .1, .14, 4200, 1.8); T(1900, t, .09, .05, 'sawtooth', s.fx, .25) } break
       case 'shoot': if (this.gate('shoot' + v.k, .07)) { if (v.k === 'mallow') T(240, t, .09, .1, 'sine', s.fx, 2.2); else if (v.k === 'coffee') { T(150, t, .16, .2, 'sine', s.fx, 1.8); H(t, .1, .06, 700) } else if (v.k === 'ski') { H(t, .28, .16, 2400, .9); T(260, t, .1, .14, 'triangle', s.fx, .5) } else { H(t, .7, .14, 2600, .7); T(500, t, .6, .04, 'sawtooth', s.fx, 2.4) } } break
       case 'splat': if (this.gate('splat', .07)) H(t, .09, .2, 600, 1); break
