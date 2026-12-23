@@ -105,7 +105,7 @@ export class Van {
     // lamps
     const L = this.lamps, e = this.emit; for (const k of ['head', 'led', 'brake', 'hazard']) L.now[k] = damp(L.now[k], L[k], k === 'brake' ? 25 : 9, dt); const led = L.now.led * (this.has('lights') ? 1 : 0);
     for (const m of Object.values(this.mats)) { const k = m.userData.ek; if (k) m.emissiveIntensity = k === 'led' ? led * 5 : k === 'disp' ? .35 + .8 * U.uNight.value : L.now.head * 1.2; }
-    L.spot.intensity = L.now.head * 260; L.cab.intensity = led * 2.6; this.tentMat.emissiveIntensity = led * (.20 + .5 * U.uNight.value) * (this.open.PopTop > .02 ? 1 : 0); L.flare.forEach((f, i) => { f.material.opacity = i < 2 ? L.now.head * .9 : c01(L.now.head * .22 + L.now.brake * .85); f.visible = f.material.opacity > .01; });
+    L.spot.intensity = L.now.head * 420; L.cab.intensity = led * 2.6; this.tentMat.emissiveIntensity = led * (.20 + .5 * U.uNight.value) * (this.open.PopTop > .02 ? 1 : 0); L.flare.forEach((f, i) => { f.material.opacity = i < 2 ? L.now.head * .9 : c01(L.now.head * .22 + L.now.brake * .85); f.visible = f.material.opacity > .01; });
     const t = this.mats['VW_TailLens|s']; if (t) { t.emissive.set('#ff1408'); t.emissiveIntensity = L.now.head * .35 + L.now.brake * 2.2; } const rf = this.mats['VW_Reflector|s']; if (rf) { rf.emissive.set('#fff1d8'); rf.emissiveIntensity = L.now.head * 1.6; }
     this.root.updateMatrixWorld(); this.k.inv.value.copy(this.body.matrixWorld).invert();
   }

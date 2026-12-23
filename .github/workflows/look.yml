@@ -1,12 +1,12 @@
 name: Look at every size
 on:
-  push: { branches-ignore: [main] }
+  push: { branches-ignore: [shots] }
   workflow_dispatch:
 permissions: { contents: read }
 jobs:
   look:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix: { browser: [chromium, webkit], width: [1440, 768, 390, 375] }
@@ -19,3 +19,17 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "${{ matrix.browser }}-${{ matrix.width }}", path: shots }
+  # the newest pictures, one commit, on a branch of their own
+  keep:
+    needs: look
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
+      - run: |
+          cd out && cat *.txt && git init -q -b shots && git add -A
+          git -c user.name=look -c user.email=noreply@github.com commit -qm "${GITHUB_REF_NAME} ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}" shots
