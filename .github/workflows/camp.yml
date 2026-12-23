@@ -21,3 +21,19 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "camp-${{ matrix.width }}", path: shots }
+  # the pictures go in a folder of their own beside the ones from look.yml, still one commit
+  keep:
+    needs: camp
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    concurrency: { group: shots }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: shots }
+      - uses: actions/download-artifact@v4
+        with: { path: /tmp/out, merge-multiple: true }
+      - run: |
+          rm -rf camp && cp -r /tmp/out camp && cat camp/*.txt && echo "${GITHUB_REF_NAME} ${GITHUB_SHA}" > camp/from.txt && git add -A
+          git -c user.name=look -c user.email=noreply@github.com commit -q --amend --no-edit
+          git push -q --force-with-lease origin HEAD:shots
