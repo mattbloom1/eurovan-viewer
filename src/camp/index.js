@@ -11,6 +11,7 @@ const { cos, sin, hypot, atan2, PI, min, max, abs, exp, round, tan } = Math
 const STEP = 1 / 60, KEY = 'ev-camp', V3 = THREE.Vector3, damp = (a, b, k, dt) => a + (b - a) * (1 - exp(-k * dt)), clamp = (x, a, b) => min(b, max(a, x)), wait = s => new Promise(r => setTimeout(r, s * 1000))
 const DIRS = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] }
 const ACTS = { Space: 'dash', ShiftLeft: 'dash', ShiftRight: 'dash', KeyE: 'horn', KeyF: 'beams', KeyQ: 'beams' }
+const BUZZ = { down: 60, steal: 20, horn: 35, boom: 25, smore: 25, bossdown: [40, 50, 90], lost: 120 }   // felt in the hand, on phones that can
 const DUSK = 18.75, LIT = 19.6, DARK = 20.9, LATE = 29.3, DAWN = 30.45   // hours, counted on past midnight
 
 export class Game {
@@ -102,7 +103,7 @@ export class Game {
   // ---- things that happened
   drain() {
     const { N, camp } = this, list = N.events.splice(0); for (const v of list) {
-      camp.event(v, N); this.sound.event(v, N); this.ui.event(v, N)
+      camp.event(v, N); this.sound.event(v, N); this.ui.event(v, N); if (BUZZ[v.e] && matchMedia('(pointer: coarse)').matches) navigator.vibrate?.(BUZZ[v.e])
       if (v.e === 'swing' && v.heavy && v.any) this.halt = max(this.halt, .05); if (v.e === 'smore' || v.e === 'boom') this.halt = max(this.halt, .035); if (v.e === 'bossdown') { this.slow = 1.5; this.halt = .12 } if (v.e === 'down') this.halt = .09; if (v.e === 'dawn') this.slow = .8
       if ((v.e === 'spawn' || v.e === 'boss') && v.c) { const k = v.c.id, t = this.save.taught; if (!t[k]) { t[k] = 1; this.store(); this.ui.meet(k, v.c.boss) } else if (v.e === 'boss') this.ui.meet(k, true) }
     }
