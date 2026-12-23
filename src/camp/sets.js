@@ -1,5 +1,5 @@
 // What stands around at each place: boulders, snowbanks, a neighbor's tent, a clothesline. Built from the same parts as the gear, once per night.
-import { Kit, thing } from './gear.js'
+import { Kit } from './gear.js'
 const { sin, cos, PI, min, max, hypot, abs, floor } = Math, TAU = PI * 2
 const rng = s => () => { s = Math.imul(s ^ s >>> 15, 2246822519) + 1831565813 | 0; let t = Math.imul(s ^ s >>> 13, 3266489917); return ((t ^= t >>> 16) >>> 0) / 4294967296 }
 const lin = h => { const n = parseInt(h.slice(1), 16), f = v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 }; return [f(n >> 16), f(n >> 8 & 255), f(n & 255)] }
@@ -13,19 +13,32 @@ function lump(k, x, y, z, far, tint, nu = 30, nv = 18) {
   for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu, v = j / nv, p = P(u, v), a = P(u + e, v), b = P(u, v + e), A = a.map((q, i) => q - p[i]), B = b.map((q, i) => q - p[i]); let n = [B[1] * A[2] - B[2] * A[1], B[2] * A[0] - B[0] * A[2], B[0] * A[1] - B[1] * A[0]], l = hypot(...n); n = l > 1e-9 ? n.map(q => q / l) : [0, j ? 1 : -1, 0]; if (n[0] * p[0] + n[1] * p[1] + n[2] * p[2] < 0) n = n.map(q => -q); k.v(x + p[0], y + p[1], z + p[2], ...n, tint(p, n)) }
   const w = nu + 1; for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = base + j * w + i; k.i.push(a, a + w, a + 1, a + 1, a + w, a + w + 1) } return k
 }
-// broken along flat planes, the way granite does
-const cut = (seed, sx, sy, sz, n = 17, hard = 34) => { const r = rng(seed), F = Array.from({ length: n }, (_, i) => { const y = 1 - 2 * (i + .5) / n, a = i * 2.4 + r() * .8, q = Math.sqrt(1 - y * y); return [cos(a) * q, y, sin(a) * q, .78 + r() * .36] }); return d => { const e = [d[0] / sx, d[1] / sy, d[2] / sz]; let s = 0; for (const f of F) { const c = (e[0] * f[0] + e[1] * f[1] + e[2] * f[2]) / f[3]; if (c > 0) s += c ** hard } return s ** (-1 / hard) } }
+// broken along flat planes, the way granite does: every face is worked out from the planes that cut it, with its corners a little worn
+function slab(k, seed, sx, sy, sz, tint, n = 15, wear = .09, fine = 5) {
+  const r = rng(seed), F = Array.from({ length: n }, (_, i) => { const y = 1 - 2 * (i + .5) / n, a = i * 2.4 + r() * 1.1, q = Math.sqrt(1 - y * y), d = .8 + r() * .3; let N = [cos(a) * q / sx, y / sy, sin(a) * q / sz]; const l = hypot(...N); return { n: N.map(v => v / l), d: d / l } }); F.push({ n: [0, -1, 0], d: .1 })
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], X = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = a => { const l = hypot(...a) || 1; return a.map(v => v / l) }
+  for (const f of F) {
+    if (f.n[1] < -.9) continue; const u = unit(X(f.n, abs(f.n[1]) > .9 ? [1, 0, 0] : [0, 1, 0])), v = X(f.n, u), o = f.n.map(q => q * f.d); let P = [[-9, -9], [9, -9], [9, 9], [-9, 9]].map(([a, b]) => o.map((q, i) => q + u[i] * a + v[i] * b))
+    for (const g of F) if (g !== f && P.length) { const Q = []; P.forEach((a, i) => { const b = P[(i + 1) % P.length], da = dot(a, g.n) - g.d, db = dot(b, g.n) - g.d; if (da <= 0) Q.push(a); if (da * db < 0) Q.push(a.map((q, i) => q + (b[i] - q) * da / (da - db))) }); P = Q }
+    if (P.length < 3) continue; const c = P.reduce((a, b) => a.map((q, i) => q + b[i] / P.length), [0, 0, 0]), E = [], size = Math.max(...P.map(q => hypot(q[0] - c[0], q[1] - c[1], q[2] - c[2])))
+    P.forEach((a, i) => { const b = P[(i + 1) % P.length]; for (let j = 0; j < fine; j++) E.push(a.map((q, i) => q + (b[i] - q) * j / fine)) })
+    const m = E.length, R = [0, .3, .6, 1 - wear / size, 1], base = k.p.length / 3
+    R.forEach((t, j) => { for (let i = 0; i <= m; i++) { const e = E[i % m], w = j === 4 ? .035 : 0, q = e.map((x, a) => c[a] + (x - c[a]) * t), N = unit(f.n.map((x, a) => x + (j === 4 ? unit(e)[a] * .8 : 0) + nz(q[0] * 5 + a, q[1] * 5, q[2] * 5) * .1)), g = nz(q[0] * 3.1, q[1] * 3.1 + seed, q[2] * 3.1) * .03 * (j < 4); k.v(...q.map((x, a) => x * (1 - w) + f.n[a] * g), ...N, tint(q, N)) } })
+    for (let j = 0; j < 4; j++) for (let i = 0; i < m; i++) { const a = base + j * (m + 1) + i, b = a + m + 1, o = [a, b, a + 1, a + 1, b, b + 1], q = t => [k.p[t * 3], k.p[t * 3 + 1], k.p[t * 3 + 2]], [A, B, C] = [q(a + (j ? 0 : m + 1)), q(j ? b : b + 1), q(j ? a + 1 : a)], z = dot(X(B.map((x, i) => x - A[i]), C.map((x, i) => x - A[i])), f.n) * (j ? 1 : 1); k.i.push(...(z > 0 ? o : [a, a + 1, b, a + 1, b + 1, b])) }
+  } k.faces = F; return k
+}
 const ROCK = lin('#8d8880'), ROCK2 = lin('#6c6862'), LICHEN = lin('#8a8f4e'), CHALK = lin('#e9e6dd'), SNOW = lin('#dfe6ee'), DIRT = lin('#8b8176')
 const stone = s => p => { const g = nz(p[0] * 2 + s, p[1] * 2.2, p[2] * 2), f = nz(p[0] * 9, p[1] * 9 + s, p[2] * 9); return mix(mix(ROCK, ROCK2, .5 + g * .5 + f * .25), LICHEN, st(.42, .7, nz(p[0] * 1.4 - s, p[1] * 1.9 + 3, p[2] * 1.5)) * .7) }
-// smears where hands go: [x, y, how big], on the side that faces the camera
-const holds = (list, s) => { const T = stone(s); return p => { let c = 0; if (p[2] > 0) for (const [x, y, r] of list) c = max(c, 1 - st(r * .5, r, hypot(p[0] - x, (p[1] - y) * .8) + nz(p[0] * 7, p[1] * 7, 2) * r * .35)); return mix(T(p), CHALK, c * .9) } }
+// chalk where hands go: [x, y, how big], on the side that faces the camera
+const chalk = (k, list) => { for (const [x, y, r] of list) { let z = 9, N; for (const f of k.faces) if (f.n[2] > .05) { const q = (f.d - f.n[0] * x - f.n[1] * y) / f.n[2]; if (q < z) { z = q; N = f.n } } const l = hypot(N[0], N[2]), u = [N[2] / l, 0, -N[0] / l], v = [N[1] * u[2], N[2] * u[0] - N[0] * u[2], -N[1] * u[0]], o = [x, y, z].map((q, i) => q + N[i] * .035)
+  const C = k.v(...o, ...N, CHALK), n = 11; for (let i = 0; i <= n; i++) { const a = i % n / n * TAU, q = r * (1.15 + .5 * nz(cos(a) + x * 9, sin(a), y * 7)) * (sin(a) < 0 ? 1.25 : .8); k.v(...o.map((p, i) => p + u[i] * cos(a) * q + v[i] * sin(a) * q - N[i] * .012), ...N, mix(CHALK, ROCK, .35)) } for (let i = 0; i < n; i++) k.i.push(C, C + 1 + i, C + 2 + i) } }
 const snow = s => p => mix(SNOW, DIRT, st(.32, .02, p[1] + nz(p[0] * 3 + s, 0, p[2] * 3) * .1) * .75)
 const SKIS = [['#e8483c', '#f4efe4'], ['#2f7f86', '#e3a63a'], ['#efe3c8', '#2f5fa5'], ['#7a3f6e', '#efb9a0']]
 
 export const PROPS = {
-  boulder(k) { lump(k, 0, 0, 0, cut(5, 1.9, 2.25, 1.45), holds([[-.9, .7, .22], [-.55, 1.15, .2], [-.75, 1.6, .16], [-.1, 1.55, .2], [.25, 1.95, .22], [.05, .75, .16], [.75, 1.25, .18], [.95, .7, .2]], 2), 46, 30); k.at(-.45, 0, 1.75, 0, .3, 0); for (const s of [-1, 1]) k.box(s * .5, .07, 0, .96, .13, 1.1, s < 0 ? '#2f5f7a' : '#2b566e', .05); k.home() },
-  block(k) { lump(k, 0, 0, 0, cut(11, 1.25, .95, 1.05), stone(6), 34, 20) },
-  rock(k) { lump(k, 0, 0, 0, cut(8, .62, .42, .5, 16), stone(1), 20, 12) },
+  boulder(k) { slab(k, 5, 1.9, 2.25, 1.45, stone(2), 17, .1); chalk(k, [[-.9, .75, .13], [-.55, 1.15, .11], [-.72, 1.55, .08], [-.12, 1.5, .12], [.22, 1.9, .1], [.05, .8, .08], [.72, 1.25, .1], [.9, .75, .12]]); k.at(-.45, 0, 1.75, 0, .3, 0); for (const s of [-1, 1]) k.box(s * .5, .07, 0, .96, .13, 1.1, s < 0 ? '#2f5f7a' : '#2b566e', .05); k.home() },
+  block(k) { slab(k, 11, 1.25, .95, 1.05, stone(6)) },
+  rock(k) { slab(k, 8, .62, .42, .5, stone(1), 13, .05, 3) },
   bank(k) { lump(k, 0, 0, 0, d => { const q = Math.pow(abs(d[0] / 2.1) ** 2.6 + abs(d[1] / .85) ** 2.2 + abs(d[2] / .95) ** 2.2, -1 / 2.3); return q * (1 + .13 * nz(d[0] * 5, d[1] * 3, d[2] * 4)) }, snow(3), 40, 18) },
   // a few pairs stuck in the snow, the way everyone leaves them
   skis(k) { PROPS.bank(k); SKIS.forEach(([a, b], i) => { const x = -1.2 + i * .74, l = -.10 + (i * 37 % 10) * .02; for (const s of [-1, 1]) { k.at(x + s * .085, .45, -.05, -.12, s * .25, l + s * .02).box(0, .72, 0, .15, 1.75, .026, a, .01).box(0, 1.05, .015, .15, .34, .006, b, .002).box(0, .18, .015, .15, .2, .006, b, .002).box(0, .55, .04, .08, .1, .06, DARK, .015).box(0, .8, .04, .07, .07, .05, STEEL, .015); k.at(x + s * .085, 2.04, -.05 - .19, -.75, s * .25, l + s * .02).box(0, .0, .0, .14, .19, .024, a, .01) } k.at(x + .37, .4, .1, -.08, 0, -.06).cyl(0, 0, 0, .011, .012, 1.15, STEEL, 6).cyl(0, 1.1, 0, .02, .024, .14, DARK, 7) }); k.home() },
@@ -53,7 +66,7 @@ export const PROPS = {
   rope(k) { for (let i = 0; i < 6; i++) k.tube(Array.from({ length: 15 }, (_, j) => { const a = j / 14 * TAU + i; return [cos(a) * (.27 + sin(i * 2) * .03), .02 + (i % 3) * .026, sin(a) * (.2 + cos(i * 3) * .03)] }), .015, ['#3a8f86', '#e0d9c6', '#3a8f86'][i % 3], 5) },
   tuft(k, r, c) { const n = 5 + floor(r() * 4); for (let i = 0; i < n; i++) { const a = r() * TAU, l = .16 + r() * .24, w = .012 + r() * .008, b = .1 + r() * .16, x = cos(a) * .05, z = sin(a) * .05, col = lin(c[floor(r() * c.length)]), t = col.map(v => v * 1.35), px = -sin(a) * w, pz = cos(a) * w, m = [x + cos(a) * b * .35, l * .62, z + sin(a) * b * .35], e = [x + cos(a) * b, l, z + sin(a) * b], N = [cos(a) * .35, .9, sin(a) * .35]; const A = k.v(x - px, 0, z - pz, ...N, col), B = k.v(x + px, 0, z + pz, ...N, col), C = k.v(m[0] - px * .8, m[1], m[2] - pz * .8, ...N, t), D = k.v(m[0] + px * .8, m[1], m[2] + pz * .8, ...N, t), E = k.v(...e, ...N, t); k.i.push(A, C, B, B, C, D, C, E, D, A, B, C, B, D, C, C, D, E) } },
   sage(k, r) { for (let i = 0; i < 16; i++) { const a = r() * TAU, q = r() * .22, h = .16 + r() * .22; k.ball(cos(a) * q, h, sin(a) * q, .08 + r() * .05, ['#6f7f68', '#7f8d74', '#5f6f5c'][i % 3], .8, 5) } },
-  pebble(k, r) { const s = .05 + r() * .12; lump(k, 0, 0, 0, cut(1 + floor(r() * 9), s * 1.3, s * .7, s, 12, 10), stone(r() * 9), 9, 6) },
+  pebble(k, r) { const s = .05 + r() * .12; slab(k, 1 + floor(r() * 9), s * 1.3, s * .7, s, stone(r() * 9), 9, .02, 1) },
   cone2(k, r) { k.at(0, .04, 0, 1.4, r() * 6, 0).turn(0, -.07, 0, [[0, 0], [.035, .02], [.045, .05], [.03, .1], [0, .14]], '#6b4a30', 7, ['#4a3322', '#5b3f29', '#7a573a', '#5b3f29', '#4a3322']).home() },
   stick(k, r) { const a = r() * 3, l = .3 + r() * .5; k.tube([[-cos(a) * l, .025, -sin(a) * l], [0, .04, r() * .1], [cos(a) * l, .02, sin(a) * l]], [.02, .018, .008], '#5a4430', 5) },
   drift(k, r) { const s = .5 + r() * .9; lump(k, 0, -.05, 0, d => 1 / hypot(d[0] / s, d[1] / .16, d[2] / (s * .6)), () => SNOW, 14, 6) },
