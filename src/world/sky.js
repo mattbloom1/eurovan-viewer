@@ -81,7 +81,7 @@ export class Sky {
         void main(){ vec3 d = normalize(vD); vec3 c = skyBase(d); float s = max(dot(d, uSun), 0.);
           if (uStars > .01 && d.y > -.02) { vec3 g = d * 210., i = floor(g); float r = h13(i); vec3 o = fract(g) - .5; float tw = .7 + .3 * sin(uTime * 2. + r * 400.);
             float st = smoothstep(.9965, 1., r) * smoothstep(.34, .02, length(o)) * tw; vec3 g2 = d * 95., i2 = floor(g2); float r2 = h13(i2 + 7.); st += smoothstep(.9976, 1., r2) * smoothstep(.24, .0, length(fract(g2) - .5)) * 2.4 * tw;
-            float band = exp(-pow(dot(d, normalize(vec3(.55, .35, .76))) * 3.2, 2.)); float mw = band * texture2D(uNoise, d.xz * 1.6 + d.y).r; st += band * smoothstep(.986, 1., r) * smoothstep(.4, .0, length(o)) * .35;
+            float band = exp(-pow(abs(dot(d, normalize(vec3(.55, .35, .76)))) * 3.2, 2.)); float mw = band * texture2D(uNoise, d.xz * 1.6 + d.y).r; st += band * smoothstep(.986, 1., r) * smoothstep(.4, .0, length(o)) * .35;
             c += (vec3(.85, .92, 1.) * st * 1.6 + vec3(.20, .22, .34) * mw * mw * .55) * uStars * smoothstep(-.02, .18, d.y); }
           float m = dot(d, uMoon); c += vec3(.95, .97, 1.) * (smoothstep(.99986, .99991, m) * 1.8 + pow(max(m, 0.), 700.) * .10) * uNight * uDisc;
           c += uSunCol * smoothstep(.99975, .99990, s) * 7. * (1. - uNight) * uDisc;

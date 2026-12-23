@@ -120,14 +120,14 @@ function roadMeshes(M) {
     const half = Rs[0].half.toFixed(2);
     const F = kind === 'asphalt' ? `
       float a = abs(vR.x); vec4 n1 = texture2D(uNoise, vW.xz * .043), n2 = texture2D(uNoise, vW.xz * .41), n3 = texture2D(uNoise, vW.xz * 1.9); float near = 1. - smoothstep(14., 90., length(vW - cameraPosition));
-      vec3 c = vec3(.088, .086, .088) * (.80 + .3 * n1.r + .34 * mix(.5, n3.b, near)); float tr = exp(-pow((abs(a - 1.75) - .78) * 2.6, 2.)); c *= 1. - .16 * tr; c = mix(c, vec3(.05), smoothstep(.935, .97, n1.a * .5 + n2.a * .5) * .7 * near);
+      vec3 c = vec3(.088, .086, .088) * (.80 + .3 * n1.r + .34 * mix(.5, n3.b, near)); float tr = exp(-pow(abs(abs(a - 1.75) - .78) * 2.6, 2.)); c *= 1. - .16 * tr; c = mix(c, vec3(.05), smoothstep(.935, .97, n1.a * .5 + n2.a * .5) * .7 * near);
       float wear = smoothstep(.30, .62, n2.r * .6 + n3.g * .5), px = max(fwidth(vR.x), .004);
       float ln = 1. - smoothstep(.06 - px, .06 + px, abs(a - ${half} + .32)); float dash = step(fract(vR.y / 9.), .38), cl = (1. - smoothstep(.06 - px, .06 + px, abs(vR.x - .11))) * dash + (1. - smoothstep(.06 - px, .06 + px, abs(vR.x + .11)));
       c = mix(c, vec3(.62, .60, .55), ln * wear * .9); c = mix(c, vec3(.66, .42, .06), clamp(cl, 0., 1.) * wear * .9);
       vec3 sh = vec3(.30, .235, .165) * (.6 + .5 * n2.r + .35 * mix(.5, n3.b, near)); float e = smoothstep(${half} - .16, ${half} + .12, a + (n2.g - .5) * .5); c = mix(c, sh, e); diffuseColor.rgb = c;
       diffuseColor.a = 1. - smoothstep(${half} + .7, ${half} + 1.5, a + (n2.r - .5) * 1.1);` : `
       float a = abs(vR.x); vec4 n1 = texture2D(uNoise, vW.xz * .05), n2 = texture2D(uNoise, vW.xz * .43), n3 = texture2D(uNoise, vW.xz * 2.1); float near = 1. - smoothstep(12., 80., length(vW - cameraPosition));
-      vec3 c = ${kind === 'gravel' ? 'vec3(.37, .315, .255)' : 'vec3(.300, .240, .170)'} * (.62 + .35 * n1.r + .3 * n2.g + .34 * mix(.5, n3.b, near)); float tr = exp(-pow((a - .80 + (n2.r - .5) * .2) * 2.8, 2.)); c = mix(c, c * vec3(.80, .77, .74) * 1.0, tr);
+      vec3 c = ${kind === 'gravel' ? 'vec3(.37, .315, .255)' : 'vec3(.300, .240, .170)'} * (.62 + .35 * n1.r + .3 * n2.g + .34 * mix(.5, n3.b, near)); float tr = exp(-pow(abs(a - .80 + (n2.r - .5) * .2) * 2.8, 2.)); c = mix(c, c * vec3(.80, .77, .74) * 1.0, tr);
       ${kind === 'dirt' ? 'float mid = exp(-pow(a * 2.4, 2.)) * smoothstep(.38, .6, n2.r + n1.g * .3); c = mix(c, vec3(.36, .29, .12), mid * .8);' : 'c = mix(c, vec3(.45, .40, .33), smoothstep(.6, .8, n3.g) * .35 * near);'}
       diffuseColor.rgb = c; diffuseColor.a = 1. - smoothstep(${half} - .35, ${half} + .75, a + (n2.r - .5) * 1.5); diffuseColor.a *= smoothstep(1., 9., vFin + (n1.g - .5) * 9. - a * 1.2);`;
     atmos(m, { vertHead: 'attribute float fin; varying float vFin; varying vec2 vR;', vert: 'vR = uv; vFin = fin;', fragHead: 'varying vec2 vR; varying float vFin;', frag: F });
