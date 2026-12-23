@@ -126,5 +126,6 @@ export class Sky {
     q.lookAt(this.dir, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)); v.copy(f).applyMatrix4(q.clone().transpose()); v.x = Math.round(v.x / st) * st; v.y = Math.round(v.y / st) * st; v.applyMatrix4(q);
     s.target.position.copy(v); s.position.copy(v).addScaledVector(this.dir, 130); s.target.updateMatrixWorld();
   }
-  env(force) { if (!force && Math.abs(this.hour - this.envHour) < .12) return; this.envHour = this.hour; const m = U.uMist.value.w; U.uMist.value.w = 0; const t = this.pmrem.fromScene(this.envScene, 0, .1, 10); U.uMist.value.w = m; this.rt?.dispose(); this.rt = t; this.scene.environment = t.texture; }
+  env(force) { const far = Math.abs(this.hour - this.envHour); if (!force && far < (U.uNight.value > .99 ? .8 : .12)) return; // the night sky hardly changes, and each of these is a hitch
+     this.envHour = this.hour; const m = U.uMist.value.w; U.uMist.value.w = 0; const t = this.pmrem.fromScene(this.envScene, 0, .1, 10); U.uMist.value.w = m; this.rt?.dispose(); this.rt = t; this.scene.environment = t.texture; }
 }

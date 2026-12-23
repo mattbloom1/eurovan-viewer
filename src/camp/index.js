@@ -5,6 +5,7 @@ import { SITES, GEAR, CRITTERS } from './data.js'
 import { Run, blank, path, place, good, NIGHTS } from './run.js'
 import { site } from './site.js'
 import { Camp } from './view.js'
+import { Camper } from './camper.js'
 import { CampSound } from './sounds.js'
 import { Bot } from './bot.js'
 const { cos, sin, hypot, atan2, PI, min, max, abs, exp, round, tan } = Math
@@ -30,16 +31,16 @@ export class Game {
     if (this.run.stage === 'cards' || (this.run.stage === 'map' && this.run.night > 1)) await this.arrive(true); else { if (this.run.stage === 'map') this.run.go(0); await this.arrive() }
   }
   leave() {
-    const E = this.E; E.off(this.tick); this.stage = ''; this.camp?.show(false); E.trample = null; E.sky.lift = 0; E.sky.hour = -1; E.keepLens = false; E.noReflect = this.was?.ref; E.focus = null; E.focusL = null; E.shake = 0; E.shot = null; U.uVan.value.w = 0; this.S = null; this.N = null; this.sound.stop(); this.ui.clear()
+    const E = this.E; E.off(this.tick); this.stage = ''; this.camp?.show(false); this.camper?.swap(false); E.busy = false; E.fresh(); E.trample = null; E.sky.lift = 0; E.sky.hour = -1; E.keepLens = false; E.noReflect = this.was?.ref; E.focus = null; E.focusL = null; E.shake = 0; E.shot = null; U.uVan.value.w = 0; this.S = null; this.N = null; this.sound.stop(); this.ui.clear()
     const F = E.props; F.setFire(F.fires.length - 1, 0, -60, 0, 0); this.was?.fire.forEach((k, i) => { if (i < F.fires.length - 1) { const p = F.fires[i]; F.setFire(i, p[0], p[1], p[2], 1) } F.fireOn[i] = k })
   }
   // drive to the next place: a quiet look around (map) or set up camp
   async arrive(quiet) {
     const { E, run } = this, id = quiet ? run.been[run.been.length - 1] || 'camp1' : run.stop.site, S = site(id, E), F = E.props, trip = run
     const N = quiet ? null : run.make(S, 0)
-    const ids = new Set(); if (N) { for (const p of N.plan) { if (p.id) ids.add(p.id); if (p.boss) ids.add(p.boss) } for (const c of ['raccoon', ...(run.stop.likes || [])]) ids.add(c); if (ids.has('honk')) ids.add('goose') } await this.camp.load([...ids]); if (this.run !== trip || !E.listeners.includes(this.tick)) return
+    const ids = new Set(); if (N) { for (const p of N.plan) { if (p.id) ids.add(p.id); if (p.boss) ids.add(p.boss) } for (const c of ['raccoon', ...(run.stop.likes || [])]) ids.add(c); if (ids.has('honk')) ids.add('goose') } await Promise.all([this.camp.load([...ids]), (this.rig ??= Camper.load(E)).then(c => { this.camper = c })]); if (this.run !== trip || !E.listeners.includes(this.tick)) return
     this.S = S; this.N = N; this.vanYaw = 0 // only now: the old place keeps drawing while the new one loads
-    this.camp.at(S); this.camp.show(!!N); this.parkVan(); this.fireI = S.own ? F.fires.findIndex((p, i) => { const l = S.into(p[0], p[2]); return i < F.fires.length - 1 && hypot(l[0] - S.fire.x, l[1] - S.fire.z) < 2 }) : F.fires.length - 1; F.fireOn.fill(0); this.fireAt = null; this.flame = 0; this.burn(0)
+    this.camp.at(S); this.camp.show(!!N); this.camper.swap(true); this.parkVan(); E.fresh(); this.camp.warm(); this.fireI = S.own ? F.fires.findIndex((p, i) => { const l = S.into(p[0], p[2]); return i < F.fires.length - 1 && hypot(l[0] - S.fire.x, l[1] - S.fire.z) < 2 }) : F.fires.length - 1; F.fireOn.fill(0); this.fireAt = null; this.flame = 0; this.burn(0)
     const [x, z] = S.out(0, 1); this.focus.set(x, S.base, z); E.focus = this.focus; E.trample = [x, z, 7]; E.sky.lift = .7; E.focusL = { x: 0, z: 1.5 }
     this.h = quiet ? DAWN : DUSK; E.hour = this.h % 24; E.hourGoal = null; this.eye.x = 0; this.eye.z = 1.5; this.eye.d = 0; this.slow = 0; this.halt = 0; this.acc = 0; this.held = null; this.sel = null; this.bot = this.auto ? new Bot(N, this.auto) : null
     if (quiet) { E.setShot(this.look([8.5, 2.4, 10], [0, 1.3, 0], 34), 0); this.stage = run.stage; if (run.stage === 'cards') this.ui.dawn(run); else this.ui.map(run); return }
@@ -109,7 +110,7 @@ export class Game {
     }
   }
   frame(dt) {
-    const { E, N, S, camp } = this; if (!S) return; const still = this.paused; this.stageT = (this.stageT || 0) + dt; let run = 0
+    const { E, N, S, camp } = this; if (!S) return; const still = this.paused; E.busy = this.stage === 'night' && !still; this.stageT = (this.stageT || 0) + dt; let run = 0
     if (E.tier.name !== 'high') E.noReflect = this.stage === 'night' || this.stage === 'light' || (this.stage === 'setup' && this.stageT > 5) // the lake only mirrors while there is time to look at it
     if (this.stage === 'light') { this.flame = min(1, this.stageT / 1.1); if (this.stageT > 1.5) { this.stage = 'night'; this.stageT = 0; this.acc = 0; this.want = {} } }
     if (this.stage === 'night' && !still) {

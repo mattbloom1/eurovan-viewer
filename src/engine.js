@@ -13,7 +13,7 @@ import { Van, LINES } from './van/van.js';
 export const TIERS = {
   high: { name: 'high', shadow: 2048, trees: 1, near: 85, nearMax: 420, shrubs: 500, grass: 42000, grassR: 42, reflect: .5, msaa: 4, lod: 1, ratio: 2, van: 'van.glb', canvas: 'canvas.bin' },
   mid: { name: 'mid', shadow: 2048, trees: 1, near: 60, nearMax: 260, shrubs: 300, grass: 20000, grassR: 32, reflect: .35, msaa: 4, lod: .8, ratio: 1.5, van: 'van.glb', canvas: 'canvas.bin' },
-  phone: { name: 'phone', shadow: 1024, trees: .7, near: 42, nearMax: 130, shrubs: 120, grass: 9000, grassR: 22, reflect: 0, msaa: 2, lod: .5, ratio: 2, van: 'van-lite.glb', canvas: 'canvas.bin' },
+  phone: { name: 'phone', shadow: 2048, trees: .7, near: 42, nearMax: 130, shrubs: 120, grass: 9000, grassR: 22, reflect: 0, msaa: 4, lod: .5, ratio: 2, best: 2.5, van: 'van-lite.glb', canvas: 'canvas.bin' },
 };
 export function pickTier() {
   const q = new URLSearchParams(location.search).get('q'); if (TIERS[q]) return TIERS[q];
@@ -31,7 +31,7 @@ export class Engine {
   }
   async build(onStep, url, data) {
     const step = async (k, t) => { onStep?.(k, t); await breathe(); }, S = this.scene, T = this.tier, r = this.r;
-    let got = 0; const load = Van.load(url, T, (a, b) => { got = b ? a / b : Math.min(1, a / (T.name === 'phone' ? 4e6 : 8e6)); onStep?.(null, null, got); }, data);
+    this.url = url; let got = 0; const load = Van.load(url, T, (a, b) => { got = b ? a / b : Math.min(1, a / (T.name === 'phone' ? 4e6 : 8e6)); onStep?.(null, null, got); }, data);
     await step(.05, 'Raising the mountains'); this.M = buildMap(); await step(.2, 'Hanging the sky'); this.sky = new Sky(S, r, T); this.land = new Land(this.M, T); S.add(this.land.group);
     await step(.35, 'Planting aspens'); this.plants = new Plants(this.M, r, T); S.add(this.plants.group); await step(.55, 'Letting the grass grow'); this.grass = new Grass(this.land, T); S.add(this.grass.mesh);
     await step(.62, 'Filling the lake'); this.water = new Water(this.M, this.land, T); S.add(this.water.group); this.props = new Props(this.M, T); S.add(this.props.group); this.post = new Post(r, T); this.studio = new Studio(this);
@@ -66,16 +66,22 @@ export class Engine {
     const f = pose.fov, asp = this.w / this.h, want = asp < 1.25 && !this.keepLens ? 2 * Math.atan(Math.tan(f * Math.PI / 360) * Math.min(2.1, 1.25 / asp) ** .8) * 180 / Math.PI : f; if (Math.abs(cam.fov - want) > .01) { cam.fov = want; }
     cam.lookAt(pose.t); if (this.offset) { cam.setViewOffset(this.w, this.h, this.offset[0] * this.w, this.offset[1] * this.h, this.w, this.h); } else if (cam.view) cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     const focus = this.focus || van.root.position, d = cam.position.distanceTo(focus); van.detail(d < 16); sky.setShadow(d < 16 ? 9 : d < 45 ? 26 : 60); sky.place(d > 80 ? cam.position : focus);
-    if (!this.studio.on) { this.land.update(cam.position); this.plants.update(cam.position); this.grass.update(cam.position); } { const g = this.trample || [van.root.position.x, van.root.position.z, 3]; this.grass.u.uPush.value.set(g[0], g[1], g[2], 0); } this.props.update(dt, cam.position);
+    if (!this.studio.on) { this.land.update(cam.position); this.plants.update(cam.position); this.grass.update(this.focusL ? this.focus : cam.position); } { const g = this.trample || [van.root.position.x, van.root.position.z, 3]; this.grass.u.uPush.value.set(g[0], g[1], g[2], 0); } this.props.update(dt, cam.position);
     this.fade = damp(this.fade, this.fadeGoal, 5, dt); if (Math.abs(this.fade - this.fadeGoal) < .004) this.fade = this.fadeGoal; const o = this.post.out.uniforms; o.uFade.value = this.fade; o.uE.value = sky.exposure; o.uLine.value = van.drawn ? 1 : 0; o.uT.value = this.t % 10;
     this.r.info.reset(); if (this.tier.reflect && !this.noReflect && !this.studio.on) this.water.reflect(this.r, this.scene, cam, this.W, this.H); else this.water.u.uHasRef.value = 0; this.post.render(this.scene, cam); this.governor(dt);
   }
-  // keep it smooth: trade pixels for frames, a step at a time. A covered window ticks about once a second; that says nothing about speed
+  // Keep it smooth. When frames come slowly, try fewer pixels; if that doesn't speed them up then pixels weren't the trouble (a phone
+  // saving its battery is held to 30 a second whatever it draws), so give them straight back. With time to spare, try more.
   governor(dt) {
-    if (document.hidden || this.t < 4 || this.hold || this.hold2) return; this.ms = damp(this.ms || 16, dt * 1000, 1.2, dt); this.since = (this.since || 0) + dt; if (this.since < 2.2) return;
-    if (this.ms > 25 && this.scale > .5) { this.scale = Math.max(.5, this.scale * (this.ms > 40 ? .72 : .86)); this.since = 0; this.resize(); if (this.scale < .75 && !this.noReflect) this.noReflect = true; }
-    else if (this.ms < 13 && this.scale < 1 && (this.ups || 0) < 3) { this.ups = (this.ups || 0) + 1; this.scale = Math.min(1, this.scale * 1.15); this.since = -4; this.resize(); }
+    if (document.hidden || this.hold2) return; const G = this.gov ??= { ms: 16.7, t: 0, wait: 3, slow: 20, top: 9, rest: 5, was: null }, m = dt * 1000; G.ms = damp(G.ms, m, 2, dt); G.t += dt; if (G.t < G.wait) return
+    const T = this.tier, d = devicePixelRatio || 1, max = Math.min(d, T.best || T.ratio) / Math.min(d, T.ratio), go = (k, wait) => { this.scale = k; G.t = 0; G.wait = wait; this.resize() }, w = G.was; G.was = null
+    if (w?.up) { if (G.ms > Math.max(w.ms * 1.1, 18)) { G.rest = Math.min(90, G.rest * 3); go(w.scale, G.rest) } else G.wait = 0; return }
+    if (w && G.ms > w.ms * .93) { G.slow = w.ms * 1.25; go(w.scale, 4); return }
+    if (G.ms > G.slow && this.scale > .5 && (!this.busy || G.ms > G.slow * 1.2)) { G.was = { scale: this.scale, ms: G.ms }; go(Math.max(.5, this.scale * (G.ms > 40 ? .72 : .85)), 1.6); if (this.scale < .75) this.noReflect = true; return }
+    if (G.ms < 17.6 && this.scale < max - .01 && !this.busy) { if (G.t < G.wait + G.rest) return; G.was = { up: true, scale: this.scale, ms: G.ms }; go(Math.min(max, this.scale * 1.15), 1.6) }
   }
+  // a different scene costs something else, so start over with the full picture
+  fresh() { this.gov = null; if (this.scale !== 1) { this.scale = 1; this.resize() } }
   start() { let last = performance.now(); const loop = n => { if (this.dead) return; requestAnimationFrame(loop); const dt = (n - last) / 1000; last = n; if (!document.hidden) { this.hold2 = dt > .6 && last > 0 ? 3 : Math.max(0, (this.hold2 || 0) - 1); this.frame(dt); } }; requestAnimationFrame(loop); }
 }
 
