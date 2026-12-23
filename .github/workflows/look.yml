@@ -27,11 +27,13 @@ jobs:
     if: ${{ always() && needs.look.result != 'skipped' }}
     runs-on: ubuntu-latest
     permissions: { contents: write }
+    concurrency: { group: shots }
     steps:
       - uses: actions/checkout@v4
+        with: { ref: shots }
       - uses: actions/download-artifact@v4
-        with: { path: out, merge-multiple: true }
-      - run: |
-          cd out && cat *.txt && git init -q -b shots && git add -A
-          git -c user.name=look -c user.email=noreply@github.com commit -qm "${GITHUB_REF_NAME} ${GITHUB_SHA}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}" shots
+        with: { path: /tmp/out, merge-multiple: true }
+      - run: | # the pictures sit at the top, next to the ones camp.yml keeps in camp/
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name camp -exec rm -rf {} + && cp -r /tmp/out/. . && cat *.txt && echo "${GITHUB_REF_NAME} ${GITHUB_SHA}" > from.txt && git add -A
+          git -c user.name=look -c user.email=noreply@github.com commit -q --amend --no-edit
+          git push -q --force-with-lease origin HEAD:shots
