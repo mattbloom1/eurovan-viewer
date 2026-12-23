@@ -5,7 +5,7 @@ import { STICKERS, NIGHTS, open as unlocked } from '../camp/run.js';
 import { Art, ICON, snack, tune, bag } from '../camp/art.js';
 import { SPOTS } from '../camp/site.js';
 import { Clay } from '../camp/view.js';
-import { ValleyMap } from '../game/map.js';
+import { ValleyMap } from '../camp/map.js';
 const html = (tag, cls, s) => { const e = document.createElement(tag); e.className = cls; e.innerHTML = s; return e; }, NUM = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'];
 const pick = a => a[Math.random() * a.length | 0], pct = (a, b) => Math.round((b / a - 1) * 100), touchy = () => matchMedia('(pointer: coarse)').matches;
 // what the next level of a piece of gear changes, in a few words
