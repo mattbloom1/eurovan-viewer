@@ -1,6 +1,6 @@
 // The ground: valley chunks in three levels of detail, far peaks, and the roads laid on top.
 import * as THREE from 'three';
-import { HALF, STEP, N, clamp, lerp, smooth, noise, fbm, ridge, lakeMask, rng, PLACES } from './map.js';
+import { HALF, STEP, N, clamp, lerp, smooth, noise, fbm, ridge, lakeMask, rng, PLACES, eastGap } from './map.js';
 import { U, atmos } from './sky.js';
 
 // ---------------------------------------------------------------- what grows where
@@ -8,7 +8,7 @@ import { U, atmos } from './sky.js';
 export function woods(M, x, z, h, ny) {
   const rd = M.roadDist(x, z), clear = smooth(6.5, 12, rd);
   let a = smooth(.08, .30, fbm(x * .0085 + 11, z * .0085 + 4, 2)) * smooth(130, 80, h), s = smooth(.02, .30, fbm(x * .0070 - 30, z * .0070 + 60, 2));
-  s = Math.max(s, smooth(28, 70, h) * .85) * smooth(205, 150, h); a *= 1 - s * .55;
+  s = Math.max(s, smooth(28, 70, h) * .85) * smooth(205, 150, h); s = Math.max(s, .75 * smooth(150, 70, Math.hypot(x + 660, z + 330))); a *= 1 - s * .55; // the last term: a wood on the hill behind the cabin
   const k = clear * smooth(.55, .8, ny) * (1 - smooth(.02, .10, lakeMask(x, z))) * (h > .9 ? 1 : 0); return [a * k, s * k];
 }
 export function landColors(M) {
@@ -89,7 +89,8 @@ export class Land {
       const pk = 40 + 720 * smooth(980, 2500, r) * ridge(x * .00085 + 3, z * .00085 + 8, 6) + 150 * ridge(x * .0021, z * .0021, 4) + 120 * smooth(2600, 3900, r);
       // a gap in the eastern range, so the sun can come up through it on Sunday
       const gx = x - PLACES.pass.x, gz = z - PLACES.pass.z, ga = (Math.atan2(gz, gx) - .165) / .17, gap = 1 - .93 * Math.exp(-ga * ga * ga * ga) * (gx > 0 ? smooth(500, 1100, gx) : 0);
-      y = lerp(eh, pk * gap, smooth(0, 420, d)); if (q < HALF) y = -80; 
+      const open = eastGap(x, z) * (1 - smooth(1500, 2700, r));
+      y = lerp(eh, lerp(pk * gap, 4 + 30 * ridge(x * .0021, z * .0021, 3), open), smooth(0, 420, d)); if (q < HALF) y = -80; 
       pos[v * 3] = x; pos[v * 3 + 1] = y; pos[v * 3 + 2] = z; const f = smooth(230, 120, y); rk[v] = 255 * (1 - f * .9); const c = [.13, .15, .075]; for (let k = 0; k < 3; k++) col[v * 3 + k] = 255 * Math.sqrt(c[k]);
       if (i < R * 2 && j < R * 2) { const inside = Math.max(Math.abs(x + F / 2), Math.abs(z + F / 2)) < HALF; if (!inside) idx.push(v, v + S, v + 1, v + 1, v + S, v + S + 1); }
     }

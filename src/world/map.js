@@ -81,10 +81,13 @@ export function lakeMask(x, z) {
   r += .34 * Math.exp(-(((x + 56) / 34) ** 2 + ((z - 206) / 40) ** 2));
   return 1 - smooth(.8, 1.12, r);
 }
+// the valley wall opens to the east, below the overlook: 0 closed, 1 open
+export function eastGap(x, z) { if (x < 200) return 0; const a = (Math.atan2(z - 190, x - 200) - .10) / .52; return Math.exp(-a * a * a * a) * smooth(330, 560, x); }
 function land(x, z) {
   let h = 9 + 24 * fbm(x * .0040 + 3, z * .0040, 3) + 1.3 * fbm(x * .024, z * .024, 3);
   const r = Math.hypot(x / 800, z / 790);
-  const wall = smooth(.66, 1.12, r + .10 * fbm(x * .004, z * .004 + 40, 3));
+  const gap = eastGap(x, z), cab = Math.exp(-(((x + 600) / 150) ** 2 + ((z + 290) / 150) ** 2));
+  const wall = smooth(.66, 1.12, r + .10 * fbm(x * .004, z * .004 + 40, 3)) * (1 - .97 * gap) * (1 - .55 * cab);
   h += wall * (50 + 190 * ridge(x * .0026 + 5, z * .0026 + 2, 4));
   // the climb to the pass, on the north side
   const up = Math.max(0, -z - 285), side = 1 - smooth(300, 560, Math.abs(x - 40));
@@ -92,6 +95,7 @@ function land(x, z) {
   h = lerp(h, Math.max(h * .25 + 6, 8 + slope + 3 * fbm(x * .03, z * .03, 3)), side * smooth(0, 60, up));
   // knolls
   h += 26 * Math.exp(-(((x - 716) / 95) ** 2 + ((z - 250) / 95) ** 2));
+  h -= gap * 52 * smooth(728, 828, x);
   h = h < 7 ? 3 + 4 * Math.exp((h - 7) / 4) : h;
   const lk = lakeMask(x, z); h = lerp(h, 1.4, smooth(0, .25, lk) * .75); h = lerp(h, -9, smooth(.22, .95, lk));
   return h;
