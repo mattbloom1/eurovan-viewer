@@ -229,7 +229,7 @@ export class CampUI {
   chips(N, g) { const n = g.stage === 'night' ? N.bribe : 0; if (n === this.bagN) return; if (!!n !== !!this.bagN) this.bag.classList.toggle('on', !!n); this.bagN = n; if (n) this.bag.querySelector('em').textContent = '+' + n }
   // signs at the ends of the trails: who is about to walk in, and how many. Setting up, they count the whole night
   who(N, g, dt) {
-    const set = g.stage === 'setup' && !(g.lookT > 0), night = g.stage === 'night' || g.stage === 'light', nx = N.plan[N.next]?.wave; let P = null
+    this.signT = g.lookT > 0 ? 2 : (this.signT || 0) - dt; const set = g.stage === 'setup' && this.signT <= 0 /* the camera is over the camp by then */, night = g.stage === 'night' || g.stage === 'light', nx = N.plan[N.next]?.wave; let P = null
     if (set) P = N.trails.map((_, i) => N.pushes.reduce((o, p) => { for (const k in p[i]) o[k] = (o[k] || 0) + p[i][k]; return o }, {})); else if (night) { if (nx !== undefined) { this.push = nx; this.pushT = 2.6 } else this.pushT = (this.pushT || 0) - dt; if (this.pushT > 0) P = N.pushes[this.push] }
     const { w, h } = g.E, t = touchy(), top = 122 + (this.tip.classList.contains('on') && w < 760 ? 74 : 0) + (this.foe.hidden ? 0 : 20), sheet = set ? this.set.offsetHeight + 26 : 0, L = []
     this.signs.forEach((s, i) => {

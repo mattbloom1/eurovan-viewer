@@ -13,7 +13,7 @@ import { Van, LINES } from './van/van.js';
 export const TIERS = {
   high: { name: 'high', shadow: 2048, trees: 1, near: 85, nearMax: 420, shrubs: 500, grass: 42000, grassR: 42, reflect: .5, msaa: 4, lod: 1, ratio: 2, van: 'van.glb', canvas: 'canvas.bin' },
   mid: { name: 'mid', shadow: 2048, trees: 1, near: 60, nearMax: 260, shrubs: 300, grass: 20000, grassR: 32, reflect: .35, msaa: 4, lod: .8, ratio: 1.5, van: 'van.glb', canvas: 'canvas.bin' },
-  phone: { name: 'phone', shadow: 2048, trees: .7, near: 42, nearMax: 130, shrubs: 120, grass: 13500, grassR: 30, blades: 6, reflect: 0, msaa: 4, lod: .5, ratio: 2, best: 2.5, van: 'van-lite.glb', canvas: 'canvas.bin' },
+  phone: { name: 'phone', shadow: 2048, trees: .7, near: 42, nearMax: 130, shrubs: 120, grass: 13500, grassR: 30, blades: 6, reflect: .35, msaa: 4, lod: .5, ratio: 2, best: 2.5, van: 'van-lite.glb', canvas: 'canvas.bin' },
 };
 export function pickTier() {
   const q = new URLSearchParams(location.search).get('q'); if (TIERS[q]) return TIERS[q];
