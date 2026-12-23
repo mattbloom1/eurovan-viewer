@@ -48,7 +48,12 @@ export class Engine {
   // ---- camera: a shot is a function that fills {p, t, fov}; changing shot glides from where the camera is
   setShot(f, time = 1.6) { this.blend = this.shot && time > 0 ? { p: this.pose.p.clone(), t: this.pose.t.clone(), fov: this.pose.fov, k: 0, time } : null; this.shot = f; }
   resize() {
-    this.due = 1; const w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio || 1, this.tier.ratio) * this.scale; this.w = w; this.h = h; this.r.setPixelRatio(pr); this.r.setSize(w, h, false); const W = Math.round(w * pr), H = Math.round(h * pr); this.post.size(W, H); this.W = W; this.H = H; this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
+    this.due = 1; const w = this.w = innerWidth, h = this.h = innerHeight, d = devicePixelRatio || 1, pr = Math.min(d, this.tier.ratio) * this.scale; this.W = Math.round(w * pr); this.H = Math.round(h * pr); this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
+  }
+  // Giving a canvas a new size wipes it, so that only happens right before a frame is drawn. The canvas keeps the screen's own size and just the picture behind it gets finer or coarser
+  fit() {
+    const { r, w, h, W, H } = this, d = devicePixelRatio || 1, pr = Math.min(d, this.tier.best || this.tier.ratio), k = `${w} ${h} ${pr}`; if (k !== this.fitted) { this.fitted = k; r.setPixelRatio(pr); r.setSize(w, h, false); }
+    if (this.post.hdr.width !== W || this.post.hdr.height !== H) this.post.size(W, H);
   }
   on(f) { this.listeners.push(f); }
   off(f) { const i = this.listeners.indexOf(f); if (i >= 0) this.listeners.splice(i, 1); }
@@ -68,7 +73,7 @@ export class Engine {
     const focus = this.focus || van.root.position, d = cam.position.distanceTo(focus); van.detail(d < 16); sky.setShadow(d < 16 ? 9 : d < 45 ? 26 : 60); sky.place(d > 80 ? cam.position : focus);
     if (!this.studio.on) { this.land.update(cam.position); this.plants.update(cam.position); this.grass.update(this.focusL ? this.focus : cam.position); } { const g = this.trample || [van.root.position.x, van.root.position.z, 3]; this.grass.u.uPush.value.set(g[0], g[1], g[2], 0); } this.props.update(dt, cam.position);
     this.fade = damp(this.fade, this.fadeGoal, 5, dt); if (Math.abs(this.fade - this.fadeGoal) < .004) this.fade = this.fadeGoal; const o = this.post.out.uniforms; o.uFade.value = this.fade; o.uE.value = sky.exposure; o.uLine.value = van.drawn ? 1 : 0; o.uT.value = this.t % 10;
-    this.r.info.reset(); if (this.tier.reflect && (this.tier.name !== 'phone' || this.keepLens) && !this.noReflect && !this.studio.on) this.water.reflect(this.r, this.scene, cam, this.W, this.H); else this.water.u.uHasRef.value = 0; this.post.render(this.scene, cam); this.governor(dt);
+    this.fit(); this.r.info.reset(); if (this.tier.reflect && (this.tier.name !== 'phone' || this.keepLens) && !this.noReflect && !this.studio.on) this.water.reflect(this.r, this.scene, cam, this.W, this.H); else this.water.u.uHasRef.value = 0; this.post.render(this.scene, cam); this.governor(dt);
   }
   // Keep it smooth. When frames come slowly, try fewer pixels; if that doesn't speed them up then pixels weren't the trouble (a phone
   // saving its battery is held to 30 a second whatever it draws), so give them straight back. With time to spare, try more.
