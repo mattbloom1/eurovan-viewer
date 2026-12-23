@@ -44,7 +44,7 @@ const gable = (b, w, h, d, r, wall, kind, roof, rk, over = .6) => { b.box(w, h, 
 const windowOn = (b, w, h, x, y, z, ry, fr = CREAM) => { b.push(x, y, z, ry); b.box(w + .22, h + .22, .08, 0, 0, 0, fr); b.box(w, h, .1, 0, 0, .012, '#222', 4); b.box(w + .4, .08, .2, 0, -h / 2 - .14, .06, fr); b.pop(); };
 
 const SIGNS = [ // text, colours; drawn once into a shared picture
-  ['SWITCHBACK SUPPLY', 'est. 1964', '#24382e', '#f1e3c0'], ['GAS', '', '#a5301f', '#f6ead0'], ['MIRROR LAKE', 'camp 1', '#4c3724', '#f3e6c6'], ['ASPEN MEADOW', 'camp 2', '#4c3724', '#f3e6c6'], ['WEEKENDER PASS', 'elev. 11,992 ft', '#24382e', '#f3e6c6'], ['HOT SPRINGS', 'soak at your own pace', '#4c3724', '#f3e6c6'],
+  ['SWITCHBACK SUPPLY', 'est. 1964', '#24382e', '#f1e3c0'], ['GAS', '', '#a5301f', '#f6ead0'], ['MIRROR LAKE', 'camp 1', '#4c3724', '#f3e6c6'], ['ASPEN MEADOW', 'camp 2', '#4c3724', '#f3e6c6'], ['HANGDOG PASS', 'elev. 11,992 ft', '#24382e', '#f3e6c6'], ['HOT SPRINGS', 'soak at your own pace', '#4c3724', '#f3e6c6'],
   ['OLD BARN', '', '#4c3724', '#f3e6c6'], ['WINDMILL FIELD', '', '#4c3724', '#f3e6c6'], ['EAST OVERLOOK', 'best at sunrise', '#4c3724', '#f3e6c6'], ['RANGER CABIN', '', '#4c3724', '#f3e6c6'], ['CURVES AHEAD', '15 mph', '#e0a11d', '#1b1a17'], ['RANGER', 'be nice', '#24382e', '#f3e6c6'], ['ICE', '', '#e9eef0', '#23579b'], ['SUPPLY STORE', '', '#4c3724', '#f3e6c6'],
 ];
 function signMat() {
