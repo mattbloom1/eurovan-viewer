@@ -11,7 +11,7 @@ export const STICKERS = [
   { id: 'n2', name: 'Night one', goal: 'Make it to night 2.', on: s => s.best >= 2, gear: ['shower', 'line'], snacks: ['seltzer'] },
   { id: 'smore', name: 'S’mores', goal: 'Set off 10 s’more bursts in one trip.', on: (s, r) => r.tally.smores >= 10, gear: [], snacks: ['chili', 'icecream'] },
   { id: 'lid', name: 'Trash can lid', goal: 'Scare off the night 3 boss.', on: s => s.bosses >= 1, gear: ['decoy', 'dog'], snacks: ['sushi', 'scraps'], kit: 'dogs' },
-  { id: 'bowl', name: '300 game', goal: 'Bowl over 15 critters in one trip.', on: (s, r) => r.tally.bowled >= 15, gear: ['pig'], snacks: ['popcorn', 'beans'], kit: 'cook' },
+  { id: 'bowl', name: '300 game', goal: 'Get 12 in a row off one swing.', on: (s, r) => r.tally.best >= 12, gear: ['pig'], snacks: ['popcorn', 'beans'], kit: 'cook' },
   { id: 'watts', name: '80 percent', goal: 'Win a night with the battery above 80%.', on: s => s.watts, gear: ['power'], snacks: ['candy'], kit: 'electric' },
   { id: 'pow', name: 'Gone skiing', goal: 'Reach night 4.', on: s => s.best >= 4, gear: ['snow'], snacks: ['slush'], kit: 'skibum' },
   { id: 'n5', name: 'Yield to moose', goal: 'Scare off the night 5 boss.', on: s => s.bosses >= 2, gear: ['candles'], snacks: ['beansx', 'eggs'] },
@@ -61,8 +61,8 @@ export class Run {
   }
   finish(N) {
     this.plain = N.plain; this.special = [...N.special]; this.caps = N.caps; this.gear = N.gear.map(g => ({ id: g.id, lv: g.lv }))
-    const t = this.tally, s = N.stats; for (const k of ['smores', 'bowled', 'scared', 'stolen', 'saved']) t[k] += s[k]; for (const k in s.dealt) t.dealt[k] = (t.dealt[k] || 0) + s.dealt[k]
-    this.last = { scared: s.scared, lost: s.lost, clean: s.clean, dealt: { ...s.dealt } }; if (N.over === 'lost') { this.stage = 'lost'; return }
+    const t = this.tally, s = N.stats; for (const k of ['smores', 'bowled', 'scared', 'stolen', 'saved', 'out']) t[k] = (t[k] || 0) + s[k]; t.best = Math.max(t.best || 0, s.best); for (const k in s.dealt) t.dealt[k] = (t.dealt[k] || 0) + s.dealt[k]
+    this.last = { scared: s.scared, lost: s.lost, clean: s.clean, best: s.best, out: s.out, dealt: { ...s.dealt } }; if (N.over === 'lost') { this.stage = 'lost'; return }
     if (N.power > N.full * .8) t.watts = 1
     if (this.stop.boss) t.bosses++
     if (this.night >= NIGHTS) { this.stage = 'won'; return }
