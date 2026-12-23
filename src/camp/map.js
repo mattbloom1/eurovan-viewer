@@ -20,12 +20,22 @@ export function topo(cv, M, o) {
   const pin = (u, v) => [min(view[1] - 26, max(view[0] + 26, u)), min(view[3] - 26, max(view[2] + 26, v))]
   if (o.been.length > 1) { x.strokeStyle = '#c4271f'; x.lineWidth = 3; x.setLineDash([2, 9]); x.beginPath(); o.been.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](U(p[0]), V(p[1]))); x.stroke(); x.setLineDash([]) }
   o.been.forEach((p, i) => { const here = i === o.been.length - 1, s = here ? 17 : 10, u = U(p[0]), v = V(p[1]); x.beginPath(); x.moveTo(u, v - s); x.lineTo(u + s, v + s * .7); x.lineTo(u - s, v + s * .7); x.closePath(); x.lineWidth = 5; x.strokeStyle = '#fff'; x.stroke(); x.fillStyle = '#c4271f'; x.fill() })
-  // each name goes on whichever side of its number is clearest
+  // names sit beside, over or under their numbers, and all of them are tried together so no two land on each other
   const spots = o.pins.map(p => pin(U(p.at[0]), V(p.at[1]))), here = o.been.at(-1), full = [...spots, ...(here ? [[U(here[0]), V(here[1])]] : [])].map(([u, v]) => [u - 24, v - 24, u + 24, v + 24]), over = (a, b) => max(0, min(a[2], b[2]) - max(a[0], b[0])) * max(0, min(a[3], b[3]) - max(a[1], b[1]))
   x.font = '700 28px "National Park", sans-serif'; x.textBaseline = 'middle'
+  const ways = o.pins.map((p, i) => {
+    const [u, v] = spots[i], t = x.measureText(p.name).width
+    return [[u + 31, v + 1], [u - 31 - t, v + 1], [u - t / 2, v - 40], [u - t / 2, v + 42], [u + 22 - t, v - 40], [u + 22 - t, v + 42], [u - 22, v - 40], [u - 22, v + 42]].map(([a, b], n) => {
+      const B = [a, b - 17, a + t, b + 17], out = max(0, view[0] - a) + max(0, a + t - view[1]) + max(0, view[2] - B[1]) + max(0, B[3] - view[3])
+      return { a, b, B, bad: n + out * 60 + full.reduce((q, f) => q + over(B, f), 0) }
+    })
+  })
+  let best = [], least = Infinity
+  const tryAll = (i, got, bad) => { if (bad >= least) return; if (i === ways.length) { least = bad; best = got; return } for (const w of ways[i]) tryAll(i + 1, [...got, w], bad + w.bad + got.reduce((q, g) => q + over(w.B, g.B) * 3, 0)) }
+  tryAll(0, [], 0)
   o.pins.forEach((p, i) => {
-    const [u, v] = spots[i], t = x.measureText(p.name).width, sides = [[u + 31, v + 1], [u - 31 - t, v + 1], [u - t / 2, v - 40], [u - t / 2, v + 42]].map(([a, b], n) => { const B = [a, b - 17, a + t, b + 17], out = max(0, view[0] - a) + max(0, a + t - view[1]) + max(0, view[2] - B[1]) + max(0, B[3] - view[3]); return { a, b, B, bad: n + out * 60 + full.reduce((q, f) => q + over(B, f), 0) } }).sort((a, b) => a.bad - b.bad)[0]
-    full.push(sides.B); x.beginPath(); x.arc(u, v, 21, 0, 7); x.lineWidth = 6; x.strokeStyle = '#fff'; x.stroke(); x.fillStyle = css(INK); x.fill()
-    x.textAlign = 'center'; x.fillStyle = '#fff'; x.fillText(p.n, u, v + 1); x.textAlign = 'left'; x.lineWidth = 7; x.strokeText(p.name, sides.a, sides.b); x.fillStyle = css(INK); x.fillText(p.name, sides.a, sides.b)
+    const [u, v] = spots[i], at = best[i]
+    x.beginPath(); x.arc(u, v, 21, 0, 7); x.lineWidth = 6; x.strokeStyle = '#fff'; x.stroke(); x.fillStyle = css(INK); x.fill()
+    x.textAlign = 'center'; x.fillStyle = '#fff'; x.fillText(p.n, u, v + 1); x.textAlign = 'left'; x.lineWidth = 7; x.strokeText(p.name, at.a, at.b); x.fillStyle = css(INK); x.fillText(p.name, at.a, at.b)
   })
 }
