@@ -37,12 +37,13 @@ const ghost = P => new THREE.ShaderMaterial({ depthWrite: false, depthFunc: THRE
   fragmentShader: 'varying float v; void main(){ gl_FragColor = vec4(v > 1.5 ? vec3(.92, .25, .08) : vec3(.62, .58, .47), 1.); }' })
 
 // data from clay.js or a Kit -> a mesh that draws many
-export const geo = d => { const g = new THREE.InstancedBufferGeometry(), n = d.p.length / 3, c = new Float32Array(n * 3), b = new Float32Array(n * 3); for (let i = 0; i < n; i++) { c[i * 3] = d.c[i * 4]; c[i * 3 + 1] = d.c[i * 4 + 1]; c[i * 3 + 2] = d.c[i * 4 + 2]; b[i * 3] = d.c[i * 4 + 3]; b[i * 3 + 1] = d.r[i * 2]; b[i * 3 + 2] = d.r[i * 2 + 1] } g.setAttribute('position', new THREE.BufferAttribute(d.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(d.n, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setAttribute('aB', new THREE.BufferAttribute(b, 3)); g.setIndex(new THREE.BufferAttribute(d.i, 1)); return g }
+export const geo = d => { const g = new THREE.InstancedBufferGeometry(), n = d.p.length / 3, c = new Float32Array(n * 3), b = new Float32Array(n * 3); for (let i = 0; i < n; i++) { c[i * 3] = d.c[i * 4]; c[i * 3 + 1] = d.c[i * 4 + 1]; c[i * 3 + 2] = d.c[i * 4 + 2]; b[i * 3] = d.c[i * 4 + 3]; b[i * 3 + 1] = d.r[i * 2]; b[i * 3 + 2] = d.r[i * 2 + 1] } g.setAttribute('position', new THREE.BufferAttribute(d.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(d.n, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setAttribute('aB', new THREE.BufferAttribute(b, 3)); g.setIndex(new THREE.BufferAttribute(d.i, 1)); if (d.shade) g.setDrawRange(0, d.shade); return g }
 const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), P3 = new THREE.Vector3(), S3 = new THREE.Vector3(), EU = new THREE.Euler()
 export class Troupe {
   constructor(data, cap, parent, { shadow = true, ghosts = true } = {}) {
     this.data = data; this.cap = cap; const g = geo(data); for (const k of ['iA', 'iB', 'iC']) { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); this[k] = a.array }
     const m = this.mesh = new THREE.InstancedMesh(g, skin(data.pivots), cap); m.frustumCulled = false; m.castShadow = shadow; m.receiveShadow = true; m.count = 0; m.layers.enable(1); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); parent.add(m)
+    if (data.shade) { const all = data.i.length; m.onBeforeShadow = () => g.setDrawRange(data.shade, all - data.shade); m.onAfterShadow = () => g.setDrawRange(0, data.shade) }
     if (ghosts) { const x = this.ghost = new THREE.InstancedMesh(g, ghost(m.material.userData.uniforms.uPiv.value), 1); x.instanceMatrix = m.instanceMatrix; x.frustumCulled = false; x.renderOrder = 4; x.count = 0; parent.add(x) } this.n = 0
   }
   begin() { this.n = 0; this.seen = 0 }

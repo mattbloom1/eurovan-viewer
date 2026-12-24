@@ -45,13 +45,10 @@
 #camp .act kbd { font: 700 14px/1 var(--np); min-width: 28px; padding: 7px 8px; text-align: center; text-shadow: none; background: #fff; color: var(--k); border-radius: 3px; }
 #camp .act i { position: absolute; left: 0; bottom: 0; height: 3px; width: calc((1 - var(--cd)) * 100%); background: #fff; opacity: 0; }
 #camp .act.wait > :not(i) { opacity: .5; } #camp .act.wait i { opacity: 1; } #camp .act.dead { opacity: .35; }
-#camp .hint { animation: hint .7s ease-in-out infinite alternate; } @keyframes hint { from { outline: 0 solid rgba(255, 212, 42, 0); } to { outline: 7px solid rgba(255, 212, 42, .85); } }
 /* the upgrade button fills up as you save */
-#camp .buy { --full: 0; } #camp .buy.none, #camp.setup .bag { visibility: hidden; }
+#camp .buy { --full: 0; } #camp .buy.none { visibility: hidden; }
 #camp .buy div { width: 40px; height: 40px; position: relative; } #camp .buy img { width: 100%; height: 100%; display: block; } #camp .buy b { position: relative; font: 800 20px/1 var(--np); min-width: 24px; text-align: left; } #camp .buy:not(.can) :is(div, b, kbd) { opacity: .55; } #camp .buy.can b { color: #ffd42a; } #camp .buy i { width: calc(var(--full) * 100%); opacity: 1; background: #ffd42a; }
 /* the chip bag */
-#camp .bag { display: flex; align-items: center; gap: 7px; height: 46px; padding: 0 12px 0 4px; background: #f3f4f0; color: var(--k); font: 700 16px/1 var(--np); visibility: hidden; } #camp .bag.on { visibility: visible; }
-#camp .bag .sn { width: 44px; height: 44px; } #camp .bag > svg { width: 42px; height: 42px; } #camp .bag b { display: flex; align-items: center; gap: 4px; font: 800 21px/1 var(--np); } #camp .bag b svg { width: 19px; } #camp .bag em { font-style: normal; min-width: 1.1em; text-align: left; } #camp .bag kbd { font: 700 14px/1 var(--np); padding: 6px 8px; background: var(--k); color: #fff; border-radius: 3px; }
 #camp .cell { white-space: nowrap; display: flex; align-items: center; gap: 9px; margin-right: auto; font: 700 18px/1 var(--np); }
 #camp .cell div { display: flex; gap: 2px; padding: 3px; background: var(--k); }
 #camp .cell i { width: 11px; height: 17px; background: #40464a; } #camp .cell i.on { background: #a7d23f; }
@@ -61,6 +58,12 @@
 #camp .nub { position: absolute; left: 0; top: 0; opacity: 0; } #camp .nub.on { opacity: 1; }
 #camp .nub::before { content: ''; position: absolute; inset: -56px auto auto -56px; width: 112px; height: 112px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .5); }
 #camp .nub i { position: absolute; left: -24px; top: -24px; width: 48px; height: 48px; border-radius: 50%; background: rgba(255, 255, 255, .8); }
+/* the pan thumb: the ring fills while you wind up and turns yellow when it is all the way back */
+#camp .nub.aim::before { inset: -64px auto auto -64px; width: 128px; height: 128px; border: 0; background: conic-gradient(#fff calc(var(--k, 0) * 360deg), rgba(255, 255, 255, .28) 0); -webkit-mask: radial-gradient(closest-side, #0000 calc(100% - 7px), #000 calc(100% - 6px)); mask: radial-gradient(closest-side, #0000 calc(100% - 7px), #000 calc(100% - 6px)); }
+#camp .nub.aim.full::before { background: #ffd42a; } #camp .nub.aim.full i { background: #ffd42a; }
+#camp .pad { display: none; }
+#camp .how { position: absolute; left: 50%; bottom: calc(var(--bot) + 64px); transform: translateX(-50%); display: flex; gap: 30px; white-space: nowrap; font: 700 21px/1 var(--np); -webkit-text-stroke: 5px var(--k); paint-order: stroke fill; opacity: 0; transition: opacity .3s; }
+#camp.night .how.on { opacity: 1; } #camp .how b { font-weight: 700; } #camp .how kbd { display: inline-block; margin-right: 3px; padding: 4px 7px; border-radius: 3px; background: #fff; color: var(--k); font: 700 14px/1 var(--np); -webkit-text-stroke: 0; vertical-align: 2px; }
 
 #camp .tag { position: absolute; left: 0; top: 0; padding: 4px 9px 3px; background: #ffd42a; color: var(--k); text-align: center; }
 #camp .tag[hidden] { display: none; }
@@ -69,10 +72,9 @@
 #camp .tag::after { content: ''; position: absolute; inset: -8px; }
 #camp .pop { position: absolute; left: 0; top: 0; font: 800 23px/1 var(--np); white-space: nowrap; will-change: transform; -webkit-text-stroke: 5px var(--k); paint-order: stroke fill; }
 #camp .pop.bad { color: #ff8468; } #camp .pop.gold { color: #ffd42a; } #camp .pop.soft { font-size: 18px; }
+#camp .pop.chain { font-size: 34px; } #camp .pop.c2 { font-size: 46px; color: #ffd42a; } #camp .pop.c3 { font-size: 62px; color: #ff9a3c; -webkit-text-stroke-width: 7px; }
+#camp .pop.paid { font-size: 25px; color: #ffd42a; } #camp .pop.paid.big { font-size: 38px; -webkit-text-stroke-width: 6px; } #camp .pop.gone { font-size: 30px; }
 /* who is coming, on the kind of board that points down a trail */
-#camp .sign { position: absolute; left: 0; top: 0; display: flex; gap: 5px; padding: 3px 17px 3px 7px; background: #5b3a22; color: #f7e6bd; font: 800 19px/1 var(--np); clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%); opacity: 0; transition: opacity .2s; }
-#camp .sign.left { padding: 3px 7px 3px 17px; clip-path: polygon(12px 0, 100% 0, 100% 100%, 12px 100%, 0 50%); } #camp .sign.on { opacity: 1; }
-#camp .sign span { display: flex; align-items: center; gap: 1px; } #camp .sign img { width: 36px; height: 36px; }
 #camp .edge { position: absolute; left: 0; top: 0; opacity: 0; } #camp .edge.on { opacity: 1; }
 #camp .edge svg { width: 30px; margin: -15px; fill: #ff5a3c; stroke: var(--k); stroke-width: 1.5; } #camp .edge.drop svg { fill: #fff; }
 #camp .edge.way svg { position: absolute; width: 28px; margin: -14px; fill: revert-layer; stroke: none; } #camp .edge.way .to { width: 16px; margin: -8px; fill: #fff; }
@@ -142,7 +144,6 @@
 /* last night, in two boxes */
 .recap { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--k); } .recap > div { padding: 9px 20px 10px 26px; } .recap > div + div { border-left: 1px solid var(--k); } .recap span { font-size: 13px; }
 .recap p { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; min-height: 34px; } .recap b { display: flex; align-items: center; gap: 4px; font: 700 18px/1.2 var(--np); } .recap b svg { width: 20px; margin-left: 5px; } .recap i { display: flex; align-items: center; font: 800 20px/1 var(--np); } .recap img { width: 36px; height: 36px; } .recap small { font-size: 14px; }
-.pick .mate.mate { display: flex; align-items: center; gap: 7px; margin-top: 9px; font-size: 14px; line-height: 1.3; } .pick .mate :is(img, .sn)[class] { width: 38px; height: 38px; flex: none; margin-left: -4px; }
 .form footer { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 14px 26px; border-top: 1px solid var(--k); }
 .packed { display: flex; flex-wrap: wrap; gap: 6px; } .packed > span { position: relative; width: 46px; height: 46px; } .packed :is(img, svg) { width: 46px; height: 46px; display: block; } .packed i { position: absolute; right: -2px; bottom: -2px; min-width: 16px; padding: 2px 3px; background: var(--k); color: #fff; font: 700 12px/1 var(--np); text-align: center; }
 .rest .packed { padding: 14px 26px; }
@@ -164,22 +165,21 @@
   #camp .tag:hover { background: #fff; } .do:hover { background: var(--red); } .or:hover { color: var(--red); } .pick:hover:not(:disabled) { background: var(--k); color: #fff; } .pick:hover .side svg circle { stroke: var(--k); } .stop:hover { background: #dfe6e8; } .kit:hover:not(:disabled) { background: #f8e790; }
 }
 @media (pointer: coarse) {
-  #camp .acts { left: auto; right: max(18px, env(safe-area-inset-right)); bottom: max(26px, calc(env(safe-area-inset-bottom) + 14px)); display: grid; grid-template: 'bag bag' 'cell cell' 'b h' 'n d' / 64px 82px; gap: 12px; place-items: center; }
-  #camp.setup .acts { bottom: auto; top: calc(max(10px, env(safe-area-inset-top)) + 54px); grid-template: "cell"; } #camp.setup .acts > :not(.cell) { display: none; }
-  #camp .act { width: 64px; height: 64px; border-radius: 50%; justify-content: center; background: rgba(23, 25, 27, .6); border: 2px solid #fff; overflow: hidden; } #camp .act :is(kbd, span) { display: none; } #camp .act svg { display: block; position: relative; width: 28px; }
+  #camp .acts { left: auto; right: max(18px, env(safe-area-inset-right)); bottom: max(26px, calc(env(safe-area-inset-bottom) + 14px)); display: grid; grid-template: 'b h d' 'p p p' / 60px 60px 60px; gap: 14px 10px; place-items: center; }
+  #camp.setup .acts > :not(.cell) { display: none; }
+  #camp .act { width: 60px; height: 60px; border-radius: 50%; justify-content: center; background: rgba(23, 25, 27, .6); border: 2px solid #fff; overflow: hidden; } #camp .act :is(kbd, span) { display: none; } #camp .act svg { display: block; position: relative; width: 28px; }
   #camp .act i { inset: auto 0 0; width: 100%; height: calc((1 - var(--cd)) * 100%); background: rgba(255, 255, 255, .35); } #camp .act.wait { border-color: rgba(255, 255, 255, .4); }
-  #camp .act[data-k=dash] { grid-area: d; width: 82px; height: 82px; } #camp .act[data-k=horn] { grid-area: h; } #camp .act[data-k=beams] { grid-area: n; }
+  #camp .act[data-k=dash] { grid-area: d; } #camp .act[data-k=horn] { grid-area: h; }
+  #camp .pad { grid-area: p; display: grid; place-items: center; width: 128px; height: 128px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .45); color: rgba(255, 255, 255, .7); transition: opacity .1s; } #camp .pad svg { width: 46px; transform: rotate(8deg); } #camp .pad.held { opacity: 0; } #camp.setup .pad { display: none; }
+  #camp .how { left: 0; right: 0; transform: none; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 234px); font-size: 19px; } #camp .how b { position: absolute; bottom: 0; right: 18px; } #camp .how b:first-child { right: auto; left: 34px; bottom: -150px; }
   #camp .act.buy { grid-area: b; background: rgba(23, 25, 27, .6); display: block; } #camp .act.buy div { width: 46px; height: 46px; margin: -4px auto 0; } #camp .act.buy b { display: block; margin-top: -10px; text-align: center; font-size: 19px; -webkit-text-stroke: 4px var(--k); paint-order: stroke fill; text-shadow: none; } #camp .act.buy i { width: 100%; height: calc(var(--full) * 100%); background: rgba(255, 212, 42, .45); }
   #camp .act.buy.can { background: #ffd42a; border-color: #fff; } #camp .act.buy.can i { opacity: 0; } #camp .act.buy.can b { color: #fff; }
-  #camp .bag { grid-area: bag; justify-self: end; height: 50px; padding: 0 12px 0 3px; font-size: 15px; } #camp .bag kbd { display: none; }
-  #camp .cell { grid-area: cell; margin: 0; justify-self: end; font-size: 15px; } #camp .cell i { width: 7px; height: 13px; }
+  #camp .cell { position: fixed; right: max(18px, env(safe-area-inset-right)); top: calc(max(10px, env(safe-area-inset-top)) + 54px); margin: 0; font-size: 15px; } #camp .cell i { width: 7px; height: 13px; }
   #camp .tip { right: auto; left: var(--in); bottom: max(26px, calc(env(safe-area-inset-bottom) + 14px)); max-width: min(330px, calc(100vw - 260px)); }
   #camp .tag { padding: 6px 11px 5px; }
 }
 @media (max-width: 760px) {
   #camp .clock { width: 152px; margin-left: -76px; } #camp .clock p { font-size: 16px; } #camp .stash .food b { font-size: 38px; } #camp .stash .food svg { width: 27px; } #camp .stash svg { width: 21px; margin-left: 3px; } #camp .fancy { max-width: 80px; } #camp .fancy .sn { width: 36px; height: 36px; }
-  /* one under the other at the edge, so the signs stay off the gear */
-  #camp .sign { flex-direction: column; gap: 0; } #camp .sign img { width: 31px; height: 31px; }
   #camp .foe { width: 46vw; } #camp .foe p { font-size: 20px; } #camp .title { top: 27%; }
   /* up here because both thumbs live at the bottom */
   #camp .tip.tip { left: 104px; right: 12px; bottom: auto; top: calc(max(16px, env(safe-area-inset-top)) + 54px); max-width: none; gap: 10px; padding: 8px 12px 8px 6px; } #camp .hud:has(.foe:not([hidden])) ~ .tip.tip { top: calc(max(16px, env(safe-area-inset-top)) + 98px); } #camp .tip :is(img, .sn) { width: 50px; height: 50px; } #camp .tip div:first-child { padding-left: 8px; } #camp .tip b { font-size: 18px; } #camp .tip p { font-size: 14px; }
