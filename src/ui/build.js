@@ -2,7 +2,7 @@
 import { Vector3 } from 'three';
 import { PIECES } from '../van/van.js';
 import { U } from '../world/sky.js';
-import { $, el, press } from './dom.js';
+import { $, el, press, narrow } from './dom.js';
 import { clamp, damp, ease } from '../engine.js';
 const INK = '#1f1b14', PARTS = {
   bed: ['The bed', '1885 × 1175 mm', 'A bench under the window by day. At night the deck slides out and the backrests drop in to fill it.', { yaw: -2.0, pitch: .34 }, ['bed', 'Make the bed', 'Back to a bench']], kitchen: ['The kitchen', 'Sink, 300 × 250 × 150 mm', 'A steel sink over three 12 litre cans, two fresh and one grey. One deep drawer holds the pots. Red linoleum on birch ply.', { yaw: -1.15, pitch: .30 }, ['drawer', 'Open the drawer', 'Shut the drawer']],
@@ -28,9 +28,9 @@ export class Build {
   hint(k) { if (k === this.hinted) return; this.b[this.hinted]?.classList.remove('hint'); this.b[k]?.classList.add('hint'); this.hinted = k; }
   tap(p) { const k = p?.piece || null; if (k && k === this.cur) { if (p.act) { this.app.view.press(p.act); this.say(); } } else if (k || this.cur) { this.app.sound.play('click'); this.pick(k); } }
   // stand back far enough that the piece fills about three fifths of the free part of the screen
-  dist(b, p) { const n = innerWidth < 761, asp = innerWidth / innerHeight, T = Math.tan(16 * Math.PI / 180) * (asp < 1.25 ? Math.min(2.1, 1.25 / asp) ** .8 : 1), w = b.x * Math.abs(Math.cos(p.yaw)) + b.z * Math.abs(Math.sin(p.yaw)), t = b.x * Math.abs(Math.sin(p.yaw)) + b.z * Math.abs(Math.cos(p.yaw)); return clamp(Math.max(b.y / (n ? .52 : .85), w / (n ? .92 : .70) / asp) / (2 * T * .60) * (p.near || 1) + t / 2, n ? 3.3 : 3.5, 9); }
-  fit() { return innerWidth < 761 ? 1 : clamp(1.75 / (innerWidth / innerHeight), 1, 2.4); } // squarer windows step back
-  rest() { const n = innerWidth < 761; return { yaw: -.95, pitch: .34, d: n ? 11.4 * clamp(.64 * innerHeight / innerWidth, 1, 1.4) : 8.6 * this.fit(), t: n ? [0, 1.5, -1] : [0, 1.15, -.2] }; }
+  dist(b, p) { const n = narrow(), asp = innerWidth / innerHeight, T = Math.tan(16 * Math.PI / 180) * (asp < 1.25 ? Math.min(2.1, 1.25 / asp) ** .8 : 1), w = b.x * Math.abs(Math.cos(p.yaw)) + b.z * Math.abs(Math.sin(p.yaw)), t = b.x * Math.abs(Math.sin(p.yaw)) + b.z * Math.abs(Math.cos(p.yaw)); return clamp(Math.max(b.y / (n ? .52 : .85), w / (n ? .92 : .70) / asp) / (2 * T * .60) * (p.near || 1) + t / 2, n ? 3.3 : 3.5, 9); }
+  fit() { return narrow() ? 1 : clamp(1.75 / (innerWidth / innerHeight), 1, 2.4); } // squarer windows step back
+  rest() { const n = narrow(); return { yaw: -.95, pitch: .34, d: n ? 11.4 * clamp(.64 * innerHeight / innerWidth, 1, 1.4) : 8.6 * this.fit(), t: n ? [0, 1.5, -1] : [0, 1.15, -.2] }; }
   empty(on) { this.van.shutInside(); this.bare = on; press(this.e, on); this.e.textContent = on ? 'Put it all back' : 'Show it empty'; if (on && this.cur) { this.cur = null; for (const b of Object.values(this.b)) press(b, false); this.app.orbit.look(this.rest()); } this.goal = on ? 0 : +this.r.value; if (!on) this.van.setPieces(null); this.text(this.cur); }
   enter() {
     const { E, orbit } = this.app, v = this.van; this.on = true; this.bare = false; this.cur = null; for (const b of Object.values(this.b)) press(b, false); this.k = 0; this.goal = 1; this.r.value = 1; press(this.e, false); this.e.textContent = 'Show it empty'; this.text(null); for (const p of ['Door_L', 'Door_R', 'Slider', 'Tailgate', 'PopTop']) v.set(p, 0); v.shutInside(); this.lens = E.offset; orbit.lim.d = [2.4, 14]; orbit.look(this.rest());

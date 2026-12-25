@@ -3,24 +3,25 @@
 import * as THREE from 'three';
 import { PICK, PIECES } from './van.js';
 
-const VERT = 'varying vec3 vN, vV; varying float vZ; uniform mat4 uInv; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vZ = (uInv * w).z; vec4 v = viewMatrix * w; vV = v.xyz; vN = normalMatrix * normal; gl_Position = projectionMatrix * v; }';
+const VERT = 'varying vec3 vN, vV; varying vec3 vP; uniform mat4 uInv; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vP = (uInv * w).xyz; vec4 v = viewMatrix * w; vV = v.xyz; vN = normalMatrix * normal; gl_Position = projectionMatrix * v; }';
 const LENS = /LensClear|FogLens|Reflector/;
 
 export class Pick {
   constructor(E) {
     const van = this.van = E.van; this.E = E; this.parts = [null]; this.next = 0; this.key = '';
     this.rt = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); this.dot = new THREE.WebGLRenderTarget(1, 1);
-    this.lit = { value: 0 }; this.exp = { value: 1 }; this.shown = null; const ids = {};
+    this.lit = { value: 0 }; this.exp = { value: 1 }; this.shown = null; this.lamp = { value: 0 }; const ids = {}; // the whole headlight answers, glass and all
     for (const [name, o] of Object.entries(van.n)) {
       const list = []; o.traverse(m => { if (m.isMesh && !m.userData.line) list.push(m); }); const sweep = van.sweepOf(name), piece = Object.keys(PIECES).find(p => PIECES[p].n.test(name));
       for (const m of list) {
         const lamp = name === 'Body' && LENS.test(m.userData.mat), k = lamp ? 'lamps' : name;
         const id = ids[k] ??= this.parts.push({ name, piece, act: lamp ? 'lamps' : /^Wheel/.test(name) ? 'wheels' : name === 'SteeringWheel' ? 'horn' : name === 'B_lights' ? 'led' : van.control(name), meshes: [],
-          mat: new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uSweep: sweep, uInv: van.k.inv, id: { value: this.parts.length / 255 } }, vertexShader: VERT, fragmentShader: 'varying float vZ; uniform float uSweep, id; void main(){ if (vZ > uSweep) discard; gl_FragColor = vec4(id, 0., 0., 1.); }' }),
-          glow: new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, uniforms: { uSweep: sweep, uInv: van.k.inv, k: this.lit, e: this.exp }, vertexShader: VERT, fragmentShader: 'varying vec3 vN, vV; varying float vZ; uniform float uSweep, k, e; void main(){ if (vZ > uSweep) discard; float f = 1. - abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(vec3(1., .90, .72) * (.085 + .8 * f * f * f) * k / e, 1.); }' }) }) - 1;
+          mat: new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uSweep: sweep, uInv: van.k.inv, id: { value: this.parts.length / 255 }, lamp: name === 'Body' ? this.lamp : { value: this.parts.length / 255 } }, vertexShader: VERT, fragmentShader: 'varying vec3 vP; uniform float uSweep, id, lamp; void main(){ if (vP.z > uSweep) discard; float x = abs(vP.x); gl_FragColor = vec4(vP.z > 2.03 && x > .47 && x < .75 && vP.y > .81 && vP.y < .99 ? lamp : id, 0., 0., 1.); }' }),
+          glow: new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, uniforms: { uSweep: sweep, uInv: van.k.inv, k: this.lit, e: this.exp }, vertexShader: VERT, fragmentShader: 'varying vec3 vN, vV; varying vec3 vP; uniform float uSweep, k, e; void main(){ if (vP.z > uSweep) discard; float f = 1. - abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(vec3(1., .90, .72) * (.085 + .8 * f * f * f) * k / e, 1.); }' }) }) - 1;
         const p = this.parts[id], g = new THREE.Mesh(m.geometry, p.mat); g.matrixAutoUpdate = false; g.layers.set(PICK); g.userData.line = true; g.frustumCulled = m.frustumCulled; m.add(g); p.meshes.push(m);
       }
     }
+    this.lamp.value = ids.lamps / 255;
   }
   draw(target) {
     const { r, cam, van } = this.E, mask = cam.layers.mask, sh = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false; cam.layers.set(PICK); r.setClearColor(0, 0); r.setRenderTarget(target); r.clear(); r.render(van.root, cam); r.setRenderTarget(null); cam.layers.mask = mask; r.shadowMap.autoUpdate = sh;

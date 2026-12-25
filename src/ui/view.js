@@ -4,7 +4,7 @@ import { PAINTS } from '../van/van.js';
 import { Pick } from '../van/pick.js';
 import { Fly } from '../fly.js';
 import { clamp } from '../engine.js';
-import { $, el, press } from './dom.js';
+import { $, el, press, narrow } from './dom.js';
 
 const NOISE = { Slider: 'slide', PopTop: 'roof', drawer: 'slide', fridge: 'slide', bed: 'slide', Seat: 'slide' }, WITHIN = /^(B_|Cabin|Dash|Seat|Headliner|Steering|Pop_Canvas)/;
 // where to be inside: eye in the van's own frame, which way to look (yaw 0 is the windscreen), and the way there from the side door
@@ -17,7 +17,7 @@ const SPOTS = {
 const both = (k, n, a, b, p, d) => [[k, n, a, p, d], [k, n, b, [-p[0], p[1], p[2]], [-d[0], d[1], d[2]]]];
 const OUTSIDE = [
   ...both('PopTop', 'Roof', 'PopTop', 'PopTop', [.71, 1.90, -.45], [1, .25, 0]), ['Door_L', 'Driver door', 'Door_L', [.90, 1.07, .48], [1, 0, 0]], ['Door_R', 'Passenger door', 'Door_R', [-.90, 1.07, .48], [-1, 0, 0]], ['Slider', 'Slider', 'Slider', [-.92, 1.07, -.55], [-1, 0, 0]], ['Tailgate', 'Tailgate', 'Tailgate', [0, 1.13, -2.37], [0, 0, -1]],
-  ...both('lamps', 'Headlights', 'Body', 'Body', [.63, .80, 2.31], [.45, 0, .9]), ...both('wheels', 'Wheels', 'Wheel_FL', 'Wheel_FR', [.89, .34, 1.447], [1, 0, 0]), ['in', 'Step in', 'Body', [-.80, 1.22, -.42], [-1, 0, 0]],
+  ...both('lamps', 'Headlights', 'Body', 'Body', [.59, .895, 2.19], [.45, 0, .9]), ...both('wheels', 'Wheels', 'Wheel_FL', 'Wheel_FR', [.89, .34, 1.447], [1, 0, 0]), ['in', 'Step in', 'Body', [-.80, 1.22, -.42], [-1, 0, 0]],
 ], INSIDE = [
   ['drawer', 'Drawer', 'B_kitchen_drawer', [.395, 1.13, -.21], [-1, 0, 0]], ['water', 'Water', 'B_kitchen_door', [.395, .92, -.72], [-1, 0, 0]], ['fridge', 'Fridge', 'B_fridge_tray', [.395, .78, -.21], [-1, 0, 0]], ['fridgelid', 'Fridge lid', 'B_fridge_lid', [.58, 1.01, -.21], [-.3, 1, 0]], ['desk', 'Desk', 'B_desk_b', [.60, 1.305, -.14], [-.4, 1, 0]],
   ['closet1', 'Closet', 'B_storage_door1', [.395, 1.36, -1.18], [-1, 0, 0]], ['closet2', 'Closet', 'B_storage_door2', [.395, 1.36, -1.62], [-1, 0, 0]], ['closet3', 'Closet', 'B_storage_door3', [.395, 1.36, -1.98], [-1, 0, 0]], ['power', 'Power', 'B_power_panel', [.395, .72, -1.18], [-1, 0, 0]], ['battery', 'Battery', 'B_bed_hatch', [-.195, .67, -.67], [1, 0, 0]],
@@ -37,7 +37,7 @@ export class View {
     canvas.addEventListener('pointermove', e => { this.mouse = e.pointerType === 'mouse' ? [e.clientX, e.clientY] : null; }); canvas.addEventListener('pointerleave', () => { this.mouse = null; });
     E.late.push(dt => this.tick(dt)); this.tint();
   }
-  home() { const n = innerWidth < 761; return { yaw: -.78, pitch: .15, d: n ? 9.4 : 9.7, t: [0, n ? 1.1 : 1.32, 0], fov: 32 }; }
+  home() { const n = narrow(); return n ? { yaw: -.78, pitch: .12, d: 10.6, t: [0, 1.1, .32], fov: 32 } : { yaw: -.80, pitch: .065, d: 9.2, t: [0, 1.3, .1], fov: 32 }; }
 
   // ---- every frame: where the marks are, what is under the pointer, what lights up
   tick(dt) {
@@ -63,7 +63,7 @@ export class View {
   what(p) { if (!p) return null; const out = this.app.mode === 'outside' && !this.x; if (out && WITHIN.test(p.name) && (!p.act || this.app.orbit.now.d > 6)) return p.name === 'Pop_Canvas' ? 'PopTop' : 'in'; return p.act; }
   tap(x, y, type) {
     const touch = type !== 'mouse', mark = this.near(x, y, touch ? 26 : 13), part = mark ? null : this.pick.at(x, y); if (this.app.mode === 'pieces') { this.app.build.tap(part); return; }
-    const act = mark ? mark.act : this.what(part); if (!act) { if (this.opened && !this.x && innerWidth < 761) this.show(null); return; }
+    const act = mark ? mark.act : this.what(part); if (!act) { if (this.opened && !this.x && narrow()) this.show(null); return; }
     if (touch) this.pulse = { act, t: .9, mark: mark || this.marks.filter(m => m.on && m.act === act)[0] || null }; this.press(act);
   }
   press(act) {
@@ -84,7 +84,7 @@ export class View {
 
   // ---- the trays
   show(k) {
-    if (this.opened === 'xray' && k !== 'xray') this.glide(0); this.opened = k; this.lampChips = null; for (const [n, b] of Object.entries(this.b)) b.setAttribute('aria-expanded', n === k ? 'true' : 'false'); const t = this.tray; t.hidden = !k; t.replaceChildren(); if (!k) return; const { E, sound } = this.app, v = this.van;
+    if (this.opened === 'xray' && k !== 'xray') this.glide(0); this.opened = k; this.lampChips = null; for (const [n, b] of Object.entries(this.b)) b.setAttribute('aria-expanded', n === k ? 'true' : 'false'); const t = this.tray; t.hidden = !k; t.replaceChildren(); this.app.frame(); if (!k) return; const { E, sound } = this.app, v = this.van;
     if (k === 'xray') { const r = this.r = el('input', { type: 'range', min: 0, max: 1, step: .001, ariaLabel: 'X-ray', value: this.x, on: { input: () => { this.to = null; this.xray(+r.value); } } }); t.append(el('div', { className: 'slide' }, r)); this.glide(.56); }
     if (k === 'time') {
       const out = el('b'), r = el('input', { type: 'range', min: 5, max: 23, step: .02, id: 'hour', ariaLabel: 'Time of day', value: E.hourGoal ?? E.hour, on: { input: () => { E.hourGoal = +r.value; E.hourK = 7; say(); this.lit(); } } }), say = () => { const m = Math.round(r.value * 60), h = m / 60 | 0; out.textContent = `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; r.setAttribute('aria-valuetext', out.textContent); }, L = v.lamps, chips = [['Headlights', 'lamps', 'head'], ['Inside lights', 'led', 'led']].map(([n, act, key]) => [el('button', { textContent: n, on: { click: () => this.press(act) } }), key]);

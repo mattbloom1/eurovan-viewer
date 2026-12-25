@@ -2,7 +2,7 @@ import { Engine, Orbit, pickTier, clamp } from './engine.js';
 import { Sound } from './sound.js';
 import { View } from './ui/view.js';
 import { Build } from './ui/build.js';
-import { $, $$, press } from './ui/dom.js';
+import { $, $$, press, narrow } from './ui/dom.js';
 
 const canvas = $('#stage'), body = document.body, Q = new URLSearchParams(location.search), framed = window.self !== window.top, HOUR = 15.6;
 const sorry = t => { $('#nogl').hidden = false; $('#load').hidden = true; if (t) $('#nogl p').textContent = t; };
@@ -10,7 +10,7 @@ const app = { canvas, mode: 'load', busy: false, calm: matchMedia('(prefers-redu
 const PLACES = { outside: 'outside', inside: 'inside', pieces: 'pieces', explore: 'outside', build: 'pieces' }, place = () => PLACES[location.hash.slice(1)] || 'outside'; // the last two are old addresses
 
 // the picture slides over to make room for the words
-const lens = m => { const narrow = innerWidth < 761; return m === 'pieces' ? narrow ? [0, .18] : [-.14 - .13 * clamp(1.75 * innerHeight / innerWidth - 1, 0, .6), 0] : m === 'outside' ? [0, narrow ? .03 : .035] : [0, 0]; };
+const lens = m => { const n = narrow(), tray = app.view?.opened; return m === 'pieces' ? n ? [0, .18] : [-.14 - .13 * clamp(1.75 * innerHeight / innerWidth - 1, 0, .6), 0] : m === 'outside' ? [0, n ? tray ? .05 : -.045 : tray ? .07 : .02] : [0, 0]; }; app.frame = () => { app.E.offsetGoal = lens(app.mode); };
 app.until = f => new Promise(ok => { const E = app.E, g = dt => { if (f(dt)) { E.off(g); ok(); } }; E.on(g); });
 app.wait = s => app.until(dt => (s -= dt) <= 0);
 app.free = () => { app.busy = false; app.orbit.on = true; app.orbit.idle = 0; const n = app.next; app.next = null; if (n && n !== app.mode) app.go(n); };
@@ -32,7 +32,7 @@ async function boot() {
   E.on(dt => { const g = E.offsetGoal, o = E.offset, k = 1 - Math.exp(-3.2 * dt); o[0] += (g[0] - o[0]) * k; o[1] += (g[1] - o[1]) * k; });
   const snd = $('#sound'); press(snd, app.sound.on); snd.addEventListener('click', () => press(snd, app.sound.toggle())); addEventListener('pointerdown', () => app.sound.start(), { capture: true });
   for (const q of $$('[data-go]')) q.addEventListener('click', () => { app.sound.play('click'); app.go(q.dataset.go); }); addEventListener('hashchange', () => app.go(place()));
-  addEventListener('resize', () => { E.resize(); E.offsetGoal = lens(app.mode); }); addEventListener('visibilitychange', () => { if (document.hidden) app.sound.c?.suspend(); else app.sound.c?.resume(); });
+  addEventListener('resize', () => { E.resize(); app.frame(); }); addEventListener('visibilitychange', () => { if (document.hidden) app.sound.c?.suspend(); else app.sound.c?.resume(); });
   addEventListener('keydown', e => { if (e.code === 'Escape') { if (view.opened) view.show(null); else app.go('outside'); } const k = { ArrowLeft: 1, ArrowRight: -1 }[e.code]; if (k && orbit.on && !/INPUT/.test(e.target.tagName)) { orbit.idle = 0; if (orbit.seat) orbit.seat.gy += k * .25; else orbit.goal.yaw -= k * .25; } });
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); E.dead = true; sorry('The browser took the graphics away, which can happen when it runs low on memory. Reload the page to bring the van back.'); });
   new IntersectionObserver(l => { E.seen = l.at(-1).isIntersecting; }).observe(canvas); // nothing is drawn while the page around it has scrolled it away
