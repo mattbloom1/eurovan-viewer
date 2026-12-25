@@ -24,8 +24,8 @@ npx serve .
 
 ## In another page
 
-It works inside an `<iframe>`: the page around it keeps its own scrolling, and nothing is drawn while the frame is out of sight. `#inside` and `#pieces` open those views directly.
+It works inside an `<iframe>`: the page around it keeps its own scrolling, and nothing is drawn while the frame is out of sight. Where the frame is the whole page and nothing scrolls, add `?full`, and a drag or a wheel does everything it does on the site itself. `#inside` and `#pieces` open those views directly.
 
 ## Checks
 
-Every branch push opens the page in Chromium and WebKit at 1440, 768, 390 and 375 wide, on its own and inside another page, and saves the pictures with the run (`tests/look.mjs`). Errors, missing files, sideways scroll and a picture that flashes while the van turns fail the run.
+Every branch push opens the page in Chromium and WebKit at 1440, 768, 390 and 375 wide, on its own and inside another page, and puts the pictures on the `shots` branch (`tests/look.mjs`, `tests/keep.sh`). Errors, missing files, sideways scroll and a picture that flashes while the van turns fail the run.
