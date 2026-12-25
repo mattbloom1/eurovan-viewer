@@ -5,6 +5,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { U, atmos } from '../world/sky.js';
 import { Canvas } from './canvas.js';
 import { OUTSIDE, pictures, tiled } from './looks.js';
+import { Plate, PLATES } from './plate.js';
 
 const D = Math.PI / 180, ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2, c01 = t => Math.max(0, Math.min(1, t)), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 export const PAINTS = [ // name, colour, second colour (lower body), stripes
@@ -39,8 +40,10 @@ export class Van {
     this.piece = {}; for (const p in PIECES) this.body.add(this.piece[p] = new THREE.Group());
     for (const o of [...van.children]) { this.n[o.name] = o; const p = Object.keys(PIECES).find(k => PIECES[k].n.test(o.name)); (/^(Wheel|Upright)/.test(o.name) ? this.root : p ? this.piece[p] : this.body).add(o); }
     const cl = this.n.Pop_Canvas = new THREE.Group(); this.body.add(cl); canvas.pose(0); for (const p of canvas.parts) { const m = new THREE.Mesh(p.geo, new THREE.MeshBasicMaterial({ name: p.mat })); m.frustumCulled = false; cl.add(m); }
+    this.plate = new Plate(tier.name === 'phone' ? 1024 : 1536, tier.name === 'phone' ? 4 : 8); pics.plate = this.plate.map; for (const p of PLATES) { let blank; this.n[p.on].traverse(m => { if (m.material?.name === 'VW_PlateWhite') blank = m; }); this.plate.fix(this.n[p.on], blank, p); }
     this.mats = {}; this.emit = { led: 0, dash: 0, disp: 0 };
     for (const [name, o] of Object.entries(this.n)) { const sh = SHELL.test(name); o.traverse(m => { if (!m.isMesh) return; m.userData.mat = m.material.name; m.userData.part = name; m.castShadow = !SEE.test(m.userData.mat); m.receiveShadow = true; m.layers.enable(1); m.material = this.material(m.userData.mat, sh, /^B_/.test(name) && (Object.keys(PIECES).find(k => PIECES[k].n.test(name)) || 'in')); }); }
+    this.mats['plate|s'].normalMap = this.plate.relief;
     for (const n of [...Object.keys(this.moves), ...Object.keys(this.roof)]) if (this.n[n]) this.n[n].matrixAutoUpdate = false; // these get their whole placement worked out in apply()
     for (const w of ['FL', 'FR', 'RL', 'RR']) this.n['Wheel_' + w].rotation.order = 'YXZ';
     this.open = Object.fromEntries(Object.keys(TIME).map(k => [k, 0])); this.goal = { ...this.open }; this.shown = { ...this.open }; this.give = {}; this.over = null; this.steer = 0; this.spin = 0;
