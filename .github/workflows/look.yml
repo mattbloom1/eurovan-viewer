@@ -2,7 +2,7 @@ name: Look at every size
 on:
   push: { branches-ignore: [shots] }
   workflow_dispatch:
-permissions: { contents: read }
+permissions: { contents: write } # the pictures go on the shots branch
 concurrency: { group: "look-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   # quick to say no, so it goes first: every frame while you move around the van
@@ -18,9 +18,8 @@ jobs:
         with: { node-version: 22 }
       - run: npm install --no-save --no-package-lock playwright@latest && npx playwright install --with-deps ${{ matrix.browser }}
       - run: node tests/look.mjs ${{ matrix.browser }} ${{ matrix.width }} flash
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: "${{ matrix.browser }}-${{ matrix.width }}-flash", path: shots }
+      - if: always()
+        run: sh tests/keep.sh
   look:
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -33,22 +32,5 @@ jobs:
         with: { node-version: 22 }
       - run: npm install --no-save --no-package-lock playwright@latest && npx playwright install --with-deps ${{ matrix.browser }}
       - run: node tests/look.mjs ${{ matrix.browser }} ${{ matrix.width }} ${{ matrix.part }}
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: "${{ matrix.browser }}-${{ matrix.width }}-${{ matrix.part }}", path: shots }
-  # the newest pictures, one commit, on a branch of their own
-  keep:
-    needs: [flash, look]
-    if: ${{ always() && needs.look.result != 'skipped' }}
-    runs-on: ubuntu-latest
-    permissions: { contents: write }
-    concurrency: { group: shots }
-    steps:
-      - uses: actions/checkout@v4
-        with: { ref: shots }
-      - uses: actions/download-artifact@v4
-        with: { path: /tmp/out, merge-multiple: true }
-      - run: |
-          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} + && cp -r /tmp/out/. . && cat *.txt && echo "${GITHUB_REF_NAME} ${GITHUB_SHA}" > from.txt && git add -A
-          git -c user.name=look -c user.email=noreply@github.com commit -q --amend --no-edit
-          git push -q --force-with-lease origin HEAD:shots
+      - if: always()
+        run: sh tests/keep.sh
