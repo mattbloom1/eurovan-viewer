@@ -58,9 +58,7 @@ class Near { // keeps an InstancedMesh filled with the items around the camera
   key(x, z) { return (Math.floor(x / this.cs) + 500) * 1000 + Math.floor(z / this.cs) + 500; }
   each(x, z, r, f) { const c = this.cs, r2 = r * r; for (let i = Math.floor((x - r) / c); i <= Math.floor((x + r) / c); i++) for (let j = Math.floor((z - r) / c); j <= Math.floor((z + r) / c); j++) { const L = this.grid.get((i + 500) * 1000 + j + 500); if (L) for (const k of L) { const t = this.items[k], d = (t.x - x) ** 2 + (t.z - z) ** 2; if (d < r2) f(t, d); } } }
 }
-// a tree between the chase camera and the van thins out, so it never hides the road
-const THIN = 'if (uVan.w > 0.) { vec3 ca = uVan.xyz - cameraPosition, pc = vW - cameraPosition; float t = dot(pc, ca) / dot(ca, ca); if (t < .86 && smoothstep(1.3, 2.9, length(pc - ca * t)) < fract(52.983 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584))))) discard; }';
-const TREE_FRAG = `${THIN} vec4 tx = texture2D(uAtlas, vUv2); float mip = max(0., log2(max(length(dFdx(vUv2)), length(dFdy(vUv2))) * 1024.)); if (tx.a * (1. + mip * .22) < .42) discard;
+const TREE_FRAG = `vec4 tx = texture2D(uAtlas, vUv2); float mip = max(0., log2(max(length(dFdx(vUv2)), length(dFdy(vUv2))) * 1024.)); if (tx.a * (1. + mip * .22) < .42) discard;
   diffuseColor.rgb = mix(uBark, vTint, vLeaf.x) * tx.r * vLeaf.y;`;
 
 export class Plants {
@@ -89,7 +87,7 @@ export class Plants {
     this.near = KIND.map((K, k) => {
       const mat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), un = { uAtlas: { value: tex }, uBark: { value: new THREE.Color(...K.bark) } }; mat.userData.uniforms = un;
       const VH = 'attribute vec3 leaf; varying vec3 vLeaf, vTint; varying vec2 vUv2;', V = `vLeaf = leaf; vUv2 = uv; vTint = instanceColor; { vec3 o = instanceMatrix[3].xyz; float ph = o.x * .21 + o.z * .17; vec3 q = position; float g = sin(uTime * .9 + ph) * .6 + sin(uTime * 2.3 + ph * 2. + q.y * .5) * .3; transformed.xz += leaf.z * position.y * .22 * g * uWind; transformed += leaf.x * .035 * uWind * sin(vec3(5.1, 4.3, 5.7) * uTime + q.zxy * 3.1 + ph); }`;
-      atmos(mat, { vertHead: VH, vert: V, fragHead: 'uniform vec4 uVan; uniform sampler2D uAtlas; uniform vec3 uBark; varying vec3 vLeaf, vTint; varying vec2 vUv2;', frag: TREE_FRAG, light: `outgoingLight += diffuseColor.rgb * uSunCol * vLeaf.x * ${k > 1 ? '.35' : '1.25'} * pow(max(dot(normalize(vW - cameraPosition), uSun), 0.), 3.) * (1. - uNight);` });
+      atmos(mat, { vertHead: VH, vert: V, fragHead: 'uniform sampler2D uAtlas; uniform vec3 uBark; varying vec3 vLeaf, vTint; varying vec2 vUv2;', frag: TREE_FRAG, light: `outgoingLight += diffuseColor.rgb * uSunCol * vLeaf.x * ${k > 1 ? '.35' : '1.25'} * pow(max(dot(normalize(vW - cameraPosition), uSun), 0.), 3.) * (1. - uNight);` });
       // leaves face every way; keep their light soft rather than flipping on the back
       const pv = mat.onBeforeCompile; mat.onBeforeCompile = (s, r) => { pv(s, r); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal; float faceDirection = 1.;'); };
       const m = new THREE.InstancedMesh(K.g, mat, k === 4 ? tier.shrubs : tier.nearMax); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(m.count * 3), 3); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = tier.shadow > 1024 && k !== 4;

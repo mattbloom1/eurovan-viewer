@@ -8,7 +8,7 @@ import { Water } from './world/water.js';
 import { Post } from './world/post.js';
 import { Studio } from './world/studio.js';
 import { Props } from './world/props.js';
-import { Van, LINES } from './van/van.js';
+import { Van, LINES, PICK } from './van/van.js';
 
 export const TIERS = {
   high: { name: 'high', shadow: 2048, trees: 1, near: 85, nearMax: 420, shrubs: 500, grass: 42000, grassR: 42, reflect: .5, msaa: 4, lod: 1, ratio: 2, van: 'van.glb', canvas: 'canvas.bin' },
@@ -25,9 +25,9 @@ const V3 = THREE.Vector3, UP = new V3(0, 1, 0), breathe = () => new Promise(r =>
 
 export class Engine {
   constructor(canvas, tier, context) {
-    this.tier = tier; this.canvas = canvas; this.listeners = []; this.hour = 18.25; this.hourGoal = null; this.cam = new THREE.PerspectiveCamera(32, 1, .12, 6000); this.cam.layers.enableAll(); this.cam.layers.disable(LINES);
+    this.tier = tier; this.canvas = canvas; this.listeners = []; this.late = []; this.hour = 18.25; this.hourGoal = null; this.cam = new THREE.PerspectiveCamera(32, 1, .12, 6000); this.cam.layers.enableAll(); this.cam.layers.disable(LINES); this.cam.layers.disable(PICK);
     const r = this.r = new THREE.WebGLRenderer({ canvas, context, antialias: false, powerPreference: 'high-performance', stencil: false }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = false; r.toneMapping = THREE.NoToneMapping;
-    this.scene = new THREE.Scene(); this.pose = { p: new V3(0, 5, 20), t: new V3(), fov: 32 }; this.shot = null; this.blend = null; this.scale = 1; this.slow = 0; this.fade = 0; this.fadeGoal = 0; this.shake = 0; this.wet = 0;
+    this.scene = new THREE.Scene(); this.pose = { p: new V3(0, 5, 20), t: new V3(), fov: 32 }; this.shot = null; this.blend = null; this.scale = 1; this.slow = 0; this.fade = 0; this.fadeGoal = 0; this.seen = true;
   }
   async build(onStep, url, data) {
     const step = async (k, t) => { onStep?.(k, t); await breathe(); }, S = this.scene, T = this.tier, r = this.r;
@@ -48,7 +48,7 @@ export class Engine {
   // ---- camera: a shot is a function that fills {p, t, fov}; changing shot glides from where the camera is
   setShot(f, time = 1.6) { this.blend = this.shot && time > 0 ? { p: this.pose.p.clone(), t: this.pose.t.clone(), fov: this.pose.fov, k: 0, time } : null; this.shot = f; }
   resize() {
-    this.due = 1; const w = this.w = innerWidth, h = this.h = innerHeight, d = devicePixelRatio || 1, pr = Math.min(d, this.tier.ratio) * this.scale; this.W = Math.round(w * pr); this.H = Math.round(h * pr); this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
+    const w = this.w = innerWidth, h = this.h = innerHeight, d = devicePixelRatio || 1, pr = Math.min(d, this.tier.ratio) * this.scale; this.W = Math.round(w * pr); this.H = Math.round(h * pr); this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
   }
   // Giving a canvas a new size wipes it, so that only happens right before a frame is drawn. The canvas keeps the screen's own size and just the picture behind it gets finer or coarser
   fit() {
@@ -58,22 +58,21 @@ export class Engine {
   on(f) { this.listeners.push(f); }
   off(f) { const i = this.listeners.indexOf(f); if (i >= 0) this.listeners.splice(i, 1); }
   frame(dt) {
-    U.uVan.value.w = 0;
     dt = Math.min(dt, .1); const { cam, pose, sky, van, M } = this; this.t = (this.t || 0) + dt; U.uTime.value += dt;
-    this._dt = dt; for (const f of [...this.listeners]) f(dt); if (this.still && !this.due) return; this.due = 0; // a page covers the view: keep the last picture
+    this._dt = dt; for (const f of [...this.listeners]) f(dt);
     if (this.hourGoal !== null) { let d = this.hourGoal - this.hour; this.hour = Math.abs(d) < .004 ? this.hourGoal : this.hour + d * (1 - Math.exp(-(this.hourK || 1.6) * dt)); }
     sky.setHour(this.hour); if (this.studio.on) this.studio.light(); else sky.env(); van.update(dt);
     if (this.shot) { const q = this._s ??= { p: new V3(), t: new V3(), fov: 32 }; this.shot(q, dt); if (this.blend) { const b = this.blend; b.k = Math.min(1, b.k + dt / b.time); const e = ease(b.k); // swing around the subject instead of cutting through it
         const a = b.p.clone().sub(b.t), c = q.p.clone().sub(q.t), la = a.length(), lc = c.length(), t = b.t.clone().lerp(q.t, e); a.normalize(); c.normalize(); const ang = a.angleTo(c), d = ang > .02 && ang < 3.0 ? a.multiplyScalar(Math.sin((1 - e) * ang)).add(c.multiplyScalar(Math.sin(e * ang))).divideScalar(Math.sin(ang)) : a.lerp(c, e).normalize(); pose.p.copy(t).addScaledVector(d, lerp(la, lc, e)); pose.t.copy(t); pose.fov = lerp(b.fov, q.fov, e); if (b.k >= 1) this.blend = null; } else { pose.p.copy(q.p); pose.t.copy(q.t); pose.fov = q.fov; } }
-    if (this.studio.on) { const g = van.root.position.y + .12; if (pose.p.y < g) pose.p.y = g; } else if (!this.inside) { const g = M.height(pose.p.x, pose.p.z) + .38; if (pose.p.y < g) pose.p.y = g; }
-    cam.position.copy(pose.p); if (this.shake > .001) { this.shake *= Math.exp(-6 * dt); const s = this.shake; cam.position.x += Math.sin(this.t * 71) * s * .12; cam.position.y += Math.sin(this.t * 83 + 1) * s * .12; }
+    if (this.studio.on) { const g = van.root.position.y + .12; if (pose.p.y < g) pose.p.y = g; } else { const g = M.height(pose.p.x, pose.p.z) + .38; if (pose.p.y < g) pose.p.y = g; }
+    cam.position.copy(pose.p);
     // a tall screen needs a wider lens to hold the same width
-    const f = pose.fov, asp = this.w / this.h, want = asp < 1.25 && !this.keepLens ? 2 * Math.atan(Math.tan(f * Math.PI / 360) * Math.min(2.1, 1.25 / asp) ** .8) * 180 / Math.PI : f; if (Math.abs(cam.fov - want) > .01) { cam.fov = want; }
-    cam.lookAt(pose.t); if (this.offset) { cam.setViewOffset(this.w, this.h, this.offset[0] * this.w, this.offset[1] * this.h, this.w, this.h); } else if (cam.view) cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
-    const focus = this.focus || van.root.position, d = cam.position.distanceTo(focus); van.detail(d < 16); sky.setShadow(d < 16 ? 9 : d < 45 ? 26 : 60); sky.place(d > 80 ? cam.position : focus);
-    if (!this.studio.on) { this.land.update(cam.position); this.plants.update(cam.position); this.grass.update(this.focusL ? this.focus : cam.position); } { const g = this.trample || [van.root.position.x, van.root.position.z, 3]; this.grass.u.uPush.value.set(g[0], g[1], g[2], 0); } this.props.update(dt, cam.position);
+    const f = pose.fov, asp = this.w / this.h, want = asp < 1.25 ? 2 * Math.atan(Math.tan(f * Math.PI / 360) * Math.min(2.1, 1.25 / asp) ** .8) * 180 / Math.PI : f; if (Math.abs(cam.fov - want) > .01) { cam.fov = want; }
+    cam.lookAt(pose.t); if (this.offset) { cam.setViewOffset(this.w, this.h, this.offset[0] * this.w, this.offset[1] * this.h, this.w, this.h); } else if (cam.view) cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); for (const f of this.late) f(dt); // the camera is where it will be drawn from
+    const focus = van.root.position, d = cam.position.distanceTo(focus); van.detail(d < 16); sky.setShadow(d < 16 ? 9 : d < 45 ? 26 : 60); sky.place(d > 80 ? cam.position : focus);
+    if (!this.studio.on) { this.land.update(cam.position); this.plants.update(cam.position); this.grass.update(cam.position); } this.grass.u.uPush.value.set(focus.x, focus.z, 3, 0); this.props.update(dt, cam.position);
     this.fade = damp(this.fade, this.fadeGoal, 5, dt); if (Math.abs(this.fade - this.fadeGoal) < .004) this.fade = this.fadeGoal; const o = this.post.out.uniforms; o.uFade.value = this.fade; o.uE.value = sky.exposure; o.uLine.value = van.drawn ? 1 : 0; o.uT.value = this.t % 10;
-    this.fit(); this.r.info.reset(); if (this.tier.reflect && (this.tier.name !== 'phone' || this.keepLens) && !this.noReflect && !this.studio.on) this.water.reflect(this.r, this.scene, cam, this.W, this.H); else this.water.u.uHasRef.value = 0; this.post.render(this.scene, cam); this.governor(dt);
+    this.fit(); this.r.info.reset(); if (this.tier.reflect && this.tier.name !== 'phone' && !this.noReflect && !this.studio.on) this.water.reflect(this.r, this.scene, cam, this.W, this.H); else this.water.u.uHasRef.value = 0; this.post.render(this.scene, cam); this.governor(dt);
   }
   // Keep it smooth. When frames come slowly, try fewer pixels; if that doesn't speed them up then pixels weren't the trouble (a phone
   // saving its battery is held to 30 a second whatever it draws), so give them straight back. With time to spare, try more.
@@ -84,22 +83,20 @@ export class Engine {
     // screens show a frame at 60 or 30 a second and nothing between, so one small step can look like no help. Try a second before giving up
     if (w && !w.more && G.ms > w.ms * .93 && this.scale > .55) { G.was = { ...w, more: true }; go(Math.max(.5, this.scale * .8), 1.6); return }
     if (w && G.ms > w.ms * .93) { G.slow = w.ms * 1.25; go(w.scale, 4); return }
-    if (G.ms > G.slow && this.scale > .5 && (!this.busy || G.ms > G.slow * 1.2)) { G.was = { scale: this.scale, ms: G.ms }; go(Math.max(.5, this.scale * (G.ms > 40 ? .72 : .85)), 1.6); if (this.scale < .75) this.noReflect = true; return }
-    if (G.ms < 17.6 && this.scale < max - .01 && !this.busy) { if (G.t < G.wait + G.rest) return; G.was = { up: true, scale: this.scale, ms: G.ms }; go(Math.min(max, this.scale * 1.15), 1.6) }
+    if (G.ms > G.slow && this.scale > .5) { G.was = { scale: this.scale, ms: G.ms }; go(Math.max(.5, this.scale * (G.ms > 40 ? .72 : .85)), 1.6); if (this.scale < .75) this.noReflect = true; return }
+    if (G.ms < 17.6 && this.scale < max - .01) { if (G.t < G.wait + G.rest) return; G.was = { up: true, scale: this.scale, ms: G.ms }; go(Math.min(max, this.scale * 1.15), 1.6) }
   }
-  // a different scene costs something else, so start over with the full picture
-  fresh() { this.gov = null; if (this.scale !== 1) { this.scale = 1; this.resize() } }
-  start() { let last = performance.now(); const loop = n => { if (this.dead) return; requestAnimationFrame(loop); const dt = (n - last) / 1000; last = n; if (!document.hidden) { this.hold2 = dt > .6 && last > 0 ? 3 : Math.max(0, (this.hold2 || 0) - 1); this.frame(dt); } }; requestAnimationFrame(loop); }
+  start() { let last = performance.now(); const loop = n => { if (this.dead) return; requestAnimationFrame(loop); const dt = (n - last) / 1000; last = n; if (!document.hidden && this.seen) { this.hold2 = dt > .6 && last > 0 ? 3 : Math.max(0, (this.hold2 || 0) - 1); this.frame(dt); } }; requestAnimationFrame(loop); }
 }
 
 // drag to look around, pinch or scroll to move closer
 export class Orbit {
-  constructor(el) {
+  constructor(el, framed) { // framed: shown inside another page, which keeps its own scrolling
     this.el = el; this.on = false; this.goal = { yaw: .6, pitch: .16, d: 8, t: new V3(0, .95, 0) }; this.now = { yaw: .6, pitch: .16, d: 8, t: new V3(0, .95, 0) }; this.lim = { d: [2.6, 14], pitch: [-.04, 1.35] }; this.fov = 32; this.drift = 0; this.idle = 0; const P = this.ptr = new Map(); let pinch = 0, moved = 0;
     el.addEventListener('pointerdown', e => { if (!this.on) return; try { el.setPointerCapture(e.pointerId); } catch {} P.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; pinch = 0; this.idle = 0; el.classList.add('grab'); });
     el.addEventListener('pointermove', e => { if (!this.on || !P.has(e.pointerId)) return; const a = P.get(e.pointerId), dx = e.clientX - a[0], dy = e.clientY - a[1]; P.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.abs(dx) + Math.abs(dy); this.idle = 0; if (this.seat && P.size === 1) { const s = this.seat, k = 2.6 / Math.min(1100, innerWidth + 300); s.gy += dx * k; s.gp = clamp(s.gp + dy * k, -.9, 1.1); } else if (P.size === 1) { const k = 5.2 / Math.min(1100, innerWidth + 300); this.goal.yaw -= dx * k; this.goal.pitch = clamp(this.goal.pitch + dy * k, ...this.lim.pitch); } else { const [p, q] = [...P.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (pinch) this.zoom(pinch / d); pinch = d; } });
-    const up = e => { if (!P.has(e.pointerId)) return; P.delete(e.pointerId); pinch = 0; if (!P.size) el.classList.remove('grab'); if (this.on && moved < 8 && e.type === 'pointerup') this.tap?.(e.clientX, e.clientY); }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
-    el.addEventListener('wheel', e => { if (!this.on) return; e.preventDefault(); this.idle = 0; this.zoom(Math.exp(clamp(e.deltaY, -120, 120) * .0016)); }, { passive: false });
+    const up = e => { if (!P.has(e.pointerId)) return; P.delete(e.pointerId); pinch = 0; if (!P.size) el.classList.remove('grab'); if (this.on && moved < 8 && e.type === 'pointerup') this.tap?.(e.clientX, e.clientY, e.pointerType); }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    if (!framed) el.addEventListener('wheel', e => { if (!this.on) return; e.preventDefault(); this.idle = 0; this.zoom(Math.exp(clamp(e.deltaY, -120, 120) * .0016)); }, { passive: false });
   }
   zoom(k) { if (this.seat) { this.seat.fov = clamp(this.seat.fov * k, 34, 82); return; } this.goal.d = clamp(this.goal.d * k, this.lim.d[0], Math.max(this.lim.d[1], this.goal.d)); }
   look(o, now) { const g = this.goal; if (o.yaw !== undefined) { g.yaw = this.now.yaw + wrap(o.yaw - this.now.yaw); } if (o.pitch !== undefined) g.pitch = o.pitch; if (o.d) g.d = o.d; if (o.t) g.t.set(...o.t); if (o.fov) this.fov = o.fov; if (now) { this.now.yaw = g.yaw; this.now.pitch = g.pitch; this.now.d = g.d; this.now.t.copy(g.t); } }

@@ -25,7 +25,7 @@ const KEYS = [
 export const U = {
   uTime: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: C('#fff') }, uZen: { value: C('#fff') }, uHor: { value: C('#fff') },
   uHaze: { value: C('#fff') }, uGlow: { value: C('#fff') }, uFog: { value: new THREE.Vector3(.00052, .012, 2) }, uStars: { value: 0 }, uMoon: { value: new THREE.Vector3(0, 1, 0) }, uNight: { value: 0 },
-  uNoise: { value: null }, uWind: { value: 1 }, uMist: { value: new THREE.Vector4(0, 0, 0, 0) }, uMistCol: { value: C('#d8d2c8') }, uClouds: { value: .5 }, uVan: { value: new THREE.Vector4() }, // uVan: where the chase camera looks, w 1 while it follows
+  uNoise: { value: null }, uWind: { value: 1 }, uMist: { value: new THREE.Vector4(0, 0, 0, 0) }, uMistCol: { value: C('#d8d2c8') }, uClouds: { value: .5 },
 };
 
 // tileable noise: r,g smooth at two scales, b fine grain, a ridges
@@ -68,7 +68,7 @@ export function atmos(m, { vert = '', vertHead = '', frag = '', fragHead = '', b
   m.fog = false; const id = key + back + vert + vertHead + frag + fragHead + light + norm; m.customProgramCacheKey = () => id; return m;
 }
 
-const rgb = (r, g, b) => new THREE.Color().setRGB(r, g, b), MOON = rgb(.31, .445, .84), DUSKY = rgb(.055, .092, .25), UNDER = rgb(.018, .02, .035);
+const rgb = (r, g, b) => new THREE.Color().setRGB(r, g, b);
 export class Sky {
   constructor(scene, renderer, tier) {
     U.uNoise.value = makeNoise(256);
@@ -118,8 +118,6 @@ export class Sky {
     if (!day) S.set(h < 12 ? .985 : -.96, -.12, .17).normalize();
     const moonlit = !day || (night > .5); this.dir = (moonlit ? U.uMoon.value : S).clone(); if (this.dir.y < .055) { this.dir.y = .055; this.dir.normalize(); }
     this.sun.color.copy(U.uSunCol.value); this.sun.intensity = num(6); this.fill.color.copy(col(this._f ??= C('#fff'), 7)); this.fill.groundColor.copy(col(this._g ??= C('#fff'), 8)); this.fill.intensity = num(9) * 1.15;
-    if (this.lift) { // the game is played at night, so its moon is a real key light: bright enough to throw shadows and show the grass. It fades in after the sun hands over
-      const k = THREE.MathUtils.smoothstep(night, .5, 1); this.sun.color.lerp(MOON, k); this.sun.intensity += (3 * this.lift - this.sun.intensity) * k; this.fill.color.lerp(DUSKY, k); this.fill.groundColor.lerp(UNDER, k); this.fill.intensity += (1.95 - this.fill.intensity) * k; }
     this.exposure = num(10); U.uStars.value = num(11);
     this.envMat.uniforms.uGround.value.copy(this.fill.groundColor).multiplyScalar(.5 + .5 * Math.min(1, this.sun.intensity / 3));
     this.place(this.focus || new THREE.Vector3());
