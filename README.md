@@ -4,9 +4,9 @@ A 2003 VW EuroVan pop-top and its camper build, in a small mountain valley. Buil
 
 Live: <https://mattbloom1.github.io/eurovan-viewer/>
 
-- **Explore:** walk around the van, open the doors and roof, look through the panels, change the paint and the time of day.
-- **Build:** the van drawn in ink with the ten parts of the camper inside. Pull it apart, or show it empty.
-- **Play:** Last Campsite. Seven nights in the van. After dark things come for the cooler, and camping gear, a frying pan and the battery are what keep them out of it. A lost trip starts over with new gear unlocked.
+- **Outside:** walk around the van and press what you want to move: doors, roof, lights, wheels. Change the paint and the time of day, or look through the panels.
+- **Inside:** step in through the side door and open everything in the camper, from the front, the middle or the back.
+- **Pieces:** the van drawn in ink with the ten parts of the camper around it. Pick one up, pull it all apart, or show it empty.
 
 ## Run it
 
@@ -20,8 +20,12 @@ npx serve .
 
 ## The model
 
-`assets/van.glb` (desktop), `assets/van-lite.glb` (phones), `assets/canvas.bin` (the pop top cloth in ten positions) and `assets/tex` (timber, cloth and plastic surfaces) are made from the scripts in `Blender/_agents/v54_remodel/web/`. In the game the van is `assets/van-camp.bin`, the same van joined into a few pieces so a phone can draw it quickly. Run `node tools/campvan.mjs` to make it again after the van changes.
+`assets/van.glb` (desktop), `assets/van-lite.glb` (phones), `assets/canvas.bin` (the pop top cloth in ten positions) and `assets/tex` (timber, cloth and plastic surfaces) are made from the scripts in `Blender/_agents/v54_remodel/web/`.
+
+## In another page
+
+It works inside an `<iframe>`: the page around it keeps its own scrolling, and nothing is drawn while the frame is out of sight. `#inside` and `#pieces` open those views directly.
 
 ## Checks
 
-Every branch push opens the page in Chromium and WebKit at 1440, 768, 390 and 375 wide, plays the start of the game, and saves the pictures with the run (`tests/look.mjs`). A second check plays whole nights and saves what they look like (`tests/camp.mjs`), and `node tests/balance.mjs` plays hundreds of trips without pictures to see how hard they are. Errors, missing files, sideways scroll and a night too heavy for a phone fail the run.
+Every branch push opens the page in Chromium and WebKit at 1440, 768, 390 and 375 wide, on its own and inside another page, and saves the pictures with the run (`tests/look.mjs`). Errors, missing files, sideways scroll and a picture that flashes while the van turns fail the run.

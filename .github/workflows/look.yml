@@ -7,7 +7,6 @@ concurrency: { group: "look-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   # quick to say no, so it goes first: every frame while you move around the van
   flash:
-    if: ${{ !contains(github.event.head_commit.message, '[camp]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -23,12 +22,11 @@ jobs:
         if: always()
         with: { name: "${{ matrix.browser }}-${{ matrix.width }}-flash", path: shots }
   look:
-    if: ${{ !contains(github.event.head_commit.message, '[camp]') }} # small game changes get the quick look in camp.yml
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: { browser: [chromium, webkit], width: [1440, 768, 390, 375], part: [van, inside, build, game], exclude: [{ width: 768, part: inside }] }
+      matrix: { browser: [chromium, webkit], width: [1440, 768, 390, 375], part: [outside, inside, pieces, framed], exclude: [{ width: 768, part: inside }, { width: 768, part: framed }, { width: 375, part: framed }] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -50,7 +48,7 @@ jobs:
         with: { ref: shots }
       - uses: actions/download-artifact@v4
         with: { path: /tmp/out, merge-multiple: true }
-      - run: | # the pictures sit at the top, next to the ones camp.yml keeps in camp/
-          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name camp -exec rm -rf {} + && cp -r /tmp/out/. . && cat *.txt && echo "${GITHUB_REF_NAME} ${GITHUB_SHA}" > from.txt && git add -A
+      - run: |
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} + && cp -r /tmp/out/. . && cat *.txt && echo "${GITHUB_REF_NAME} ${GITHUB_SHA}" > from.txt && git add -A
           git -c user.name=look -c user.email=noreply@github.com commit -q --amend --no-edit
           git push -q --force-with-lease origin HEAD:shots

@@ -20,10 +20,13 @@ export class Build {
   ctl(a) { return a === 'closets' ? ['closet1', 'closet2', 'closet3'] : [a]; }
   isOpen(a) { return this.van.goal[this.ctl(a)[0]] > .5; }
   say() { const a = PARTS[this.cur]?.[4]; this.o.hidden = !a; if (a) this.o.textContent = a[this.isOpen(a[0]) ? 2 : 1]; }
-  text(k) { this.cur === k && this.say(); const p = PARTS[k]; $('#build h2').textContent = p ? p[0] : this.bare ? 'Empty' : 'The build'; $('#build .size').textContent = p ? p[1] : this.bare ? 'Before any of it' : 'Ten pieces'; $('#build .what').textContent = p ? p[2] : this.bare ? 'A bare van, and all the room there is to work with.' : 'Everything that turns the van into a camper. Pick one, or slide them back into place.'; }
+  text(k) { this.cur === k && this.say(); const p = PARTS[k]; $('#build h2').textContent = p ? p[0] : this.bare ? 'Empty' : 'The camper'; $('#build .size').textContent = p ? p[1] : this.bare ? 'Before any of it' : 'Ten pieces'; $('#build .what').textContent = p ? p[2] : this.bare ? 'A bare van, and all the room there is to work with.' : 'Everything that turns a plain van into somewhere to live.'; }
   pick(k) {
-    if (k && this.bare) this.empty(false); if (k !== this.cur) this.van.shutInside(); this.cur = k; for (const [n, b] of Object.entries(this.b)) press(b, n === k); this.text(k); const o = this.app.orbit; if (k) { this.b[k].scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); const p = PARTS[k][3], h = this.van.float(k, null); this.app.sound.play('get'); this.at = h.c.clone().add(new Vector3(...PIECES[k].off)); o.look({ yaw: p.yaw, pitch: p.pitch, d: this.dist(h.size, p), t: this.at.toArray() }); } else o.look(this.rest());
+    if (k && this.bare) this.empty(false); if (k !== this.cur) this.van.shutInside(); this.cur = k; for (const [n, b] of Object.entries(this.b)) press(b, n === k); this.text(k); const o = this.app.orbit; if (k) { this.b[k].scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); const p = PARTS[k][3], h = this.van.float(k, null); this.at = h.c.clone().add(new Vector3(...PIECES[k].off)); o.look({ yaw: p.yaw, pitch: p.pitch, d: this.dist(h.size, p), t: this.at.toArray() }); } else o.look(this.rest());
   }
+  // pointing at a piece in the picture marks its name in the list; a press picks it, and once picked, works its doors and drawers
+  hint(k) { if (k === this.hinted) return; this.b[this.hinted]?.classList.remove('hint'); this.b[k]?.classList.add('hint'); this.hinted = k; }
+  tap(p) { const k = p?.piece || null; if (k && k === this.cur) { if (p.act) { this.app.view.press(p.act); this.say(); } } else if (k || this.cur) { this.app.sound.play('click'); this.pick(k); } }
   // stand back far enough that the piece fills about three fifths of the free part of the screen
   dist(b, p) { const n = innerWidth < 761, asp = innerWidth / innerHeight, T = Math.tan(16 * Math.PI / 180) * (asp < 1.25 ? Math.min(2.1, 1.25 / asp) ** .8 : 1), w = b.x * Math.abs(Math.cos(p.yaw)) + b.z * Math.abs(Math.sin(p.yaw)), t = b.x * Math.abs(Math.sin(p.yaw)) + b.z * Math.abs(Math.cos(p.yaw)); return clamp(Math.max(b.y / (n ? .52 : .85), w / (n ? .92 : .70) / asp) / (2 * T * .60) * (p.near || 1) + t / 2, n ? 3.3 : 3.5, 9); }
   fit() { return innerWidth < 761 ? 1 : clamp(1.75 / (innerWidth / innerHeight), 1, 2.4); } // squarer windows step back
@@ -31,9 +34,9 @@ export class Build {
   empty(on) { this.van.shutInside(); this.bare = on; press(this.e, on); this.e.textContent = on ? 'Put it all back' : 'Show it empty'; if (on && this.cur) { this.cur = null; for (const b of Object.values(this.b)) press(b, false); this.app.orbit.look(this.rest()); } this.goal = on ? 0 : +this.r.value; if (!on) this.van.setPieces(null); this.text(this.cur); }
   enter() {
     const { E, orbit } = this.app, v = this.van; this.on = true; this.bare = false; this.cur = null; for (const b of Object.values(this.b)) press(b, false); this.k = 0; this.goal = 1; this.r.value = 1; press(this.e, false); this.e.textContent = 'Show it empty'; this.text(null); for (const p of ['Door_L', 'Door_R', 'Slider', 'Tailgate', 'PopTop']) v.set(p, 0); v.shutInside(); this.lens = E.offset; orbit.lim.d = [2.4, 14]; orbit.look(this.rest());
-    v.lamps.head = 0; v.lamps.led = 1; E.props.quiet = true;
+    v.lamps.head = 0; v.lamps.led = 1;
   }
-  leave() { const { E, orbit } = this.app, v = this.van; this.on = false; this.cur = null; v.shutInside(); v.setPieces(null); orbit.lim.d = [2.6, 14]; E.props.quiet = false; }
+  leave() { const { E, orbit } = this.app, v = this.van; this.on = false; this.cur = null; v.shutInside(); v.setPieces(null); orbit.lim.d = [2.6, 14]; }
   // paper closes in, the valley goes, and the van is left as a drawing with the real camper inside it
   tick(dt) {
     const v = this.van, { E } = this.app, S = E.studio, o = E.post.out.uniforms, M = U.uMist.value; if (!this.on && !this.dirty) return; this.dirty = true;
