@@ -62,7 +62,7 @@ export class View {
     const piece = mode === 'pieces' && live && point && part?.piece && !(build.cur === part.piece && part.act) ? part.piece : null; if (mode === 'pieces' && !piece && !(part?.piece && part.piece === build.cur)) act = null; build.hint(piece);
     v.over = live && !P && !piece ? act : null; canvas.style.cursor = point && (act || piece) ? 'pointer' : ''; if (mark !== this.named) { this.named?.b.classList.remove('named'); mark?.b.classList.add('named'); this.named = mark; }
     if (piece) this.pick.light('p ' + piece, p => p.piece === piece, dt); else this.pick.light(act && act !== 'in' ? act : null, p => p.act === act, dt);
-    if (live) this.pick.tick(dt, () => { const at = this.marks.filter(m => m.where === mode && !m.far).map(m => [m, m.x, m.y]); return () => { for (const [m, X, Y] of at) m.hid = ![[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4]].some(([i, j]) => { const p = this.pick.look(X + i, Y + j); return m.act === 'in' ? !p || WITHIN.test(p.name) : p?.act === m.act; }); }; });
+    if (live) this.pick.tick(dt, () => { const at = this.marks.filter(m => m.where === mode && !m.far).map(m => [m, m.x, m.y]); return () => { for (const [m, X, Y] of at) m.hid = ![[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4]].some(([i, j]) => { const p = this.pick.look(X + i, Y + j); return m.act === 'in' ? !p || WITHIN.test(p.name) : p?.act === m.act || (m.act === 'plate' && p?.name === m.o.name); }); }; });
   }
   near(x, y, r) { let best = null; for (const m of this.marks) if (m.on) { const d = Math.hypot(m.x - x, m.y - y) - (m.act === 'in' ? 7 : 0); if (d < r) { r = d; best = m; } } return best; }
   // what pressing a part does. Through the open side door, from a few steps away, the inside is one thing: a way in

@@ -1,12 +1,13 @@
 // Press a license plate and type on it. What is typed stays on the plate until the page goes: nothing is kept or sent
 import { START, PLATES, pressable } from '../van/plate.js';
 import { $, narrow } from './dom.js';
-import { clamp } from '../engine.js';
+import { U } from '../world/sky.js';
+import { clamp, damp, lerp } from '../engine.js';
 
 const NEAR = [.4, 2.4], WIDE = .3048, TURN = Math.PI * 2;
 export class Typing {
   constructor(view) {
-    this.view = view; this.app = view.app; this.plate = this.app.E.van.plate; this.on = false; const box = this.box = $('#type');
+    this.view = view; this.app = view.app; this.plate = this.app.E.van.plate; this.on = false; this.lit = 0; const box = this.box = $('#type');
     box.addEventListener('input', () => {
       let t = box.value; if (this.fresh && t.length > this.had.length && t.startsWith(this.had)) t = t.slice(this.had.length); this.fresh = false; // the first letter starts a new plate, a backspace changes the one that is there
       t = pressable(t); if (box.value.toUpperCase() !== t) box.value = t; this.t = 0; if (t !== this.plate.text) { this.plate.write(t); this.app.sound.play('click'); }
@@ -30,5 +31,8 @@ export class Typing {
   done() {
     if (!this.on) return; const { app } = this, { orbit } = app; this.on = false; this.plate.blink(false); if (!this.plate.text.trim()) this.plate.write(START); this.box.blur(); orbit.lim.d = this.lim; orbit.look(this.was, true); this.glide(); orbit.idle = 0; app.frame(); if (this.from) { this.from.classList.add('on'); this.from.focus(); }
   }
-  tick(dt) { if (!this.on) return; this.app.orbit.idle = 0; this.t += dt; this.plate.blink(this.app.calm || this.t % 1.06 < .58); }
+  tick(dt) {
+    const { E } = this.app; this.lit = damp(this.lit, this.on ? 1 : 0, 4, dt); E.van.k.sheet.value = lerp(.35 * (1 - U.uNight.value), 1.6, this.lit) / E.sky.exposure;
+    if (!this.on) return; this.app.orbit.idle = 0; this.t += dt; this.plate.blink(this.app.calm || this.t % 1.06 < .58);
+  }
 }
