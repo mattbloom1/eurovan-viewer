@@ -4,7 +4,7 @@ A 2003 VW EuroVan pop-top and its camper build, in a small mountain valley. Buil
 
 Live: <https://mattbloom1.github.io/eurovan-viewer/>
 
-- **Outside:** walk around the van and press what you want to move: doors, roof, lights, wheels. Change the paint and the time of day, or look through the panels.
+- **Outside:** walk around the van and press what you want to move: doors, roof, lights, wheels. Press the license plate and type on it. Change the paint and the time of day, or look through the panels.
 - **Inside:** step in through the side door and open everything in the camper, from the front, the middle or the back.
 - **Pieces:** the van drawn in ink with the ten parts of the camper around it. Pick one up, pull it all apart, or show it empty.
 
