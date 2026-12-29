@@ -4,6 +4,7 @@ import { PIECES } from '../van/van.js';
 import { U } from '../world/sky.js';
 import { $, el, press, narrow } from './dom.js';
 import { clamp, damp, ease } from '../engine.js';
+const smooth = t => t * t * (3 - 2 * t);
 const INK = '#1f1b14', PARTS = {
   bed: ['The bed', '1885 × 1175 mm', 'A bench under the window by day. At night the deck slides out and the backrests drop in to fill it.', { yaw: -2.0, pitch: .34 }, ['bed', 'Make the bed', 'Back to a bench']], kitchen: ['The kitchen', 'Sink, 300 × 250 × 150 mm', 'A steel sink over three 12 litre cans, two fresh and one grey. One deep drawer holds the pots. Red linoleum on birch ply.', { yaw: -1.15, pitch: .30 }, ['drawer', 'Open the drawer', 'Shut the drawer']],
   fridge: ['The fridge', '569 × 420 × 342 mm', 'A 25 litre Dometic CFX3 on a slide, low down and facing the side door.', { yaw: -1.25, pitch: .34 }, ['fridgelid', 'Open it', 'Shut it']], power: ['The power', '200 Ah, 12 volt', 'One lithium battery, a fuse block and an inverter, with chargers for a wall plug and for the engine.', { yaw: -1.1, pitch: .22, near: .78 }, ['power', 'Open the panel', 'Shut the panel']],
@@ -34,16 +35,25 @@ export class Build {
   fit() { return narrow() ? 1 : clamp(1.75 / (innerWidth / innerHeight), 1, 2.4); } // squarer windows step back
   rest() { const n = narrow(); return { yaw: -.95, pitch: .34, d: n ? 11.4 * clamp(.64 * innerHeight / innerWidth, 1, 1.4) : 9.3 * this.fit(), t: n ? [0, 1.5, -1] : [0, 1.15, -.2] }; }
   empty(on) { this.van.shutInside(); this.bare = on; if (on && this.cur) { this.cur = null; for (const b of Object.values(this.b)) press(b, false); this.app.orbit.look(this.rest()); } this.goal = on ? 0 : +this.r.value; if (!on) this.van.setPieces(null); this.text(this.cur); }
-  enter() {
-    const { E, orbit } = this.app, v = this.van; this.on = true; this.bare = false; this.cur = null; for (const b of Object.values(this.b)) press(b, false); this.k = 0; this.goal = 1; this.r.value = 1; this.text(null); for (const p of ['Door_L', 'Door_R', 'Slider', 'Tailgate', 'PopTop']) v.set(p, 0); v.shutInside(); this.lens = E.offset; orbit.lim.d = [2.4, 14]; orbit.look(this.rest());
+  // draw all of it once behind the loading screen, so that coming here later has nothing left to build
+  async rehearse() {
+    const { E, orbit } = this.app, v = this.van, S = E.studio; S.set(true); v.air = .8; v.explode(1); v.sweep.value = v.sweepV.value = -3.1; orbit.look(this.rest(), true); await E.warm(); E.frame(0);
+    S.set(false); v.air = 0; v.explode(0); v.sweep.value = v.sweepV.value = 9; E.post.lrt.dispose(); E.post.lrt = null;
+  }
+  // seated: coming from a seat inside, so the camera moves behind the paper. now: the page opens here, on paper already
+  enter(seated, now) {
+    const { E, orbit } = this.app, v = this.van; this.on = true; this.seated = seated; if (now) { this.w = 1; this.sheet = 9; orbit.look(this.rest(), true); } this.bare = false; this.cur = null; for (const b of Object.values(this.b)) press(b, false); this.k = 0; this.goal = 1; this.r.value = 1; this.text(null); for (const p of ['Door_L', 'Door_R', 'Slider', 'Tailgate', 'PopTop']) v.set(p, 0); v.shutInside(); this.lens = E.offset; orbit.lim.d = [2.4, 14]; orbit.look(this.rest());
     v.lamps.head = 0; v.lamps.led = 1;
   }
   leave() { const { E, orbit } = this.app, v = this.van; this.on = false; this.cur = null; v.shutInside(); v.setPieces(null); orbit.lim.d = [2.6, 14]; }
-  // paper closes in, the valley goes, and the van is left as a drawing with the real camper inside it
+  // a sheet of paper closes in, the valley is swapped for the studio behind it, and it lifts off a drawing of the van with the real camper inside.
+  // the swap can hold the screen up for a moment, so it waits until the whole sheet has been seen, and the sheet stays until the studio has been drawn
   tick(dt) {
     const v = this.van, { E } = this.app, S = E.studio, o = E.post.out.uniforms, M = U.uMist.value; if (!this.on && !this.dirty) return; this.dirty = true;
-    this.w = clamp((this.w || 0) + dt * (this.on === S.on ? -1.7 : 2.6)); if (this.w >= 1 && this.on !== S.on) { S.set(this.on); E.props.group.visible = !this.on; v.explode(this.k = 0); this.amt = 0; o.uLineC.value.set(INK); o.uFillC.value.set('#8d8069'); o.uFill.value = .13; }
-    const r = v.root.position, c = 1 - this.w; U.uMistCol.value.copy(S.paper); M.set(r.x, r.z, S.on ? .001 + 60 * c * c : .001 + 50 * c * c, this.w <= 0 ? 0 : S.on ? 1 - c * c : clamp(this.w * 4));
+    const there = this.on === S.on; if (there && this.sheet > 0) this.sheet--; else this.w = clamp((this.w || 0) + dt * (there ? -1.6 : 1.9));
+    if (!there && this.w >= 1 && (this.sheet = (this.sheet || 0) + 1) > 2) { this.sheet = 3; S.set(this.on); if (this.seated) { this.app.orbit.sit(null); this.app.orbit.look(this.rest(), true); E.setShot(this.app.orbit.shot(E), 0); E.offset = [...E.offsetGoal]; this.seated = false; } v.explode(this.k = 0); this.amt = 0; o.uLineC.value.set(INK); o.uFillC.value.set('#8d8069'); o.uFill.value = .13; }
+    const r = v.root.position, c = 1 - this.w, near = S.on || this.seated, fire = E.props, from = near ? 0 : .35; o.uWash.value = smooth(clamp((this.w - from) / (1 - from))); U.uMistCol.value.copy(S.paper).multiplyScalar(.86 / E.sky.exposure); M.set(r.x, r.z, .001 + 50 * c * c, near ? 0 : clamp(this.w * 4));
+    v.contact.value = S.on ? 1 : clamp(1 - this.w * 1.6); for (const q of [fire.flame, fire.embers]) q.material.uniforms.uOn.value = clamp(1 - this.w * 2.2); // the mist can't reach these
     if (!this.on && !S.on && this.w <= 0) { this.dirty = false; M.w = 0; v.air = 0; v.explode(0); for (const p in this.out) this.out[p] = 0; return; }
     v.air = S.on ? .8 : 0; // with the shell only drawn, daylight reaches everything
     this.amt = damp(this.amt, S.on && this.on ? 1 : 0, 2.2, dt); const a = ease(clamp(this.amt * 1.04)); v.sweep.value = v.sweepV.value = S.on ? 2.7 - a * 5.8 : 9; this.k = damp(this.k, S.on && this.on && this.amt > .5 ? this.goal : 0, 3.6, dt); if (this.bare && this.k < .03 && S.on && v.has('bed')) v.setPieces(new Set());

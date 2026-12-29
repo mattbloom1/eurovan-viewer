@@ -34,12 +34,13 @@ export class Engine {
     this.url = url; let got = 0; const load = Van.load(url, T, (a, b) => { got = b ? a / b : Math.min(1, a / (T.name === 'phone' ? 4e6 : 8e6)); onStep?.(null, null, got); }, data);
     await step(.05, 'Raising the mountains'); this.M = buildMap(); await step(.2, 'Hanging the sky'); this.sky = new Sky(S, r, T); this.land = new Land(this.M, T); S.add(this.land.group);
     await step(.35, 'Planting aspens'); this.plants = new Plants(this.M, r, T); S.add(this.plants.group); await step(.55, 'Letting the grass grow'); this.grass = new Grass(this.land, T); S.add(this.grass.mesh);
-    await step(.62, 'Filling the lake'); this.water = new Water(this.M, this.land, T); S.add(this.water.group); this.props = new Props(this.M, T); S.add(this.props.group); this.post = new Post(r, T); this.studio = new Studio(this);
+    await step(.62, 'Filling the lake'); this.water = new Water(this.M, this.land, T); S.add(this.water.group); this.props = new Props(this.M, T); S.add(this.props.group, this.props.fireLight); this.post = new Post(r, T); this.studio = new Studio(this);
     await step(.7, 'Rolling out the van'); this.van = await load; S.add(this.van.root); await step(.88, 'Waiting for the light');
     this.sky.setHour(this.hour); this.sky.env(true); this.resize();
-    // compile everything before the curtain goes up
-    this.plants.update(this.cam.position, true); if (r.compileAsync) await Promise.race([r.compileAsync(S, this.cam).catch(() => {}), new Promise(k => setTimeout(k, 6000))]); await step(1, '');
+    this.plants.update(this.cam.position, true); await this.warm();
   }
+  // get every material ready. They are told apart by what they draw into, so the picture they end up in has to be the one that is set
+  async warm() { const { r } = this; if (!r.compileAsync) return; const was = r.getRenderTarget(); r.setRenderTarget(this.post.hdr); const p = r.compileAsync(this.scene, this.cam); r.setRenderTarget(was); await Promise.race([p.catch(() => {}), new Promise(k => setTimeout(k, 6000))]); }
   park(x, z, a) { // set the van down on the ground, level with it
     const n = this.M.normal(x, z, 1.5), R = this.van.root; R.position.set(x, this.M.height(x, z), z); R.quaternion.setFromUnitVectors(UP, new V3(...n)).multiply(new THREE.Quaternion().setFromAxisAngle(UP, a)); this.van.body.position.set(0, 0, 0); this.van.body.rotation.set(0, 0, 0); for (const w of ['FL', 'FR', 'RL', 'RR']) this.van.n['Wheel_' + w].position.y = this.van.n['Upright_' + w].position.y = this.van.pivots['Wheel_' + w].pos[1]; this.van.steer = 0; R.updateMatrixWorld(true); this.yaw = a;
   }
