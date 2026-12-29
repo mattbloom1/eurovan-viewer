@@ -59,7 +59,8 @@ export class Engine {
   on(f) { this.listeners.push(f); }
   off(f) { const i = this.listeners.indexOf(f); if (i >= 0) this.listeners.splice(i, 1); }
   frame(dt) {
-    dt = Math.min(dt, .1); const { cam, pose, sky, van, M } = this; this.t = (this.t || 0) + dt; U.uTime.value += dt;
+    dt = clamp(dt, 0, .1); // a first frame can be stamped from before the clock was started, and time running backwards throws the camera out of the world
+    const { cam, pose, sky, van, M } = this; this.t = (this.t || 0) + dt; U.uTime.value += dt;
     this._dt = dt; for (const f of [...this.listeners]) f(dt);
     if (this.hourGoal !== null) { let d = this.hourGoal - this.hour; this.hour = Math.abs(d) < .004 ? this.hourGoal : this.hour + d * (1 - Math.exp(-(this.hourK || 1.6) * dt)); }
     sky.setHour(this.hour); if (this.studio.on) this.studio.light(); else sky.env(); van.update(dt);
