@@ -23,7 +23,7 @@ export class Pick {
       }
     }
     // small things that are not parts of their own: only this map sees the shapes
-    for (const s of spots()) { const sweep = van.sweepOf(s.name), p = { name: s.name, piece: s.piece, act: s.act, meshes: [], mat: flat(s.name, sweep, this.parts.length), glow: lit(sweep) }; this.parts.push(p); for (const geo of s.geo) { const g = new THREE.Mesh(geo, p.mat); g.layers.set(PICK); g.userData.line = true; (s.piece ? van.piece[s.piece] : van.body).add(g); if (s.glow) p.meshes.push(g); } }
+    for (const s of spots()) { const sweep = van.sweepOf(s.name), p = { name: s.name, piece: s.piece, act: s.act, meshes: [], mat: flat(s.name, sweep, this.parts.length), glow: lit(sweep) }; this.parts.push(p); for (const geo of s.geo) { const g = new THREE.Mesh(geo, p.mat); g.layers.set(PICK); g.userData.line = true; (s.piece ? van.piece[s.piece] : van.body).add(g); if (s.glow) p.meshes.push(g); } for (const geo of s.shine || []) { const g = new THREE.Mesh(geo, p.mat); g.layers.set(PICK); g.userData.line = true; van.body.add(g); p.meshes.push(g); } }
     this.lamp.value = ids.lamps / 255;
   }
   draw(target) {
