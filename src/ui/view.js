@@ -11,7 +11,8 @@ import { $, el, press, narrow } from './dom.js';
 const NOISE = { Slider: 'slide', PopTop: 'roof', drawer: 'slide', fridge: 'slide', bed: 'slide', Seat: 'slide', tap: 'click' }, WITHIN = /^(B_|Cabin|Dash|Seat|Headliner|Steering|Pop_Canvas)/;
 // where to be inside: eye in the van's own frame, which way to look (yaw 0 is the windscreen), and the way there from the side door
 const SPOTS = {
-  front: { name: 'Front', eye: [.44, 1.55, .50], yaw: -.04, pitch: .20, fov: 68, via: [[-.12, 1.56, -.10], [.03, 1.60, .15], [.03, 1.60, .60]] },
+  front: { name: 'Front', eye: [.44, 1.55, .50], get yaw() { return narrow() ? -.17 : -.04; }, // an upright screen is turned a little to the right, or the radio falls off its edge
+    pitch: .20, fov: 68, via: [[-.12, 1.56, -.10], [.03, 1.60, .15], [.03, 1.60, .60]] },
   middle: { name: 'Middle', eye: [-.42, 1.58, -.05], yaw: 2.12, pitch: .30, fov: 70, via: [] },
   back: { name: 'Back', eye: [-.02, 1.56, -1.45], yaw: .14, pitch: .22, fov: 66, via: [[-.10, 1.57, -.20], [.10, 1.57, -.80]] },
 };

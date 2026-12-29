@@ -8,7 +8,7 @@ jobs:
   # quick to say no, so it goes first: every frame while you move around the van
   flash:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix: { include: [{ browser: webkit, width: 390 }, { browser: chromium, width: 390 }, { browser: webkit, width: 1440 }] }
@@ -22,10 +22,10 @@ jobs:
         run: sh tests/keep.sh
   look:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     strategy:
       fail-fast: false
-      matrix: { browser: [chromium, webkit], width: [1440, 768, 390, 375], part: [outside, plate, inside, touch, pieces, framed], exclude: [{ width: 768, part: inside }, { width: 768, part: touch }, { width: 768, part: framed }, { width: 375, part: framed }] }
+      matrix: { browser: [chromium, webkit], width: [1440, 768, 390, 375], part: [outside, plate, inside, touch, seats, pieces, parts, slow, framed], exclude: [{ width: 768, part: parts }, { width: 768, part: inside }, { width: 768, part: touch }, { width: 768, part: seats }, { width: 768, part: framed }, { width: 375, part: framed }] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
