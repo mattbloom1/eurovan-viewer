@@ -40,7 +40,7 @@ async function boot() {
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); E.dead = true; sorry('The browser took the graphics away, which can happen when it runs low on memory. Reload the page to bring the van back.'); });
   new IntersectionObserver(l => { E.seen = l.at(-1).isIntersecting; hush(); }).observe(canvas); // nothing is drawn while the page around it has scrolled it away
 
-  const want = place(); E.offset = lens(want); E.offsetGoal = [...E.offset]; const shot = orbit.shot(E); E.setShot(shot, 0); await app.build.rehearse(); orbit.look(view.home(), true); E.frame(0); bar.style.transform = 'scaleX(1)';
+  const want = place(); E.offset = lens(want); E.offsetGoal = [...E.offset]; const shot = orbit.shot(E); E.setShot(shot, 0); await app.build.rehearse(); view.pick.draw(view.pick.rt); orbit.look(view.home(), true); E.frame(0); bar.style.transform = 'scaleX(1)';
   await app.go(want === 'inside' ? want : 'outside', true); E.fade = want === 'pieces' ? 0 : 1; E.fadeGoal = 0; window.van = app; E.start(); if (want === 'inside') return E.setShot(shot, 0); if (want === 'pieces') return app.go(want, true);
   // the camera comes in from a few steps back while the roof goes up and the side door slides open
   if (!app.calm) { const g = view.home(); orbit.look({ yaw: g.yaw - .42, pitch: .06, d: g.d * 1.32 }, true); shot(E.pose, 0); orbit.look(g, true); E.setShot(shot, 3.6); await app.wait(.8); } else { v.set('PopTop', 1); v.set('Slider', 1); v.snap(); }
