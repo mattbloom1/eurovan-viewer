@@ -24,9 +24,9 @@ export const PIECES = { // which parts belong together, and where they float to 
 };
 // Things that can't be open together: the bed slides out across the front of the counter, and the fridge lid needs the drawer above it shut
 const CLASH = { bed: ['water', 'drawer', 'fridge', 'fridgelid', 'power', 'battery'], drawer: ['fridgelid'] }, NEEDS = { fridgelid: 'fridge' };
-const TIME = { Door_L: .9, Door_R: .9, Slider: 1.5, Tailgate: 1.3, PopTop: 2.6, Seat: 1.8, water: .8, drawer: .9, fridge: 1, fridgelid: .8, desk: 2.8, closet1: .8, closet2: .8, closet3: .8, power: .8, battery: .8, bed: 3.4, shelf: 1.5 };
+const TIME = { Door_L: .9, Door_R: .9, Slider: 1.5, Tailgate: 1.3, PopTop: 2.6, Seat: 1.8, water: .8, drawer: .9, fridge: 1, fridgelid: .8, desk: 2.8, closet1: .8, closet2: .8, closet3: .8, power: .8, battery: .8, bed: 3.4, shelf: 1.5, tap: .3 };
 // how far each one gives when the pointer rests on it
-const GIVE = { Door_L: .27, Door_R: .27, Slider: .17, Tailgate: .22, PopTop: .07, Seat: .10, water: .24, drawer: .22, fridge: .22, fridgelid: .16, closet1: .24, closet2: .24, closet3: .24, power: .22, battery: .24, shelf: .12 };
+const GIVE = { Door_L: .27, Door_R: .27, Slider: .17, Tailgate: .22, PopTop: .07, Seat: .10, water: .24, drawer: .22, fridge: .22, fridgelid: .16, closet1: .24, closet2: .24, closet3: .24, power: .22, battery: .24, shelf: .12, tap: .2 };
 const smooth = k => k * k * (3 - 2 * k), SEE = /Glass|LensClear|FogLens|Bulb|^(clear|canw|mesh)$/;
 
 export class Van {
@@ -128,6 +128,8 @@ export class Van {
     const L = this.lamps, e = this.emit; for (const k of ['head', 'led']) L.now[k] = damp(L.now[k], L[k], 9, dt); const led = L.now.led * (this.has('lights') ? 1 : 0);
     for (const m of Object.values(this.mats)) { const k = m.userData.ek; if (k) m.emissiveIntensity = k === 'led' ? led * 5 : k === 'disp' ? .35 + .8 * U.uNight.value : L.now.head * 1.2; }
     L.spot.intensity = L.now.head * (70 + 300 * U.uNight.value); L.cab.intensity = led * 2.6; for (const m of Object.values(this.mats)) if (m.userData.glow) m.emissiveIntensity = led * U.uNight.value * .16 * c01(this.open.PopTop * 2); L.flare.forEach((f, i) => { f.material.opacity = i < 2 ? L.now.head * .9 : L.now.head * .22; f.visible = f.material.opacity > .01; });
+    // the hazard lights: a relay that clicks over, and bulbs that take a moment to warm and to fade
+    L.beat += dt; const lit = !!L.hazard && L.beat % .70 < .37; if (lit !== L.lit) { L.lit = lit; L.tick = lit ? 1 : -1; } L.blink = lit || L.blink > .004 ? damp(L.blink, lit ? 1 : 0, lit ? 30 : 20, dt) : 0; const am = this.mats['VW_AmberLens|s']; if (am) { am.emissive.set('#ff7a10'); am.emissiveIntensity = L.blink * 2.6; } for (const f of L.amber) { f.material.opacity = L.blink * (.42 + .3 * U.uNight.value); f.visible = L.blink > .02; }
     const t = this.mats['VW_TailLens|s']; if (t) { t.emissive.set('#ff1408'); t.emissiveIntensity = L.now.head * .35; } const rf = this.mats['VW_Reflector|s']; if (rf) { rf.emissive.set('#fff1d8'); rf.emissiveIntensity = L.now.head * 1.6; }
     this.root.updateMatrixWorld(); this.k.inv.value.copy(this.body.matrixWorld).invert();
   }
@@ -135,7 +137,7 @@ export class Van {
     const spot = new THREE.SpotLight('#ffe9c8', 0, 95, .62, .85, 1.5); spot.position.set(0, .78, 2.2); spot.target.position.set(0, -.6, 16); this.body.add(spot, spot.target); const cab = new THREE.PointLight('#ffb866', 0, 3.4, 1.4); cab.position.set(-.1, 1.62, -.9); this.body.add(cab); spot.layers.enableAll(); cab.layers.enableAll();
     const S = 64, d = new Uint8Array(S * S * 4); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const r = Math.hypot(x - 31.5, y - 31.5) / 32, a = Math.max(0, 1 - r), i = (y * S + x) * 4; d[i] = d[i + 1] = d[i + 2] = 255; d[i + 3] = 255 * (a ** 3.2 * .6 + a ** 14 * .6); } const t = new THREE.DataTexture(d, S, S); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
     const fl = (c, x, y, z, s) => { const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, color: c, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0, fog: false })); o.position.set(x, y, z); o.scale.setScalar(s); o.material.color.multiplyScalar(3); this.body.add(o); o.layers.enable(1); return o; };
-    this.lamps = { head: 0, led: 0, now: { head: 0, led: 0 }, spot, cab, flare: [fl('#ffe2b0', .62, .80, 2.31, .95), fl('#ffe2b0', -.62, .80, 2.31, .95), fl('#ff2010', .80, 1.02, -2.36, .6), fl('#ff2010', -.80, 1.02, -2.36, .6)] };
+    this.lamps = { hazard: 0, beat: 0, blink: 0, lit: false, tick: 0, amber: [[.83, .905, 2.15], [-.83, .905, 2.15], [.84, .71, -2.36], [-.84, .71, -2.36]].map(p => fl('#ff8416', ...p, .55)), head: 0, led: 0, now: { head: 0, led: 0 }, spot, cab, flare: [fl('#ffe2b0', .62, .80, 2.31, .95), fl('#ffe2b0', -.62, .80, 2.31, .95), fl('#ff2010', .80, 1.02, -2.36, .6), fl('#ff2010', -.80, 1.02, -2.36, .6)] };
   }
   // soft dark where the van meets the ground
   makeContact() {

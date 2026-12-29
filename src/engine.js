@@ -39,8 +39,8 @@ export class Engine {
     this.sky.setHour(this.hour); this.sky.env(true); this.resize();
     this.plants.update(this.cam.position, true); await this.warm();
   }
-  // get every material ready. They are told apart by what they draw into, so the picture they end up in has to be the one that is set
-  async warm() { const { r } = this; if (!r.compileAsync) return; const was = r.getRenderTarget(); r.setRenderTarget(this.post.hdr); const p = r.compileAsync(this.scene, this.cam); r.setRenderTarget(was); await Promise.race([p.catch(() => {}), new Promise(k => setTimeout(k, 6000))]); }
+  // get every material ready, also of things that only turn up when something is pressed (`later`). They are told apart by what they draw into, so the picture they end up in has to be the one that is set
+  async warm() { const { r } = this; if (!r.compileAsync) return; const was = r.getRenderTarget(); r.setRenderTarget(this.post.hdr); const away = []; this.scene.traverse(o => { if (o.userData.later && !o.visible) { away.push(o); o.visible = true; } }); const p = r.compileAsync(this.scene, this.cam); for (const o of away) o.visible = false; r.setRenderTarget(was); await Promise.race([p.catch(() => {}), new Promise(k => setTimeout(k, 6000))]); }
   park(x, z, a) { // set the van down on the ground, level with it
     const n = this.M.normal(x, z, 1.5), R = this.van.root; R.position.set(x, this.M.height(x, z), z); R.quaternion.setFromUnitVectors(UP, new V3(...n)).multiply(new THREE.Quaternion().setFromAxisAngle(UP, a)); this.van.body.position.set(0, 0, 0); this.van.body.rotation.set(0, 0, 0); for (const w of ['FL', 'FR', 'RL', 'RR']) this.van.n['Wheel_' + w].position.y = this.van.n['Upright_' + w].position.y = this.van.pivots['Wheel_' + w].pos[1]; this.van.steer = 0; R.updateMatrixWorld(true); this.yaw = a;
   }

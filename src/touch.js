@@ -2,13 +2,13 @@
 import * as THREE from 'three';
 import { atmos } from './world/sky.js';
 import { tune, LENGTH } from './tune.js';
-import { clamp, damp } from './engine.js';
+import { damp } from './engine.js';
 
 const V3 = THREE.Vector3, RATE = 22050;
 // in the van's own frame: the mouth of the tap, the floor of the sink under it, and the way the water runs to the drain
-const MOUTH = [.6665, 1.379, -.677], FLOOR = 1.1165, FALL = MOUTH[1] - FLOOR, DRAIN = [-.0665, -.041], KIT = [.56775, 0, 0];
+const MOUTH = [.6665, 1.379, -.677], FLOOR = 1.1165, FALL = MOUTH[1] - FLOOR, DRAIN = [-.0665, -.041];
 // the dash leans eight degrees: across it, up it, out of it
-const lean = 8 * Math.PI / 180, dash = (u, v, w) => [-u, 1.285 + v * Math.cos(lean) + w * Math.sin(lean), 1.255 + v * Math.sin(lean) - w * Math.cos(lean)];
+const lean = 8 * Math.PI / 180; export const dash = (u, v, w) => [-u, 1.285 + v * Math.cos(lean) + w * Math.sin(lean), 1.255 + v * Math.sin(lean) - w * Math.cos(lean)];
 const face = (m, u, v, w) => { m.position.set(...dash(u, v, w)); m.rotation.set(lean, Math.PI, 0, 'YXZ'); return m; };
 
 // what can be pressed though it is not a part of its own. Pick draws these and nobody else does
@@ -27,7 +27,7 @@ const water = (key, o) => atmos(new THREE.MeshStandardMaterial({ color: '#e9f1f1
 class Tap {
   constructor(van) {
     this.van = van; this.u = { value: new THREE.Vector4(0, 0, 0, 0) }; this.t = 0; this.drops = []; // how far down the water has come, how far down it has stopped, the splash, the wet floor
-    const g = this.g = new THREE.Group(), add = (geo, m, x, y, z) => { m.userData.uniforms = { uTap: this.u }; const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.userData.line = true; o.frustumCulled = false; o.renderOrder = 4; o.receiveShadow = true; o.visible = false; g.add(o); return o; };
+    const g = this.g = new THREE.Group(), add = (geo, m, x, y, z) => { m.userData.uniforms = { uTap: this.u }; const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.userData.line = true; o.frustumCulled = false; o.renderOrder = 4; o.receiveShadow = true; o.visible = false; o.userData.later = true; g.add(o); return o; };
     // the stream draws in as it falls, and is never quite still
     this.stream = add(new THREE.CylinderGeometry(1, 1, 1, 14, 40, true), water('tap', { vertHead: 'varying float vF;',
       vert: `float f = mix(uTap.y, uTap.x, .5 - position.y), a = atan(position.z, position.x); vF = f; float r = mix(.0066, .0043, sqrt(f)) * (1. + (.09 * sin(f * 31. - uTime * 41.) + .06 * sin(f * 67. - uTime * 63. + a * 2.) + .05 * sin(a * 3. + uTime * 23. + f * 9.)) * smoothstep(0., .25, f)) * smoothstep(1.002, .985, .5 - position.y + step(.995, uTap.x));
@@ -39,7 +39,7 @@ class Tap {
     const n = 18, P = [], N = [], A = [], ball = new THREE.IcosahedronGeometry(1, 1).toNonIndexed(), bp = ball.attributes.position; for (let i = 0; i < n; i++) for (let j = 0; j < bp.count; j++) { P.push(bp.getX(j), bp.getY(j), bp.getZ(j)); N.push(bp.getX(j), bp.getY(j), bp.getZ(j)); A.push(i * 2.39996, (i * .618) % 1, .6 + .4 * ((i * .381) % 1), 1.6 + .9 * ((i * .73) % 1)); }
     const d = new THREE.BufferGeometry(); d.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); d.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); d.setAttribute('aD', new THREE.Float32BufferAttribute(A, 4));
     this.hop = add(d, water('hop', { vertHead: 'attribute vec4 aD;', vert: 'float k = uTime * aD.w * 2.1 + aD.y, a = aD.x + floor(k) * 2.4; k = fract(k); transformed = position * .0017 * aD.z * uTap.z * smoothstep(1., .8, k) + vec3(cos(a), 0., sin(a)) * (.006 + .034 * aD.z * k) + vec3(0., .1 * aD.z * aD.z * k * (1. - k), 0.);', fragHead: '', norm: '', light: 'film = .6;' }), MOUTH[0], FLOOR + .002, MOUTH[2]);
-    this.drop = add(new THREE.SphereGeometry(.0034, 10, 8), water('hop', { vertHead: 'attribute vec4 aD;', vert: '', fragHead: '', norm: '', light: 'film = .6;' }), ...MOUTH); van.piece.kitchen.add(g);
+    this.drop = add(new THREE.SphereGeometry(.0034, 10, 8), water('drop', { vertHead: '', vert: '', fragHead: '', norm: '', light: 'film = .6;' }), ...MOUTH); van.piece.kitchen.add(g);
   }
   get on() { return this.van.open.tap > .45; }
   tick(dt, sound) {
@@ -55,7 +55,7 @@ class Tap {
 class Radio {
   constructor(van) {
     this.on = false; const c = this.c = document.createElement('canvas'); c.width = 480; c.height = 44; this.g = c.getContext('2d'); this.map = new THREE.CanvasTexture(c); this.map.colorSpace = THREE.SRGBColorSpace; this.map.anisotropy = 8; this.say('', '');
-    this.m = face(new THREE.Mesh(new THREE.PlaneGeometry(.1186, .0107), new THREE.MeshBasicMaterial({ map: this.map, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })), .064, -.10125 + .01655, .0128); this.m.visible = false; van.body.add(this.m);
+    this.m = face(new THREE.Mesh(new THREE.PlaneGeometry(.1186, .0107), new THREE.MeshBasicMaterial({ map: this.map, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })), .064, -.10125 + .01655, .0128); this.m.visible = false; this.m.userData.later = true; van.body.add(this.m);
   }
   say(a, b) { if (this.said === a + b) return; this.said = a + b; const g = this.g; g.fillStyle = '#000'; g.fillRect(0, 0, 480, 44); g.fillStyle = '#fff'; g.font = '400 35px "DM Mono", Menlo, monospace'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText(a, 14, 24); g.textAlign = 'right'; g.fillText(b, 466, 24); this.map.needsUpdate = true; }
   press(sound) { this.on = !this.on; this.t = 0; if (this.on) { sound.tuning(); this.say('- - -', ''); } else { this.at = sound.song(null); sound.play('click'); } }
@@ -70,7 +70,7 @@ export class Touch {
   constructor(app) {
     this.app = app; const E = app.E, v = this.van = E.van; this.tap = new Tap(v); this.radio = new Radio(v); this.ray = new V3(); this.aim = new V3(); this.p = new V3();
     // the triangle on the button glows with the lamps
-    this.tri = face(new THREE.Mesh(new THREE.RingGeometry(.0078, .0108, 3, 1, Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })), -.169, -.0375, .0128); this.tri.visible = false; v.body.add(this.tri);
+    this.tri = face(new THREE.Mesh(new THREE.RingGeometry(.0078, .0108, 3, 1, Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })), -.169, -.0375, .0128); this.tri.visible = false; this.tri.userData.later = true; v.body.add(this.tri);
     E.on(dt => this.tick(dt));
   }
   press(act) {
@@ -88,6 +88,6 @@ export class Touch {
     if (L.tick) { sound.relay(L.tick > 0); L.tick = 0; }
     // everything inside the van is heard from where the camera is: clear in a seat, dull through shut doors
     const p = v.root.worldToLocal(this.p.copy(E.cam.position)), far = p.length(), within = !!orbit.seat || (Math.abs(p.x) < .85 && p.z > -2.3 && p.z < 1.5 && p.y < 2.5), open = E.studio.on ? .8 : Math.max(o.Door_L, o.Door_R, o.Slider, o.Tailgate * .8, o.PopTop * .4); if (within) sound.cabin(1, 14000); else sound.cabin((.14 + .56 * open) * Math.min(1, 4 / far), 420 + 3900 * open * open);
-    const F = E.props, c = E.cam.position, fire = F.fires[0], near = Math.min(1, 6 / Math.hypot(c.x - fire[0], c.z - fire[2])) * (within ? .35 : 1) * (E.studio.on ? 0 : 1); sound.level('blaze', F.flare > .03 ? .16 * F.flare * near : 0, .15); for (const e of F.heard.splice(0)) if (near) sound.play(e, near); for (const [n, k] of E.water.heard.splice(0)) if (!E.studio.on) sound.play(n, k * (within ? .4 : 1));
+    E.water.tick(dt); const F = E.props, c = E.cam.position, fire = F.fires[0], near = Math.min(1, 6 / Math.hypot(c.x - fire[0], c.z - fire[2])) * (within ? .35 : 1) * (E.studio.on ? 0 : 1); sound.level('blaze', F.flare > .03 ? .16 * F.flare * near : 0, .15); for (const e of F.heard.splice(0)) if (near) sound.play(e, near); for (const [n, k] of E.water.heard.splice(0)) if (!E.studio.on) sound.play(n, k * (within ? .4 : 1));
   }
 }

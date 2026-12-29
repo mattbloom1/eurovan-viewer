@@ -43,7 +43,7 @@ export class Build {
   // seated: coming from a seat inside, so the camera moves behind the paper. now: the page opens here, on paper already
   enter(seated, now) {
     const { E, orbit } = this.app, v = this.van; this.on = true; this.seated = seated; if (now) { this.w = 1; this.sheet = 9; orbit.look(this.rest(), true); } this.bare = false; this.cur = null; for (const b of Object.values(this.b)) press(b, false); this.k = 0; this.goal = 1; this.r.value = 1; this.text(null); for (const p of ['Door_L', 'Door_R', 'Slider', 'Tailgate', 'PopTop']) v.set(p, 0); v.shutInside(); this.lens = E.offset; orbit.lim.d = [2.4, 14]; orbit.look(this.rest());
-    v.lamps.head = 0; v.lamps.led = 1;
+    v.lamps.head = v.lamps.hazard = 0; v.lamps.led = 1;
   }
   leave() { const { E, orbit } = this.app, v = this.van; this.on = false; this.cur = null; v.shutInside(); v.setPieces(null); orbit.lim.d = [2.6, 14]; }
   // a sheet of paper closes in, the valley is swapped for the studio behind it, and it lifts off a drawing of the van with the real camper inside.
