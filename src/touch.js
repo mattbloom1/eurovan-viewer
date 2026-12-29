@@ -16,7 +16,7 @@ export function spots() {
   const box = (w, h, d, x, y, z, ry = 0) => new THREE.BoxGeometry(w, h, d).rotateY(ry).translate(x, y, z), flat = (w, h, u, v, k) => { const m = face(new THREE.Object3D(), u, v, k); m.updateMatrix(); return new THREE.PlaneGeometry(w, h).applyMatrix4(m.matrix); }, tri = (r, k) => { const m = face(new THREE.Object3D(), -.169, -.0403, k); m.updateMatrix(); return new THREE.CircleGeometry(r, 3, Math.PI / 2).scale(.94, 1, 1).applyMatrix4(m.matrix); };
   return [
     { name: 'B_tap', act: 'tap', piece: 'kitchen', geo: [box(.05, .21, .12, .772, 1.37, -.585), box(.14, .10, .035, .717, 1.425, -.640, -.63), new THREE.PlaneGeometry(.25, .30).rotateX(-Math.PI / 2).translate(.600, 1.2665, -.718)] },
-    { name: 'Dash_radio', act: 'radio', glow: true, geo: [flat(.183, .056, .064, -.10125, .0113), flat(.022, .050, -.012, -.1025, .0236)] }, { name: 'Dash_hazard', act: 'hazard', geo: [flat(.040, .036, -.169, -.0355, .0116)], shine: [tri(.0190, .0113)] },
+    { name: 'Dash_radio', act: 'radio', geo: [flat(.183, .056, .064, -.10125, .0113), flat(.022, .050, -.012, -.1025, .0236)], shine: [flat(.0989, .0157, .0618, -.1017, .0111)] }, { name: 'Dash_hazard', act: 'hazard', geo: [flat(.040, .036, -.169, -.0355, .0116)], shine: [tri(.0190, .0113)] },
   ];
 }
 
@@ -61,7 +61,7 @@ class Radio {
   say(f) { if (this.said === f) return; this.said = f; const g = this.g, l = g.createRadialGradient(256, 40, 30, 256, 40, 300); l.addColorStop(0, '#ffc474'); l.addColorStop(1, '#e58a36'); g.fillStyle = l; g.fillRect(0, 0, 512, 80); g.fillStyle = '#2a1205'; g.font = '500 43px "DM Mono", Menlo, monospace'; g.textBaseline = 'middle'; g.textAlign = 'right'; g.fillText('FM', 190, 43); g.fillText(f.toFixed(1), 374, 43); this.map.needsUpdate = true; }
   press(sound) { this.on = !this.on; this.t = 0; if (this.on) { sound.tuning(); this.say(88.1); } else { this.at = sound.song(null); sound.play('click'); } }
   tick(dt, sound) {
-    if (!this.on) return; this.t += dt; const k = Math.min(1, this.t / .7); this.say(Math.round((88.1 + (TUNED - 88.1) * k * (2 - k)) * 5 - .5) / 5 + .1); if (!sound.c) return; if (!this.data) { this.work ??= tune(RATE); const t = performance.now(); let r; do r = this.work.next(); while (!r.done && performance.now() - t < 5); if (r.done) { this.data = r.value; this.work = null; } }
+    if (!this.on) return; this.t += dt; const k = Math.min(1, this.t / .7); this.say(k < 1 ? (Math.round((88.1 + (TUNED - 88.1) * k * (2 - k)) * 5 - .5) * 2 + 1) / 10 : TUNED); if (!sound.c) return; if (!this.data) { this.work ??= tune(RATE); const t = performance.now(); let r; do r = this.work.next(); while (!r.done && performance.now() - t < 5); if (r.done) { this.data = r.value; this.work = null; } }
     if (this.t < .75 || !this.data) return; if (!sound.playing) { this.from = this.at || 0; sound.song(this.data, RATE, this.from); }
   }
 }
